@@ -734,5 +734,6 @@ const savedMode = store.get('mode');
 loadMode(CH.find(c => c.id === savedMode) || FREE);
 const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
 </script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`)||document.querySelector(`.tab[data-s="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
 </body>
 </html>

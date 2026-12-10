@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analogue &amp; Digital Signals · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+.scopebox{background:#0b1416;border-radius:10px;padding:6px}.scopebox svg{display:block;width:100%;height:auto}
+.terms{display:flex;flex-wrap:wrap;gap:5px}.term{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:13px}
+.term.on{background:#f472b6;border-color:#f472b6;color:#1a0010;font-weight:600}
+dt.hl,dd.hl{color:light-dark(#be185d,#f9a8d4);font-weight:600}
+.mrow{display:grid;grid-template-columns:1fr auto 24px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.mrow input{width:120px}
+.ok-t{color:var(--good)}.qr{font-size:18px}
+ol.how,ul.how{padding-left:20px;margin:6px 0;font-size:15px}ol.how li,ul.how li{margin:5px 0}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Analogue &amp; digital signals <span>Waveforms, pulse terms and scope measurements · QET3-013 AC 1.6 and 4.4</span></h1>
+  <a class="btn sm" href="number-systems.html" style="text-decoration:none">Number systems →</a>
+  <a class="btn sm" href="qet3-013.html" style="text-decoration:none">Digital trainer →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vAD" aria-selected="true"><b>1 · Analogue or digital?</b><small>what's the difference</small></button>
+    <button class="tab" role="tab" data-view="vSort" aria-selected="false"><b>2 · Spot the signal</b><small>classify waveforms</small></button>
+    <button class="tab" role="tab" data-view="vPulse" aria-selected="false"><b>3 · Parts of a pulse</b><small>edges, rise time, mark:space</small></button>
+    <button class="tab" role="tab" data-view="vScope" aria-selected="false"><b>4 · Reading a scope</b><small>amplitude, period, frequency</small></button>
+    <button class="tab" role="tab" data-view="vQuiz" aria-selected="false"><b>5 · Practice questions</b><small>knowledge check</small></button>
+  </nav>
+</header>
+
+<section class="view" id="vAD">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Analogue signals</h2>
+        <p>An <b>analogue</b> signal changes <b>smoothly and continuously</b>. It can have <b>any value</b> between its minimum and maximum, and there are no sudden jumps.</p>
+        <p>Most real-world quantities are analogue: temperature, sound, light level, pressure, speed. The voltage from a microphone, a thermistor or a tacho-generator is an analogue signal.</p>
+      </div>
+      <div class="card">
+        <h2>Digital signals</h2>
+        <p>A <b>digital</b> signal has only <b>two definite states</b>: HIGH (1, on) and LOW (0, off). It jumps between them, and the in-between values have no meaning.</p>
+        <p>Logic gates, PLC inputs and outputs, a push-button or limit switch, and the data inside a computer are all digital. Counting things (parts on a conveyor, pulses from an encoder) gives digital quantities.</p>
+        <div class="tip"><b>Why use digital?</b> A small amount of noise doesn't change a 1 into a 0, so digital signals can be copied, stored and sent long distances without errors building up. An analogue signal picks up every bit of noise along the way.</div>
+      </div>
+      <div class="card">
+        <h2>Converting between them</h2>
+        <dl class="facts"><dt>ADC</dt><dd><b>Analogue-to-digital converter.</b> Measures (samples) the analogue voltage at regular intervals and turns each sample into a binary number.</dd><dt>DAC</dt><dd><b>Digital-to-analogue converter.</b> Turns binary numbers back into a voltage, for example to drive a speaker or a motor speed controller.</dd></dl>
+        <p class="hint">Try the converter on the right: more bits means more steps, so the digital version follows the analogue one more closely.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Waveform gallery</h2>
+        <div class="seg" id="galSeg"></div>
+        <div class="scopebox" style="margin-top:10px"><svg id="galSvg" viewBox="0 0 600 260"></svg></div>
+        <p id="galTxt" style="font-size:15px"></p>
+      </div>
+      <div class="card">
+        <h2>Analogue → digital (ADC)</h2>
+        <div class="row">
+          <label class="f" style="flex:1">Resolution: <b id="adcBL"></b><input type="range" id="adcB" min="1" max="6" value="3"></label>
+          <label class="f" style="flex:1">Samples per cycle: <b id="adcSL"></b><input type="range" id="adcS" min="4" max="40" value="16"></label>
+        </div>
+        <div class="scopebox" style="margin-top:8px"><svg id="adcSvg" viewBox="0 0 600 260"></svg></div>
+        <p id="adcTxt" class="hint"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vSort" hidden>
+  <div class="card quiz">
+    <h2>Analogue or digital?</h2>
+    <p class="hint" style="margin-top:0">Look at each trace and decide. Watch out: a digital signal with some noise on it is still digital, and a fast-changing analogue signal is still analogue.</p>
+    <div class="scopebox"><svg id="sortSvg" viewBox="0 0 600 260"></svg></div>
+    <div class="opts" id="sortBtns"><button class="opt" data-a="analogue">Analogue</button><button class="opt" data-a="digital">Digital</button></div>
+    <div id="sortFb"></div>
+    <p class="hint" id="sortScore"></p>
+  </div>
+</section>
+
+<section class="view" id="vPulse" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>A digital pulse train</h2>
+        <p class="hint" style="margin-top:0">Click a term to see where it is on the waveform. Change the settings to see how the numbers change.</p>
+        <div class="terms" id="terms"></div>
+        <div class="scopebox" style="margin-top:8px"><svg id="pulseSvg" viewBox="0 0 640 300"></svg></div>
+        <div class="row" style="margin-top:8px">
+          <label class="f" style="flex:1">Frequency: <b id="pfL"></b><input type="range" id="pf" min="0" max="6" value="2"></label>
+          <label class="f" style="flex:1">Duty cycle: <b id="pdL"></b><input type="range" id="pd" min="10" max="90" step="5" value="40"></label>
+        </div>
+        <div class="row">
+          <label class="f" style="flex:1">Rise and fall time: <b id="prL"></b><input type="range" id="pr" min="0" max="12" value="8"></label>
+          <label class="f" style="flex:1">Amplitude: <b id="paL"></b><input type="range" id="pa" min="1" max="12" value="5"></label>
+        </div>
+        <div class="readout" id="pRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>The terms</h2>
+        <dl class="facts" id="defs"></dl>
+      </div>
+      <div class="card">
+        <h2>Propagation delay</h2>
+        <p>When a pulse passes through a gate, the output changes a short time <b>after</b> the input. This is the <b>propagation delay</b>, measured from the <b>50% point</b> of the input edge to the 50% point of the output edge.</p>
+        <label class="f">Delay: <b id="tpdL"></b><input type="range" id="tpd" min="0" max="20" value="6"></label>
+        <div class="scopebox" style="margin-top:8px"><svg id="tpdSvg" viewBox="0 0 600 230"></svg></div>
+        <p class="hint">For a NOT gate the output is inverted. t<sub>PHL</sub> is the delay when the output goes HIGH → LOW; t<sub>PLH</sub> is when it goes LOW → HIGH. For a 74LS gate both are about 10 ns.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vScope" hidden>
+  <div class="g2">
+    <div class="card">
+      <h2>Measure it</h2>
+      <p class="hint" style="margin-top:0">Count the grid squares (divisions), then multiply by the scope setting. Work it out on paper, enter your answers, then check.</p>
+      <div class="scopebox"><svg id="msSvg" viewBox="0 0 600 470"></svg></div>
+      <div class="row" style="margin-top:6px"><button class="btn sm" id="msNew">New waveform</button><span class="hint" id="msScore"></span></div>
+    </div>
+    <div class="col">
+      <div class="card"><h2>Your answers</h2><div id="msQs"></div><div class="row" style="margin-top:10px"><button class="btn pri" id="msChk">Check my answers</button></div><div id="msFb"></div></div>
+      <div class="card">
+        <h2>How to measure</h2>
+        <ol class="how">
+          <li><b>Amplitude:</b> count the vertical divisions from 0 V (or the middle of the wave) to the peak, then × <b>volts/div</b>.</li>
+          <li><b>Peak-to-peak:</b> divisions from the lowest point to the highest point × volts/div.</li>
+          <li><b>Period T:</b> horizontal divisions for one complete cycle × <b>time/div</b>.</li>
+          <li><b>Frequency:</b> f = 1 ÷ T. Put T in seconds to get Hz (1 ms = 0.001 s, 1 µs = 0.000001 s).</li>
+          <li><b>Pulse width (mark):</b> horizontal divisions while the signal is HIGH × time/div.</li>
+          <li><b>Mark-to-space ratio:</b> time HIGH : time LOW.</li>
+        </ol>
+        <p class="hint">Answers within about 5% are marked correct, as you'd expect when reading a real scope.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vQuiz" hidden><div class="card quiz" id="quiz"></div></section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 Digital Electronics (AC 1.6 and 4.4). Practice questions written for this trainer; they are not the assessment.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('sig-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('sig-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t)); document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view); if (t.dataset.view === 'vQuiz' && !qz.list) qzStart(); });
+
+/* ---------- shared scope drawing ---------- */
+const Y1 = '#facc15', C2 = '#22d3ee', GRID = '#1f3a3f';
+function grid(W, H, nx = 10, ny = 8, x0 = 20, y0 = 14) {
+  const dx = (W - 2 * x0) / nx, dy = (H - 2 * y0) / ny; let s = '';
+  for (let i = 0; i <= nx; i++) s += `<line x1="${x0 + i * dx}" y1="${y0}" x2="${x0 + i * dx}" y2="${y0 + ny * dy}" stroke="${GRID}" stroke-width="${i === nx / 2 ? 1.5 : 1}"/>`;
+  for (let j = 0; j <= ny; j++) s += `<line x1="${x0}" y1="${y0 + j * dy}" x2="${x0 + nx * dx}" y2="${y0 + j * dy}" stroke="${GRID}" stroke-width="${j === ny / 2 ? 1.5 : 1}"/>`;
+  for (let i = 0; i < nx * 5; i++) s += `<line x1="${x0 + i * dx / 5}" y1="${y0 + ny * dy / 2 - 3}" x2="${x0 + i * dx / 5}" y2="${y0 + ny * dy / 2 + 3}" stroke="${GRID}"/>`;
+  for (let j = 0; j < ny * 5; j++) s += `<line x1="${x0 + nx * dx / 2 - 3}" y1="${y0 + j * dy / 5}" x2="${x0 + nx * dx / 2 + 3}" y2="${y0 + j * dy / 5}" stroke="${GRID}"/>`;
+  return { s, dx, dy, x0, y0, nx, ny };
+}
+const poly = (pts, c, w = 2.2) => `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+
+/* ---------- 1. gallery ---------- */
+let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const GAL = {
+  sine: { n: 'Sine wave', k: 'analogue', f: t => Math.sin(2 * Math.PI * t), d: '<b>Analogue.</b> Changes smoothly between its maximum and minimum. Mains electricity and the output of a signal generator are sine waves.' },
+  tri: { n: 'Triangle', k: 'analogue', f: t => { const x = ((t % 1) + 1) % 1; return x < .5 ? 4 * x - 1 : 3 - 4 * x; }, d: '<b>Analogue.</b> Rises and falls steadily. It passes through every voltage between its limits.' },
+  saw: { n: 'Sawtooth', k: 'analogue', f: t => { const x = ((t % 1) + 1) % 1; return 2 * x - 1; }, d: '<b>Analogue.</b> A steady ramp, then a quick return. Used in timebases and sweep circuits. Even with the fast drop, the ramp takes every value in between.' },
+  audio: { n: 'Sound (microphone)', k: 'analogue', f: t => .55 * Math.sin(2 * Math.PI * t) + .3 * Math.sin(2 * Math.PI * 3.1 * t + 1) + .15 * Math.sin(2 * Math.PI * 7.3 * t), d: '<b>Analogue.</b> A microphone turns sound into a voltage that copies the pressure wave. It can be any value at any moment.' },
+  temp: { n: 'Temperature sensor', k: 'analogue', f: t => -.6 + .9 * (1 - Math.exp(-t * .9)) + .05 * Math.sin(9 * t), d: '<b>Analogue.</b> A slowly changing voltage from a thermistor or thermocouple circuit as something heats up.' },
+  square: { n: 'Square wave (clock)', k: 'digital', f: t => (((t % 1) + 1) % 1) < .5 ? 1 : -1, d: '<b>Digital.</b> Only two levels, HIGH and LOW, with equal time in each (mark-to-space ratio 1:1). The clock from the 4093 astable looks like this.' },
+  pulse: { n: 'Pulse train', k: 'digital', f: t => (((t % 1) + 1) % 1) < .25 ? 1 : -1, d: '<b>Digital.</b> Two levels, but HIGH for less time than LOW. For example, pulses from a shaft encoder or a proximity sensor.' },
+  data: { n: 'Serial data', k: 'digital', f: t => { const bits = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1]; return bits[Math.floor(((t * 4 % 16) + 16) % 16)] ? 1 : -1; }, d: '<b>Digital.</b> A stream of 1s and 0s, as sent down a serial cable or between a PLC and a remote I/O module.' },
+  noisy: { n: 'Digital with noise', k: 'digital', f: (t, r) => ((((t % 1) + 1) % 1) < .5 ? 1 : -1) * .85 + (r ? (r() - .5) * .25 : 0), d: '<b>Still digital.</b> Noise has been picked up, but the signal is clearly at one of two levels. Because the noise is smaller than the noise margin, a logic gate still reads every bit correctly.' }
+};
+let gal = 'sine';
+function drawWave(svgId, f, cyc = 2.5, noisy = false, c = Y1) {
+  const W = 600, H = 260, g = grid(W, H); seed = 7;
+  const pts = []; for (let i = 0; i <= 560; i++) { const t = i / 560 * cyc; pts.push([g.x0 + i, H / 2 - f(t, noisy ? rnd : null) * 3 * g.dy]); }
+  $(svgId).innerHTML = g.s + poly(pts, c);
+}
+function renderGal() {
+  $('galSeg').innerHTML = Object.entries(GAL).map(([k, v]) => `<button data-g="${k}" aria-pressed="${k === gal}">${v.n}</button>`).join('');
+  const G = GAL[gal]; drawWave('galSvg', G.f, gal === 'temp' ? 4 : gal === 'data' ? 3 : 2.5, gal === 'noisy', G.k === 'digital' ? C2 : Y1);
+  $('galTxt').innerHTML = G.d;
+}
+$('galSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gal = b.dataset.g; renderGal(); });
+function renderADC() {
+  const bits = +$('adcB').value, n = +$('adcS').value, L = 2 ** bits, W = 600, H = 260, g = grid(W, H);
+  $('adcBL').textContent = `${bits} bit${bits > 1 ? 's' : ''} (${L} levels)`; $('adcSL').textContent = n;
+  const f = t => .9 * Math.sin(2 * Math.PI * t), cyc = 2, toY = v => H / 2 - v * 3 * g.dy;
+  const an = []; for (let i = 0; i <= 560; i++) an.push([g.x0 + i, toY(f(i / 560 * cyc))]);
+  const q = v => { const lv = Math.min(L - 1, Math.max(0, Math.round((v + 1) / 2 * (L - 1)))); return lv / (L - 1) * 2 - 1; };
+  let st = [], dots = '';
+  const N = n * cyc;
+  for (let k = 0; k < N; k++) { const t = k / n, x1 = g.x0 + k / N * 560, x2 = g.x0 + (k + 1) / N * 560, v = q(f(t)); st.push([x1, toY(v)], [x2, toY(v)]); dots += `<circle cx="${x1}" cy="${toY(f(t))}" r="2.6" fill="${Y1}"/>`; }
+  $('adcSvg').innerHTML = g.s + poly(an, Y1, 1.6) + dots + poly(st, C2, 2.4) + `<text x="26" y="30" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:${Y1}">analogue input</text><text x="26" y="48" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:${C2}">digital (sampled) version</text>`;
+  $('adcTxt').innerHTML = `With ${bits} bit${bits > 1 ? 's' : ''} the ADC can only output ${L} different values, so each sample is rounded to the nearest level. ${bits >= 5 && n >= 20 ? 'The steps are now small: the digital version is a good copy.' : 'Increase the bits or the samples to get a closer copy.'}`;
+}
+['adcB', 'adcS'].forEach(i => $(i).addEventListener('input', renderADC));
+
+/* ---------- 2. sorting game ---------- */
+const sort = { cur: null, n: 0, right: 0, streak: 0, answered: false };
+function sortNew() {
+  const keys = Object.keys(GAL), k = pick(keys.filter(x => x !== sort.cur)), G = GAL[k];
+  sort.cur = k; sort.answered = false;
+  const amp = .6 + Math.random() * .35, cyc = 1.5 + Math.random() * 2, ph = Math.random();
+  seed = rint(1, 9999);
+  const W = 600, H = 260, g = grid(W, H), pts = []; for (let i = 0; i <= 560; i++) { const t = i / 560 * cyc + ph; pts.push([g.x0 + i, H / 2 - G.f(t, k === 'noisy' ? rnd : null) * amp * 3 * g.dy]); }
+  $('sortSvg').innerHTML = g.s + poly(pts, Y1);
+  $('sortFb').innerHTML = ''; document.querySelectorAll('#sortBtns .opt').forEach(b => { b.disabled = false; b.classList.remove('right', 'wrong'); });
+  $('sortScore').textContent = sort.n ? `${sort.right} of ${sort.n} right · streak ${sort.streak}` : '';
+}
+$('sortBtns').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b || sort.answered) return; sort.answered = true;
+  const G = GAL[sort.cur], ok = b.dataset.a === G.k; sort.n++; if (ok) { sort.right++; sort.streak++; } else sort.streak = 0;
+  document.querySelectorAll('#sortBtns .opt').forEach(x => { x.disabled = true; if (x.dataset.a === G.k) x.classList.add('right'); });
+  if (!ok) b.classList.add('wrong');
+  $('sortFb').innerHTML = `<p style="margin-top:12px"><b style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${ok ? 'Correct.' : 'Not quite.'}</b> This is a <b>${G.n.toLowerCase()}</b>. ${G.d}</p><button class="btn pri" id="sortNext">Next waveform</button>`;
+  $('sortScore').textContent = `${sort.right} of ${sort.n} right · streak ${sort.streak}`;
+  $('sortNext').onclick = sortNew;
+});
+
+/* ---------- 3. pulse anatomy ---------- */
+const PF = [[100, 'Hz'], [500, 'Hz'], [1e3, 'kHz'], [2e3, 'kHz'], [5e3, 'kHz'], [10e3, 'kHz'], [50e3, 'kHz']];
+const TERMS = [
+  ['amp', 'Amplitude', 'The height of the pulse: the voltage between the LOW level (0 V) and the HIGH level.'],
+  ['lead', 'Leading (rising) edge', 'The change from LOW to HIGH at the start of each pulse. On a positive pulse the leading edge is the rising edge.'],
+  ['trail', 'Trailing (falling) edge', 'The change from HIGH back to LOW at the end of each pulse.'],
+  ['tr', 'Rise time', 'How long the leading edge takes to go from 10% to 90% of the amplitude. A perfect edge would take no time at all.'],
+  ['tf', 'Fall time', 'How long the trailing edge takes to go from 90% down to 10% of the amplitude.'],
+  ['pw', 'Pulse width (mark)', 'How long the signal is HIGH, measured between the 50% points of the leading and trailing edges.'],
+  ['space', 'Space', 'How long the signal is LOW between pulses.'],
+  ['T', 'Period (T)', 'The time for one complete cycle: one mark plus one space. Frequency f = 1 ÷ T.'],
+  ['ms', 'Mark-to-space ratio', 'Time HIGH : time LOW. A square wave has equal mark and space, so its ratio is 1:1. Duty cycle = mark ÷ period × 100%.']
+];
+let term = 'pw';
+const fmtT = s => s >= 1e-3 ? +(s * 1e3).toPrecision(3) + ' ms' : +(s * 1e6).toPrecision(3) + ' µs';
+const fmtF = f => f >= 1e3 ? +(f / 1e3).toPrecision(3) + ' kHz' : +f.toPrecision(3) + ' Hz';
+function renderPulse() {
+  const f = PF[+$('pf').value][0], T = 1 / f, d = +$('pd').value / 100, rf = +$('pr').value / 100, A = +$('pa').value;
+  $('pfL').textContent = fmtF(f); $('pdL').textContent = Math.round(d * 100) + '%'; $('prL').textContent = rf ? Math.round(rf * 100) + '% of the period' : 'ideal (instant)'; $('paL').textContent = A + ' V';
+  $('terms').innerHTML = TERMS.map(([k, n]) => `<button class="term ${k === term ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+  $('defs').innerHTML = TERMS.map(([k, n, d2]) => `<dt class="${k === term ? 'hl' : ''}">${n}</dt><dd class="${k === term ? 'hl' : ''}">${d2}</dd>`).join('');
+  const W = 640, H = 300, x0 = 40, x1 = 620, per = (x1 - x0) / 2.2, yL = 240, yH = 70, V = v => yL - (yH - yL) * -v; // v in 0..1
+  const ramp = Math.max(rf * per, 0.001), tr = ramp * 0.8;
+  const e1 = x0 + 0.15 * per; // 50% point of first rising edge
+  const pts = [[x0, yL]];
+  for (let k = 0; k < 3; k++) {
+    const r = e1 + k * per, fl = r + d * per;
+    pts.push([r - ramp / 2, yL], [r + ramp / 2, yH], [fl - ramp / 2, yH], [fl + ramp / 2, yL]);
+  }
+  const P = pts.filter(p => p[0] <= x1).concat([[x1, pts.filter(p => p[0] <= x1).slice(-1)[0][1]]]);
+  let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1416"/>`;
+  [0, .1, .5, .9, 1].forEach(v => { const y = yL - (yL - yH) * v; s += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${GRID}" stroke-dasharray="${v === 0 || v === 1 ? '' : '4 4'}"/><text x="${x0 - 4}" y="${y + 4}" text-anchor="end" style="font:500 10px 'IBM Plex Mono',monospace;fill:#7f9c9e">${v === 0 ? '0 V' : v === 1 ? A + ' V' : Math.round(v * 100) + '%'}</text>`; });
+  s += poly(P, Y1, 2.6);
+  const hl = (k, body) => term === k ? body.replace(/STROKE/g, '#f472b6') : '';
+  const yT = y => yL - (yL - yH) * y;
+  const arrowH = (xa, xb, y, label) => `<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" stroke="#f472b6" stroke-width="2" marker-start="url(#m)" marker-end="url(#m)"/><text x="${(xa + xb) / 2}" y="${y - 6}" text-anchor="middle" style="font:700 12px 'IBM Plex Sans',sans-serif;fill:#f472b6">${label}</text>`;
+  const arrowV = (x, ya, yb, label) => `<line x1="${x}" x2="${x}" y1="${ya}" y2="${yb}" stroke="#f472b6" stroke-width="2" marker-start="url(#m)" marker-end="url(#m)"/><text x="${x + 8}" y="${(ya + yb) / 2 + 4}" style="font:700 12px 'IBM Plex Sans',sans-serif;fill:#f472b6">${label}</text>`;
+  s += `<defs><marker id="m" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f472b6"/></marker></defs>`;
+  const r2 = e1 + per, fl1 = e1 + d * per;
+  if (term === 'amp') s += arrowV(e1 + per * .6 > fl1 ? (fl1 + r2) / 2 : x0 + 20, yL, yH, 'amplitude');
+  if (term === 'lead') s += `<line x1="${r2 - ramp / 2}" y1="${yL}" x2="${r2 + ramp / 2}" y2="${yH}" stroke="#f472b6" stroke-width="6" opacity=".7"/><text x="${r2 + 10}" y="${(yL + yH) / 2}" style="font:700 12px 'IBM Plex Sans',sans-serif;fill:#f472b6">leading edge</text><line x1="${e1 - ramp / 2}" y1="${yL}" x2="${e1 + ramp / 2}" y2="${yH}" stroke="#f472b6" stroke-width="6" opacity=".7"/>`;
+  if (term === 'trail') s += `<line x1="${fl1 - ramp / 2}" y1="${yH}" x2="${fl1 + ramp / 2}" y2="${yL}" stroke="#f472b6" stroke-width="6" opacity=".7"/><text x="${fl1 + 10}" y="${(yL + yH) / 2}" style="font:700 12px 'IBM Plex Sans',sans-serif;fill:#f472b6">trailing edge</text><line x1="${fl1 + per - ramp / 2}" y1="${yH}" x2="${fl1 + per + ramp / 2}" y2="${yL}" stroke="#f472b6" stroke-width="6" opacity=".7"/>`;
+  if (term === 'tr') { const a = r2 - ramp / 2 + ramp * .1, b = r2 - ramp / 2 + ramp * .9; s += `<line x1="${a}" x2="${a}" y1="${yT(.1)}" y2="${yL + 25}" stroke="#f472b6" stroke-dasharray="3 3"/><line x1="${b}" x2="${b}" y1="${yT(.9)}" y2="${yL + 25}" stroke="#f472b6" stroke-dasharray="3 3"/>` + arrowH(a, b, yL + 22, rf ? 'tr' : 'tr = 0'); }
+  if (term === 'tf') { const a = fl1 - ramp / 2 + ramp * .1, b = fl1 - ramp / 2 + ramp * .9; s += `<line x1="${a}" x2="${a}" y1="${yT(.9)}" y2="${yL + 25}" stroke="#f472b6" stroke-dasharray="3 3"/><line x1="${b}" x2="${b}" y1="${yT(.1)}" y2="${yL + 25}" stroke="#f472b6" stroke-dasharray="3 3"/>` + arrowH(a, b, yL + 22, rf ? 'tf' : 'tf = 0'); }
+  if (term === 'pw') s += `<line x1="${e1}" x2="${e1}" y1="${yT(.5)}" y2="${yH - 30}" stroke="#f472b6" stroke-dasharray="3 3"/><line x1="${fl1}" x2="${fl1}" y1="${yT(.5)}" y2="${yH - 30}" stroke="#f472b6" stroke-dasharray="3 3"/>` + arrowH(e1, fl1, yH - 26, 'pulse width (mark)') + `<circle cx="${e1}" cy="${yT(.5)}" r="4" fill="#f472b6"/><circle cx="${fl1}" cy="${yT(.5)}" r="4" fill="#f472b6"/>`;
+  if (term === 'space') s += arrowH(fl1, r2, yL + 22, 'space');
+  if (term === 'T') s += `<line x1="${e1}" x2="${e1}" y1="${yT(.5)}" y2="${yH - 30}" stroke="#f472b6" stroke-dasharray="3 3"/><line x1="${r2}" x2="${r2}" y1="${yT(.5)}" y2="${yH - 30}" stroke="#f472b6" stroke-dasharray="3 3"/>` + arrowH(e1, r2, yH - 26, 'period T (one cycle)');
+  if (term === 'ms') s += arrowH(e1, fl1, yH - 26, 'mark') + arrowH(fl1, r2, yL + 22, 'space');
+  $('pulseSvg').innerHTML = s;
+  const mark = d * T, space = T - mark, rt = rf * T * 0.8;
+  const g = (a, b) => { const k = 1e6; let x = Math.round(a * k), y = Math.round(b * k); const gc = (p, q) => q ? gc(q, p % q) : p; const c = gc(x, y); return [x / c, y / c]; };
+  const [mm, ss] = g(d * 100, 100 - d * 100);
+  $('pRead').innerHTML = [['Amplitude', A + ' V'], ['Frequency', fmtF(f)], ['Period T', fmtT(T)], ['Pulse width (mark)', fmtT(mark)], ['Space', fmtT(space)], ['Mark : space', `${mm} : ${ss}`], ['Duty cycle', Math.round(d * 100) + '%'], ['Rise / fall time', rt ? fmtT(rt) : '0 (ideal)']].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+}
+$('terms').addEventListener('click', e => { const b = e.target.closest('.term'); if (!b) return; term = b.dataset.t; renderPulse(); });
+['pf', 'pd', 'pr', 'pa'].forEach(i => $(i).addEventListener('input', renderPulse));
+function renderTpd() {
+  const dly = +$('tpd').value, W = 600, H = 230, x0 = 30, x1 = 580, sc = 14; // 1 unit = 1 ns, sc px per ns
+  $('tpdL').textContent = dly + ' ns';
+  const inE = [120, 330], ramp = 20, yi = [90, 40], yo = [200, 150];
+  const inP = [[x0, yi[0]], [inE[0] - ramp / 2, yi[0]], [inE[0] + ramp / 2, yi[1]], [inE[1] - ramp / 2, yi[1]], [inE[1] + ramp / 2, yi[0]], [x1, yi[0]]];
+  const o = inE.map(x => x + dly * sc);
+  const outP = [[x0, yo[1]], [o[0] - ramp / 2, yo[1]], [o[0] + ramp / 2, yo[0]], [o[1] - ramp / 2, yo[0]], [o[1] + ramp / 2, yo[1]], [x1, yo[1]]];
+  let s = `<rect width="${W}" height="${H}" fill="#0b1416"/><text x="${x0}" y="22" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:${Y1}">input A</text><text x="${x0}" y="135" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:${C2}">output (NOT gate)</text>`;
+  s += poly(inP, Y1) + poly(outP, C2);
+  s += `<defs><marker id="m2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f472b6"/></marker></defs>`;
+  [[inE[0], o[0], 't<tspan dy="3" font-size="9">PHL</tspan>'], [inE[1], o[1], 't<tspan dy="3" font-size="9">PLH</tspan>']].forEach(([a, b, l]) => {
+    s += `<line x1="${a}" x2="${a}" y1="${(yi[0] + yi[1]) / 2}" y2="${(yo[0] + yo[1]) / 2}" stroke="#f472b6" stroke-dasharray="3 3"/><line x1="${b}" x2="${b}" y1="${(yo[0] + yo[1]) / 2}" y2="${(yi[0] + yi[1]) / 2 + 20}" stroke="#f472b6" stroke-dasharray="3 3"/>`;
+    if (dly) s += `<line x1="${a}" x2="${b}" y1="${(yi[0] + yi[1]) / 2 + 40}" y2="${(yi[0] + yi[1]) / 2 + 40}" stroke="#f472b6" stroke-width="2" marker-start="url(#m2)" marker-end="url(#m2)"/>`;
+    s += `<text x="${(a + b) / 2}" y="${(yi[0] + yi[1]) / 2 + 34}" text-anchor="middle" style="font:700 12px 'IBM Plex Sans',sans-serif;fill:#f472b6">${l} = ${dly} ns</text>`;
+  });
+  $('tpdSvg').innerHTML = s;
+}
+$('tpd').addEventListener('input', renderTpd);
+
+/* ---------- 4. scope measurement ---------- */
+const VD = [0.5, 1, 2, 5], TD = [[10e-6, '10 µs'], [20e-6, '20 µs'], [50e-6, '50 µs'], [0.1e-3, '0.1 ms'], [0.2e-3, '0.2 ms'], [0.5e-3, '0.5 ms'], [1e-3, '1 ms'], [2e-3, '2 ms']];
+let ms = null, msStats = store.get('ms') || { r: 0, n: 0 };
+function msNew() {
+  const kind = Math.random() < .55 ? 'pulse' : 'sine', vd = pick(VD), [td, tdl] = pick(TD);
+  if (kind === 'pulse') {
+    const P = pick([2, 4, 5, 6, 8]), M = pick([...Array(P * 2 - 1)].map((_, i) => (i + 1) / 2).filter(x => x < P)), A = pick([2, 3, 4]);
+    ms = { kind, vd, td, tdl, P, M, A, ans: { amp: A * vd, T: P * td, f: 1 / (P * td), pw: M * td, msr: M / (P - M) } };
+  } else {
+    const P = pick([2, 4, 5, 8]), A = pick([1.5, 2, 3]);
+    ms = { kind, vd, td, tdl, P, A, ans: { amp: A * vd, pp: 2 * A * vd, T: P * td, f: 1 / (P * td) } };
+  }
+  ms.checked = false; drawMs(); qsMs();
+}
+const tUnit = td => td < 1e-4 ? ['µs', 1e6] : ['ms', 1e3];
+function drawMs() {
+  const W = 600, H = 470, g = grid(W, H - 30, 10, 8, 20, 14);
+  const ycen = g.y0 + 4 * g.dy;
+  let pts = [];
+  if (ms.kind === 'pulse') {
+    const base = ycen + 2 * g.dy, top = base - ms.A * g.dy, start = 1;
+    for (let i = 0; i <= 500; i++) { const xd = i / 50; const ph = ((xd - start) % ms.P + ms.P) % ms.P; pts.push([g.x0 + xd * g.dx, ph < ms.M ? top : base]); }
+    // make vertical edges crisp
+    const P2 = [pts[0]]; for (let i = 1; i < pts.length; i++) { if (pts[i][1] !== pts[i - 1][1]) P2.push([pts[i][0], pts[i - 1][1]]); P2.push(pts[i]); } pts = P2;
+  } else {
+    for (let i = 0; i <= 500; i++) { const xd = i / 50; pts.push([g.x0 + xd * g.dx, ycen - ms.A * g.dy * Math.sin(2 * Math.PI * xd / ms.P)]); }
+  }
+  const gnd = ms.kind === 'pulse' ? ycen + 2 * g.dy : ycen;
+  let s = `<rect width="${W}" height="${H}" fill="#0b1416"/>` + g.s + poly(pts, Y1, 2.4);
+  s += `<path d="M6,${gnd - 6} L14,${gnd} L6,${gnd + 6} Z" fill="${Y1}"/><text x="3" y="${gnd - 9}" style="font:600 9px 'IBM Plex Mono',monospace;fill:${Y1}">0V</text>`;
+  s += `<rect x="20" y="${H - 34}" width="560" height="28" rx="4" fill="#14262b"/><text x="32" y="${H - 15}" style="font:600 14px 'IBM Plex Mono',monospace;fill:${Y1}">CH1  ${ms.vd} V/div</text><text x="568" y="${H - 15}" text-anchor="end" style="font:600 14px 'IBM Plex Mono',monospace;fill:#cbd5e1">Time ${ms.tdl}/div</text>`;
+  $('msSvg').innerHTML = s;
+}
+function qsMs() {
+  const [tu] = tUnit(ms.td);
+  const Q = ms.kind === 'pulse' ? [['amp', 'Amplitude', 'V'], ['T', 'Period T', tu], ['f', 'Frequency', 'Hz'], ['pw', 'Pulse width (mark)', tu], ['msr', 'Mark : space ratio', ': 1']] : [['amp', 'Peak amplitude', 'V'], ['pp', 'Peak-to-peak voltage', 'V'], ['T', 'Period T', tu], ['f', 'Frequency', 'Hz']];
+  ms.Q = Q;
+  $('msQs').innerHTML = `<p class="hint" style="margin-top:0">${ms.kind === 'pulse' ? 'A digital pulse train.' : 'An analogue sine wave.'} Settings: <b>${ms.vd} V/div</b>, <b>${ms.tdl}/div</b>.</p>` + Q.map(([k, l, u]) => `<div class="mrow"><label for="q_${k}">${l}</label><span><input type="text" id="q_${k}" class="mono" inputmode="decimal" autocomplete="off"> ${u === ': 1' ? '<span class="hint">: 1</span>' : u}</span><span class="qr" id="r_${k}"></span></div>`).join('') + (ms.kind === 'pulse' ? '<p class="hint">For mark : space, give the first number when the space is 1 (for example 3 : 1 → type 3, 1 : 3 → type 0.33).</p>' : '');
+  $('msFb').innerHTML = '';
+}
+const near = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.05, 1e-9);
+$('msChk').onclick = () => {
+  const [tu, tk] = tUnit(ms.td); let right = 0, work = [];
+  ms.Q.forEach(([k, l]) => {
+    let v = parseFloat(($('q_' + k).value || '').replace(/,/g, '').replace(/k$/i, 'e3')); const want = (k === 'T' || k === 'pw') ? ms.ans[k] * tk : ms.ans[k];
+    const ok = !isNaN(v) && near(v, want); if (ok) right++;
+    $('r_' + k).innerHTML = isNaN(v) ? '' : ok ? '<b class="ok-t">✓</b>' : '<b class="no">✗</b>';
+  });
+  const A = ms.ans, r3 = x => +x.toPrecision(3);
+  work.push(ms.kind === 'pulse' ? `<b>Amplitude:</b> ${ms.A} div × ${ms.vd} V/div = <b>${r3(A.amp)} V</b>` : `<b>Peak:</b> ${ms.A} div × ${ms.vd} V/div = <b>${r3(A.amp)} V</b>; <b>peak-to-peak:</b> ${ms.A * 2} div × ${ms.vd} = <b>${r3(A.pp)} V</b>`);
+  work.push(`<b>Period:</b> ${ms.P} div × ${ms.tdl} = <b>${r3(A.T * tk)} ${tu}</b>`);
+  work.push(`<b>Frequency:</b> f = 1 ÷ T = 1 ÷ ${r3(A.T)} s = <b>${r3(A.f).toLocaleString('en-GB')} Hz</b>${A.f >= 1000 ? ` (${r3(A.f / 1000)} kHz)` : ''}`);
+  if (ms.kind === 'pulse') { work.push(`<b>Pulse width:</b> ${ms.M} div × ${ms.tdl} = <b>${r3(A.pw * tk)} ${tu}</b>`); work.push(`<b>Mark : space:</b> ${ms.M} div : ${ms.P - ms.M} div = <b>${r3(A.msr)} : 1</b> (duty cycle ${Math.round(ms.M / ms.P * 100)}%)`); }
+  if (!ms.checked) { ms.checked = true; msStats.n++; if (right === ms.Q.length) msStats.r++; store.set('ms', msStats); }
+  $('msScore').textContent = `All correct on ${msStats.r} of ${msStats.n} waveforms`;
+  $('msFb').innerHTML = `<div class="msg ${right === ms.Q.length ? 'ok' : 'no'}"><b>${right} of ${ms.Q.length} correct.</b>${right === ms.Q.length ? ' Well done.' : ' Check the working below.'}</div><details ${right === ms.Q.length ? '' : 'open'}><summary>Working</summary><ul class="how">${work.map(w => `<li>${w}</li>`).join('')}</ul></details>`;
+};
+$('msNew').onclick = msNew;
+
+/* ---------- 5. quiz ---------- */
+const QF = [
+  ['A signal that can take any value between its maximum and minimum, and changes smoothly, is…', ['an analogue signal', 'a digital signal', 'a logic signal', 'a clock signal']],
+  ['A signal that can only be in one of two states, such as on or off, is…', ['a digital signal', 'an analogue signal', 'a sine wave', 'an audio signal']],
+  ['Which of these gives an analogue signal?', ['A microphone', 'A push-button switch', 'A logic gate output', 'A limit switch']],
+  ['Which of these gives a digital signal?', ['A proximity switch', 'A thermistor', 'A microphone', 'A strain gauge']],
+  ['Which of these is a digital quantity?', ['The number of bottles counted on a conveyor', 'The temperature of an oven', 'The pressure in a pipe', 'The brightness of a lamp']],
+  ['Which waveform is analogue?', ['A sine wave', 'A square wave', 'A pulse train', 'Serial data']],
+  ['On a positive pulse, the leading edge is also called the…', ['rising edge', 'falling edge', 'trailing edge', 'space']],
+  ['On a positive pulse, the trailing edge is also called the…', ['falling edge', 'rising edge', 'leading edge', 'mark']],
+  ['Rise time is normally measured between…', ['10% and 90% of the amplitude', '0% and 100% of the amplitude', '50% and 100% of the amplitude', 'the start and end of the pulse']],
+  ['Fall time is normally measured between…', ['90% and 10% of the amplitude', '100% and 0% of the amplitude', '50% and 0% of the amplitude', 'one leading edge and the next']],
+  ['Pulse width is measured between…', ['the 50% points of the leading and trailing edges', 'the 10% and 90% points of the leading edge', 'two leading edges', 'the top and bottom of the pulse']],
+  ['The mark-to-space ratio of a signal is…', ['the time HIGH compared with the time LOW', 'the time LOW compared with the time HIGH', 'the amplitude compared with the period', 'the rise time compared with the fall time']],
+  ['A square wave spends equal time HIGH and LOW. Its mark-to-space ratio is…', ['1 : 1', '2 : 1', '1 : 2', '0 : 1']],
+  ['Propagation delay is…', ['the time between an input changing and the output responding', 'the time for one complete cycle', 'the time the signal is HIGH', 'the time to rise from 10% to 90%']],
+  ['The period of a waveform is…', ['the time for one complete cycle', 'the number of cycles per second', 'the height of the wave', 'the time the signal is HIGH']],
+  ['The amplitude of a pulse is…', ['the voltage between its LOW and HIGH levels', 'the time it is HIGH', 'the number of pulses per second', 'its rise time']],
+  ['Which device converts an analogue signal into a digital one?', ['An ADC', 'A DAC', 'A Schmitt trigger', 'A 7-segment decoder']],
+  ['Which device converts a digital signal into an analogue one?', ['A DAC', 'An ADC', 'A counter', 'A tri-state buffer']],
+  ['Why are digital signals less affected by noise than analogue signals?', ['Small amounts of noise don\'t change a 1 into a 0', 'Digital signals have a bigger amplitude', 'Digital signals are slower', 'Digital signals have no edges']],
+  ['Increasing the number of bits in an ADC…', ['gives more levels, so a closer copy of the analogue signal', 'makes the signal analogue', 'reduces the number of levels', 'removes the need for sampling']]
+].map(([q, o]) => ({ q, o }));
+const QG = [
+  () => { const T = pick([[1e-3, '1 ms', '1 kHz'], [2e-3, '2 ms', '500 Hz'], [0.5e-3, '0.5 ms', '2 kHz'], [20e-3, '20 ms', '50 Hz'], [10e-6, '10 µs', '100 kHz'], [4e-3, '4 ms', '250 Hz']]); const f = 1 / T[0]; const alt = [f * 10, f / 10, f * 2].map(x => fmtF(x)); return { q: `A waveform has a period of ${T[1]}. What is its frequency?`, o: [fmtF(f), ...alt] }; },
+  () => { const f = pick([50, 100, 250, 500, 1000, 2000, 5000]); const T = 1 / f; return { q: `A clock runs at ${fmtF(f)}. What is its period?`, o: [fmtT(T), fmtT(T * 10), fmtT(T / 10), fmtT(T * 2)] }; },
+  () => { const [m, s] = pick([[3, 1], [1, 3], [2, 2], [4, 1], [1, 4], [2, 3], [3, 2]]), u = pick(['ms', 'µs']); return { q: `A pulse train is HIGH for ${m} ${u} and LOW for ${s} ${u}. What is the mark-to-space ratio?`, o: [m === s ? '1 : 1' : `${m} : ${s}`, `${s} : ${m}`, `${m} : ${m + s}`, `${m + s} : ${s}`].filter((v, i, a) => a.indexOf(v) === i) }; },
+  () => { const [m, s] = pick([[1, 3], [1, 1], [3, 1], [1, 4], [2, 3]]); const d = Math.round(m / (m + s) * 100); return { q: `A pulse is HIGH for ${m} ms and LOW for ${s} ms. What is its duty cycle?`, o: [d + '%', Math.round(s / (m + s) * 100) + '%', Math.round(m / s * 100) + '%', '100%'].filter((v, i, a) => a.indexOf(v) === i) }; },
+  () => { const div = pick([2, 2.5, 3, 4]), vd = pick([0.5, 1, 2, 5]), a = +(div * vd).toPrecision(3); return { q: `On a scope set to ${vd} V/div, a pulse is ${div} divisions high. What is its amplitude?`, o: [a + ' V', +(div / vd).toPrecision(3) + ' V', +(div + vd).toPrecision(3) + ' V', +(a * 2).toPrecision(3) + ' V'].filter((v, i, a2) => a2.indexOf(v) === i) }; },
+  () => { const div = pick([2, 4, 5, 8]), td = pick([[0.1e-3, '0.1 ms'], [1e-3, '1 ms'], [0.5e-3, '0.5 ms'], [10e-6, '10 µs']]), T = div * td[0]; return { q: `One cycle covers ${div} divisions on a scope set to ${td[1]}/div. What is the frequency?`, o: [fmtF(1 / T), fmtF(10 / T), fmtF(0.1 / T), fmtF(div / td[0] / 1000 > 0 ? 2 / T : 1)].filter((v, i, a) => a.indexOf(v) === i) }; }
+];
+const qz = { list: null, i: 0, score: 0, answered: false };
+function qzStart() {
+  const list = [], fx = shuffle(QF);
+  while (list.length < 10) { if (Math.random() < .35) { const g = pick(QG)(), o = [...new Set(g.o)]; if (o.length > 1) list.push({ q: g.q, ans: o[0], opts: shuffle(o) }); } else if (fx.length) { const f = fx.pop(); list.push({ q: f.q, ans: f.o[0], opts: shuffle(f.o) }); } }
+  qz.list = list; qz.i = 0; qz.score = 0; qzRender();
+}
+function qzRender() {
+  if (qz.i >= 10) { const best = Math.max(store.get('best') || 0, qz.score); store.set('best', best); $('quiz').innerHTML = `<h2>Finished</h2><p style="font-size:40px;font-weight:700;margin:6px 0;color:var(--teal)">${qz.score} / 10</p><p class="hint">Best in this browser: ${best} / 10</p><button class="btn pri" id="qzAgain">Another 10 questions</button>`; return; }
+  const q = qz.list[qz.i]; qz.answered = false;
+  $('quiz').innerHTML = `<div class="qtop"><span>Question ${qz.i + 1} of 10</span><span>Score: ${qz.score}</span></div><div class="qbar"><i style="width:${qz.i * 10}%"></i></div><h2 style="font-weight:600">${q.q}</h2><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${String.fromCharCode(97 + k)}. ${o}</button>`).join('')}</div><div id="qzfb"></div>`;
+}
+$('quiz').addEventListener('click', e => {
+  if (e.target.closest('#qzAgain')) return qzStart();
+  if (e.target.closest('#qzNext')) { qz.i++; return qzRender(); }
+  const b = e.target.closest('.opt[data-k]'); if (!b || qz.answered) return;
+  qz.answered = true; const q = qz.list[qz.i], ok = q.opts[+b.dataset.k] === q.ans; if (ok) qz.score++;
+  document.querySelectorAll('#quiz .opt').forEach(x => { x.disabled = true; if (q.opts[+x.dataset.k] === q.ans) x.classList.add('right'); });
+  if (!ok) b.classList.add('wrong');
+  $('qzfb').innerHTML = `<p style="margin-top:12px"><b style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${ok ? '' : `The answer is <b>${q.ans}</b>.`}</p><button class="btn pri" id="qzNext">${qz.i < 9 ? 'Next question' : 'See my score'}</button>`;
+});
+
+/* init */
+renderGal(); renderADC(); sortNew(); renderPulse(); renderTpd(); msNew();
+const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`)||document.querySelector(`.tab[data-s="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

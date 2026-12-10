@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Systems · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+.qrow{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.qrow:first-child{border-top:none}.ql{font:600 14px "IBM Plex Mono",monospace;color:var(--teal);min-width:34px}.qq{font-size:15px}
+.qa{display:flex;gap:6px;align-items:center}.qa input{width:170px}.qr{width:20px;font-size:18px}.qw{grid-column:1/-1}
+.ok-t{color:var(--good)}
+ol.steps{padding-left:22px;margin:8px 0}ol.steps>li{margin:6px 0 10px;padding-left:4px}ol.steps>li::marker{color:var(--teal);font-weight:700}
+ol.how{padding-left:22px;margin:6px 0;font-size:15px}ol.how li{margin:4px 0}
+.bit small{font-size:10px}.ci .id{width:46px;white-space:nowrap}
+@media (max-width:640px){.qrow{grid-template-columns:auto 1fr}.qa{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Number systems <span>Binary · Hexadecimal · BCD · Octal · examples, exercises and answer checking</span></h1>
+  <a class="btn sm" href="logic-families.html" style="text-decoration:none">Logic families →</a>
+  <a class="btn sm" href="qet3-013.html" style="text-decoration:none">Digital trainer →</a>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+<main class="view" id="main">
+  <div class="side">
+    <div class="col">
+      <div class="card"><h2 id="secTitle"></h2><div class="clist" id="mList"></div></div>
+      <div class="card hint" id="secNote"></div>
+    </div>
+    <div class="col" id="content"></div>
+  </div>
+</main>
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 Digital Electronics (learning outcome 1) and the Number Systems workbook. Exercise numbers match the workbook. Answers are saved in this browser only.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('ns-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('ns-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const HX = '0123456789ABCDEF';
+const sub = b => `<sub>(${b})</sub>`;
+const sp = s => s.replace(/\s+/g, '');
+const pow = (b, n) => `${b}<sup>${n}</sup>`;
+const BASE = { dec: 10, bin: 2, oct: 8, hex: 16, bcd: 'BCD' };
+const NAME = { dec: 'decimal', bin: 'binary', oct: 'octal', hex: 'hexadecimal', bcd: 'BCD' };
+const grpR = (s, k) => s.replace(new RegExp(`\\B(?=(.{${k}})+$)`, 'g'), ' ');
+const fmt = (s, t) => t === 'bin' ? grpR(s, 4) : t === 'bcd' ? grpR(s, 4) : s;
+
+/* ================= conversion engine: returns {ok, err, steps[], ans} ================= */
+function parse(v, t) {
+  v = String(v).trim().toUpperCase().replace(/^0X/, '').replace(/\((2|8|10|16|BCD)\)$/, '').replace(/\s+/g, '');
+  if (!v) return { err: 'Type a number first.' };
+  if (t === 'dec') { if (!/^\d+$/.test(v)) return { err: 'A decimal number uses only the digits 0–9.' }; const n = parseInt(v, 10); if (n > 1048575) return { err: 'Please use a number up to 1 048 575.' }; return { s: String(n), n }; }
+  if (t === 'bin' || t === 'bcd') { if (!/^[01]+$/.test(v)) return { err: `${t === 'bcd' ? 'BCD' : 'Binary'} uses only 0s and 1s.` }; if (v.length > 24) return { err: 'Please use 24 bits or fewer.' }; return { s: v, n: parseInt(v, 2) }; }
+  if (t === 'oct') { if (/[89]/.test(v)) return { err: 'Octal only uses the digits 0–7. There is no 8 or 9 in octal (8 is written 10<sub>(8)</sub>).' }; if (!/^[0-7]+$/.test(v)) return { err: 'Octal uses only the digits 0–7.' }; if (v.length > 8) return { err: 'Please use 8 octal digits or fewer.' }; return { s: v, n: parseInt(v, 8) }; }
+  if (t === 'hex') { if (!/^[0-9A-F]+$/.test(v)) return { err: 'Hexadecimal uses 0–9 and A–F.' }; if (v.length > 5) return { err: 'Please use 5 hex digits or fewer.' }; return { s: v, n: parseInt(v, 16) }; }
+}
+function toDec(p, t) {
+  const b = BASE[t], ds = [...p.s], n = ds.length;
+  const pv = ds.map((_, i) => b ** (n - 1 - i)), dv = ds.map(d => HX.indexOf(d));
+  const steps = [];
+  steps.push(`Write the place values above each digit. In base ${b}, each place is worth <b>${b} times</b> the one to its right, starting from 1 (${pow(b, 0)}) on the right.
+    <table class="tt"><tr><th>power</th>${pv.map((_, i) => `<td>${pow(b, n - 1 - i)}</td>`).join('')}</tr><tr><th>place value</th>${pv.map(v => `<td><b>${v}</b></td>`).join('')}</tr><tr><th>digit</th>${ds.map((d, i) => `<td class="${t === 'bin' ? (d === '1' ? 'v1' : 'v0') : ''}"><b>${d}</b>${dv[i] > 9 ? `<br><small>= ${dv[i]}</small>` : ''}</td>`).join('')}</tr></table>`);
+  if (t === 'bin') {
+    const on = pv.filter((_, i) => ds[i] === '1');
+    steps.push(`Add up the place values that have a <b>1</b> under them (the 0s add nothing):<p class="mono big">${on.length ? on.join(' + ') : '0'} = <b>${p.n}</b></p>`);
+  } else {
+    if (t === 'hex' && dv.some(v => v > 9)) steps.splice(1, 0, `Change any letters to their decimal values: ${ds.filter((d, i) => dv[i] > 9).map(d => `${d} = ${HX.indexOf(d)}`).join(', ')}.`);
+    steps.push(`Multiply each digit by its place value:<p class="mono big">${ds.map((d, i) => `${dv[i]} × ${pv[i]} = ${dv[i] * pv[i]}`).join('<br>')}</p>`);
+    steps.push(`Add the results together:<p class="mono big">${ds.map((_, i) => dv[i] * pv[i]).join(' + ')} = <b>${p.n}</b></p>`);
+  }
+  steps.push(`So <b class="mono">${fmt(p.s, t)}</b>${sub(b)} = <b class="mono">${p.n}</b>${sub(10)}`);
+  return { ok: true, steps, ans: String(p.n), t: 'dec' };
+}
+function fromDec(p, t) {
+  const b = BASE[t], ans = p.n.toString(b).toUpperCase(), steps = [];
+  if (p.n === 0) return { ok: true, steps: [`0${sub(10)} is 0 in every number system.`], ans: '0', t };
+  steps.push(`Divide the number by <b>${b}</b>. Write down the answer and the remainder. The remainder will be ${t === 'bin' ? '0 or 1' : t === 'oct' ? 'from 0 to 7' : 'from 0 to 15 (10–15 are written A–F)'}.`);
+  let q = p.n; const rows = [];
+  while (q > 0) { const r = q % b; rows.push(`${q} ÷ ${b} = ${Math.floor(q / b)} remainder <b>${r}</b>${r > 9 ? ` → <b>${HX[r]}</b>` : ''}`); q = Math.floor(q / b); }
+  rows.forEach((r, i) => steps.push(`${i === 0 ? '' : 'Divide the answer by ' + b + ' again:'}<p class="mono big">${r}</p>${i === rows.length - 1 ? '<p>The answer is now 0, so stop.</p>' : ''}`));
+  steps.push(`Read the remainders from the <b>bottom up</b>. The last remainder is the most significant ${t === 'bin' ? 'bit (MSB)' : 'digit'}.<p class="mono big">${rows.map(r => r).join('<br>')}</p><p>↑ read upwards: <b class="mono">${fmt(ans, t)}</b>${sub(b)}</p>`);
+  steps.push(`So <b class="mono">${p.n}</b>${sub(10)} = <b class="mono">${fmt(ans, t)}</b>${sub(b)}`);
+  return { ok: true, steps, ans, t };
+}
+function expand(p, t) { // hex/oct -> bin
+  const k = t === 'hex' ? 4 : 3, b = BASE[t], ds = [...p.s];
+  const gs = ds.map(d => HX.indexOf(d).toString(2).padStart(k, '0')), full = gs.join(''), ans = full.replace(/^0+(?=.)/, '');
+  const steps = [`Each ${NAME[t]} digit is exactly <b>${k} bits</b>. Write each digit as its ${k}-bit binary pattern (place values ${k === 4 ? '8 4 2 1' : '4 2 1'}):
+    <table class="tt"><tr><th>${t}</th>${ds.map(d => `<td><b>${d}</b>${HX.indexOf(d) > 9 ? ` (${HX.indexOf(d)})` : ''}</td>`).join('')}</tr><tr><th>binary</th>${gs.map(g => `<td>${g}</td>`).join('')}</tr></table>`,
+    `Join the groups together:<p class="mono big">${gs.join(' ')}</p>${ans.length < full.length ? `<p class="hint">Leading 0s on the left can be left off: ${fmt(ans, 'bin')}</p>` : ''}`,
+    `So <b class="mono">${p.s}</b>${sub(b)} = <b class="mono">${gs.join(' ')}</b>${sub(2)}`];
+  return { ok: true, steps, ans, t: 'bin' };
+}
+function group(p, t) { // bin -> hex/oct
+  const k = t === 'hex' ? 4 : 3, b = BASE[t], s = p.s, pad = s.padStart(Math.ceil(s.length / k) * k, '0'), gs = pad.match(new RegExp(`.{${k}}`, 'g'));
+  const ans = gs.map(g => HX[parseInt(g, 2)]).join('').replace(/^0+(?=.)/, '');
+  const steps = [`Starting from the <b>right</b> (the LSB), split the bits into groups of <b>${k}</b>.${pad.length > s.length ? ` The last group is short, so add ${pad.length - s.length} zero${pad.length - s.length > 1 ? 's' : ''} on the <b>left</b>.` : ''}<p class="mono big">${s} → ${gs.join(' ')}</p>`,
+    `Change each group into one ${NAME[t]} digit (place values ${k === 4 ? '8 4 2 1' : '4 2 1'}):<table class="tt"><tr><th>group</th>${gs.map(g => `<td>${g}</td>`).join('')}</tr><tr><th>value</th>${gs.map(g => `<td>${parseInt(g, 2)}</td>`).join('')}</tr><tr><th>${t}</th>${gs.map(g => `<td><b>${HX[parseInt(g, 2)]}</b></td>`).join('')}</tr></table>`,
+    `So <b class="mono">${fmt(s, 'bin')}</b>${sub(2)} = <b class="mono">${ans}</b>${sub(b)}`];
+  return { ok: true, steps, ans, t };
+}
+function viaBin(p, from, to) {
+  const k1 = from === 'hex' ? 4 : 3, k2 = to === 'hex' ? 4 : 3, ds = [...p.s];
+  const g1 = ds.map(d => HX.indexOf(d).toString(2).padStart(k1, '0')), bin = g1.join('').replace(/^0+(?=.)/, '');
+  const pad = bin.padStart(Math.ceil(bin.length / k2) * k2, '0'), g2 = pad.match(new RegExp(`.{${k2}}`, 'g')), ans = g2.map(g => HX[parseInt(g, 2)]).join('').replace(/^0+(?=.)/, '');
+  const steps = [`There is no direct method, so go <b>through binary</b>: change the ${NAME[from]} number into binary, then regroup the bits into ${k2 === 4 ? 'fours' : 'threes'}.`,
+    `<b>Step A: ${NAME[from]} → binary.</b> Write each digit as ${k1} bits:<table class="tt"><tr><th>${from}</th>${ds.map(d => `<td><b>${d}</b></td>`).join('')}</tr><tr><th>binary</th>${g1.map(g => `<td>${g}</td>`).join('')}</tr></table><p class="mono big">${g1.join(' ')}</p>`,
+    `<b>Step B: regroup into ${k2}s</b>, starting from the right${pad.length > bin.length ? ' (add 0s on the left to fill the last group)' : ''}:<p class="mono big">${g2.join(' ')}</p>`,
+    `<b>Step C:</b> change each group into one ${NAME[to]} digit:<table class="tt"><tr><th>group</th>${g2.map(g => `<td>${g}</td>`).join('')}</tr><tr><th>${to}</th>${g2.map(g => `<td><b>${HX[parseInt(g, 2)]}</b></td>`).join('')}</tr></table>`,
+    `So <b class="mono">${p.s}</b>${sub(BASE[from])} = <b class="mono">${ans}</b>${sub(BASE[to])}`];
+  return { ok: true, steps, ans, t: to };
+}
+function d2bcd(p) {
+  const ds = [...p.s], gs = ds.map(d => (+d).toString(2).padStart(4, '0'));
+  return { ok: true, t: 'bcd', ans: gs.join(''), steps: [`Take each decimal digit on its own. Don't convert the whole number.`, `Write each digit as a 4-bit binary number (8 4 2 1):<table class="tt"><tr><th>decimal digit</th>${ds.map(d => `<td><b>${d}</b></td>`).join('')}</tr><tr><th>BCD</th>${gs.map(g => `<td>${g}</td>`).join('')}</tr></table>`, `Put the groups together in the same order:<p class="mono big">${gs.join(' ')}</p>`, `So <b class="mono">${p.s}</b>${sub(10)} = <b class="mono">${gs.join(' ')}</b>${sub('BCD')}`] };
+}
+function bcd2d(p) {
+  const s = p.s, pad = s.padStart(Math.ceil(s.length / 4) * 4, '0'), gs = pad.match(/.{4}/g), vs = gs.map(g => parseInt(g, 2)), bad = vs.some(v => v > 9);
+  const steps = [`Starting from the right, split the code into groups of <b>4</b>.${pad.length > s.length ? ' Add 0s on the left to fill the last group.' : ''}<p class="mono big">${gs.join(' ')}</p>`,
+    `Change each group into <b>one</b> decimal digit:<table class="tt"><tr><th>group</th>${gs.map(g => `<td>${g}</td>`).join('')}</tr><tr><th>digit</th>${vs.map(v => `<td class="${v > 9 ? 'bad' : ''}"><b>${v > 9 ? v + ' ✗' : v}</b></td>`).join('')}</tr></table>`];
+  if (bad) { steps.push(`<span class="no"><b>This is not valid BCD.</b> ${gs.filter((g, i) => vs[i] > 9).join(', ')} is bigger than 1001 (9). In BCD each group can only be 0000 to 1001.</span>`); return { ok: true, steps, ans: 'INVALID', t: 'bcd2d' }; }
+  steps.push(`Write the digits in order: <b class="mono">${vs.join('')}</b>${sub(10)}`);
+  return { ok: true, steps, ans: String(+vs.join('')), t: 'dec' };
+}
+const CONV = {
+  'dec>bin': p => fromDec(p, 'bin'), 'bin>dec': p => toDec(p, 'bin'), 'dec>hex': p => fromDec(p, 'hex'), 'hex>dec': p => toDec(p, 'hex'),
+  'hex>bin': p => expand(p, 'hex'), 'bin>hex': p => group(p, 'hex'), 'dec>oct': p => fromDec(p, 'oct'), 'oct>dec': p => toDec(p, 'oct'),
+  'oct>bin': p => expand(p, 'oct'), 'bin>oct': p => group(p, 'oct'), 'oct>hex': p => viaBin(p, 'oct', 'hex'), 'hex>oct': p => viaBin(p, 'hex', 'oct'),
+  'dec>bcd': p => d2bcd(p), 'bcd>dec': p => bcd2d(p)
+};
+function convert(v, from, to) {
+  const p = parse(v, from); if (p.err) return { err: p.err };
+  if (from === 'dec' && to === 'bcd' && p.n > 99999) return { err: 'Please use a number up to 99999.' };
+  return CONV[from + '>' + to](p);
+}
+function norm(a, t) {
+  a = String(a).trim().toUpperCase().replace(/\((2|8|10|16|BCD)\)$/, '').replace(/^0X/, '').replace(/\s+/g, '');
+  if (t === 'bcd2d') { if (/^(INVALID|NOTVALID|NO|X)/.test(a)) return 'INVALID'; return String(parseInt(a, 10)); }
+  if (t === 'dec') return /^\d+$/.test(a) ? String(parseInt(a, 10)) : a;
+  return a.replace(/^0+(?=.)/, '');
+}
+const qText = (v, from, to) => to === 'bcd' ? `Convert <b class="mono">${v}</b>${sub(10)} to BCD.` : from === 'bcd' ? `Convert <b class="mono">${fmt(sp(v), 'bcd')}</b>${sub('BCD')} to decimal.` : `Convert <b class="mono">${fmt(sp(String(v)).toUpperCase(), from)}</b>${sub(BASE[from])} to ${NAME[to]}.`;
+const ansShow = (r) => r.ans === 'INVALID' ? 'not valid BCD' : fmt(r.ans, r.t === 'bcd2d' ? 'dec' : r.t);
+
+/* ================= content ================= */
+const ref = {
+  binCount: () => `<table class="tt"><thead><tr><th rowspan="4" style="vertical-align:bottom">decimal</th><th>MSB</th><th></th><th></th><th>LSB</th></tr><tr><th>bit 3</th><th>bit 2</th><th>bit 1</th><th>bit 0</th></tr><tr><th>${pow(2, 3)}</th><th>${pow(2, 2)}</th><th>${pow(2, 1)}</th><th>${pow(2, 0)}</th></tr><tr><th>8</th><th>4</th><th>2</th><th>1</th></tr></thead><tbody>${[...Array(16)].map((_, n) => `<tr><td class="o" style="border-left:none;border-right:3px solid var(--teal)"><b>${n}</b></td>${[3, 2, 1, 0].map(p => { const v = (n >> p) & 1; return `<td class="${v ? 'v1' : 'v0'}">${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`,
+  hexTab: () => `<table class="tt"><thead><tr><th>decimal</th><th>binary<br><small>8 4 2 1</small></th><th>hex</th><th class="o">decimal</th><th>binary<br><small>8 4 2 1</small></th><th>hex</th></tr></thead><tbody>${[...Array(8)].map((_, i) => `<tr><td>${i}</td><td>${i.toString(2).padStart(4, '0')}</td><td><b>${HX[i]}</b></td><td class="o">${i + 8}</td><td>${(i + 8).toString(2).padStart(4, '0')}</td><td><b>${HX[i + 8]}</b></td></tr>`).join('')}</tbody></table>`,
+  octTab: () => `<table class="tt"><thead><tr><th>decimal</th><th>binary<br><small>4 2 1</small></th><th>octal</th><th class="o">decimal</th><th>binary</th><th>octal</th></tr></thead><tbody>${[...Array(8)].map((_, i) => `<tr><td>${i}</td><td>${i.toString(2).padStart(3, '0')}</td><td><b>${i}</b></td><td class="o">${i + 8}</td><td>${(i + 8).toString(2)}</td><td><b>${(i + 8).toString(8)}</b></td></tr>`).join('')}</tbody></table>`,
+  bcdTab: () => `<table class="tt"><thead><tr><th>decimal</th>${[...Array(10)].map((_, i) => `<th>${i}</th>`).join('')}</tr></thead><tbody><tr><th>BCD</th>${[...Array(10)].map((_, i) => `<td>${i.toString(2).padStart(4, '0')}</td>`).join('')}</tr></tbody></table><p class="hint">Not used (invalid): ${['1010', '1011', '1100', '1101', '1110', '1111'].map(c => `<span class="mono" style="color:var(--bad)">${c}</span>`).join(' ')}</p>`,
+  place: (b, n) => `<table class="tt"><tr><th>power</th>${[...Array(n)].map((_, i) => `<td>${pow(b, n - 1 - i)}</td>`).join('')}</tr><tr><th>place value</th>${[...Array(n)].map((_, i) => `<td><b>${(b ** (n - 1 - i)).toLocaleString('en-GB')}</b></td>`).join('')}</tr></table>`
+};
+const SECTIONS = [
+  { id: 'bin', t: 'Binary', s: 'base 2', note: 'Binary uses two digits, 0 and 1. Every digital circuit works in binary because a signal is either LOW (0) or HIGH (1).' },
+  { id: 'hex', t: 'Hexadecimal', s: 'base 16', note: 'Hexadecimal is a shorthand for binary: each hex digit stands for exactly 4 bits. Used for memory addresses, machine code, PLC data and colour codes.' },
+  { id: 'bcd', t: 'BCD', s: 'binary coded decimal', note: 'BCD codes each decimal digit separately in 4 bits. It is used to drive displays, for example the 4510 counter and 4511 decoder in ET3-013F.' },
+  { id: 'oct', t: 'Octal', s: 'base 8', note: 'Octal uses eight digits, 0 to 7. Each octal digit stands for exactly 3 bits. Less common than hex, but still used (for example in file permissions such as 755).' },
+  { id: 'mix', t: 'Mixed test', s: 'all conversions', note: 'Ten random questions from every conversion. Use it as an end test.' },
+  { id: 'chk', t: 'Answer checker', s: 'check any workbook answer', note: 'Type in any question from your workbook and your answer. It tells you whether you are right and shows the full working.' }
+];
+// method definitions. ex = exercise number used in the workbook
+const M = [
+  { sec: 'bin', id: 'binIntro', t: 'Counting and place values', intro: true },
+  { sec: 'bin', id: 'd2b', ex: 1, t: 'Decimal → binary', from: 'dec', to: 'bin', how: ['Divide the decimal number by 2 and write down the remainder (0 or 1).', 'Divide the answer by 2 again, and write down the new remainder.', 'Keep going until the answer is 0.', 'Read the remainders from the <b>bottom up</b>. The first remainder is the LSB, the last is the MSB.'], name: 'successive division (the "double dabble" method)', examples: ['15', '57', '145'], set: ['19', '36', '67', '161', '200', '255'], rand: () => String(rint(5, 255)) },
+  { sec: 'bin', id: 'b2d', ex: 2, t: 'Binary → decimal', from: 'bin', to: 'dec', how: ['Write the place values above the bits, starting with 1 on the right and doubling each time: 1, 2, 4, 8, 16, 32, 64, 128…', 'Add up the place values that have a 1 under them.', 'Ignore the places with a 0.'], name: 'the weighting method', examples: ['1010', '11100101', '01001101'], set: ['1100', '00100111', '01011100', '10010110', '000111001110', '010011000111'], rand: () => rint(5, 255).toString(2).padStart(8, '0') },
+  { sec: 'hex', id: 'hexIntro', t: 'Hex digits and place values', intro: true },
+  { sec: 'hex', id: 'd2h', ex: 3, t: 'Decimal → hex', from: 'dec', to: 'hex', how: ['Divide the decimal number by 16 and write down the remainder (0 to 15).', 'Change remainders 10 to 15 into the letters A to F.', 'Divide the answer by 16 again, and repeat until the answer is 0.', 'Read the remainders from the <b>bottom up</b>.'], name: 'successive division by 16', examples: ['42', '119', '215'], set: ['25', '43', '66', '178', '261', '1000'], rand: () => String(rint(17, 4095)) },
+  { sec: 'hex', id: 'h2d', ex: 4, t: 'Hex → decimal', from: 'hex', to: 'dec', how: ['Write the place values above the digits: 1, 16, 256, 4096 (powers of 16), starting on the right.', 'Change any letters A–F to their values 10–15.', 'Multiply each digit by its place value.', 'Add the results together.'], name: 'weighted multiplication', examples: ['9A', '3CF', 'C26'], set: ['3B', 'AF', '6D2', '4A4', 'FF', '1C8'], rand: () => rint(17, 4095).toString(16).toUpperCase() },
+  { sec: 'hex', id: 'h2b', ex: 5, t: 'Hex → binary', from: 'hex', to: 'bin', how: ['Take each hex digit on its own.', 'Write it as a 4-bit binary group (8 4 2 1). Use the table if you need to.', 'Join the groups together in the same order.'], name: 'one hex digit = 4 bits', examples: ['A29', 'B71', '3FF'], set: ['2D', 'AF', 'E48', 'FB3', 'A17D', '7C'], rand: () => rint(17, 65535).toString(16).toUpperCase() },
+  { sec: 'hex', id: 'b2h', ex: 6, t: 'Binary → hex', from: 'bin', to: 'hex', how: ['Starting from the <b>right</b>, split the bits into groups of 4.', 'If the last group on the left is short, fill it with 0s on the left.', 'Change each group of 4 into one hex digit.'], name: 'group the bits into fours', examples: ['100000101100', '100101101100', '110110100001'], set: ['01010111', '10100011', '00111100', '11000010', '10110010', '1101011110'], rand: () => rint(17, 4095).toString(2) },
+  { sec: 'bcd', id: 'bcdIntro', t: 'What is BCD?', intro: true },
+  { sec: 'bcd', id: 'd2c', ex: 7, t: 'Decimal → BCD', from: 'dec', to: 'bcd', how: ['Take each decimal digit on its own. Do <b>not</b> convert the whole number.', 'Write each digit as 4 bits (8 4 2 1).', 'Put the groups together in the same order.'], name: 'four bits per digit', examples: ['15', '103', '59'], set: ['6', '25', '91', '387', '2025', '1906'], rand: () => String(rint(10, 9999)) },
+  { sec: 'bcd', id: 'c2d', ex: 8, t: 'BCD → decimal', from: 'bcd', to: 'dec', how: ['Starting from the right, split the code into groups of 4.', 'Change each group into one decimal digit (0 to 9).', 'If any group is 1010 or more, it is <b>not valid BCD</b>. Type "invalid" as your answer.'], name: 'four bits per digit', examples: ['00010101', '000100000011', '00111100'], set: ['10000100', '00110001', '01100111', '000100000011', '010110010010', '00101100'], rand: () => Math.random() < .2 ? rint(1, 9).toString(2).padStart(4, '0') + rint(10, 15).toString(2) : String(rint(10, 999)).split('').map(d => (+d).toString(2).padStart(4, '0')).join('') },
+  { sec: 'oct', id: 'octIntro', t: 'Octal digits and place values', intro: true },
+  { sec: 'oct', id: 'd2o', ex: 9, t: 'Decimal → octal', from: 'dec', to: 'oct', how: ['Divide the decimal number by 8 and write down the remainder (0 to 7).', 'Divide the answer by 8 again, and repeat until the answer is 0.', 'Read the remainders from the <b>bottom up</b>.'], name: 'successive division by 8', examples: ['52', '94', '215'], set: ['11', '64', '127', '189', '682', '1000'], rand: () => String(rint(9, 999)) },
+  { sec: 'oct', id: 'o2d', ex: 10, t: 'Octal → decimal', from: 'oct', to: 'dec', how: ['Write the place values above the digits: 1, 8, 64, 512 (powers of 8), starting on the right.', 'Multiply each digit by its place value.', 'Add the results together.'], name: 'weighted multiplication', examples: ['237', '136', '53702'], set: ['36', '77', '146', '436', '1234', '524'], rand: () => rint(9, 1500).toString(8) },
+  { sec: 'oct', id: 'o2b', ex: 11, t: 'Octal → binary', from: 'oct', to: 'bin', how: ['Take each octal digit on its own.', 'Write it as a 3-bit binary group (4 2 1).', 'Join the groups together in the same order.'], name: 'one octal digit = 3 bits', examples: ['741', '3456', '630076'], set: ['41', '72', '125', '274', '2746', '5401'], rand: () => rint(9, 4095).toString(8) },
+  { sec: 'oct', id: 'b2o', ex: 12, t: 'Binary → octal', from: 'bin', to: 'oct', how: ['Starting from the <b>right</b>, split the bits into groups of 3.', 'If the last group on the left is short, fill it with 0s on the left.', 'Change each group of 3 into one octal digit.'], name: 'group the bits into threes', examples: ['010000101', '1101001010', '111111111111'], set: ['011010', '101001001', '001001100100', '010001101011', '1001010000100010', '11110000'], rand: () => rint(9, 4095).toString(2) },
+  { sec: 'oct', id: 'oh', ex: 13, t: 'Octal ↔ hex', from: 'oct', to: 'hex', alt: true, how: ['Change the number into <b>binary</b> first (3 bits per octal digit, or 4 bits per hex digit).', 'Regroup the bits from the right: into 4s for hex, or into 3s for octal.', 'Change each new group into one digit.'], name: 'go through binary', examples: ['5401|oct', 'A45|hex'], set: ['2526|oct', 'B78|hex', '1234|hex', '777|oct', '50004734|oct', 'FF|hex'], rand: () => Math.random() < .5 ? rint(64, 4095).toString(8) + '|oct' : rint(64, 4095).toString(16).toUpperCase() + '|hex' }
+];
+// octal<->hex questions carry their source base after |
+const qFrom = (m, v) => m.alt ? (v.split('|')[1]) : m.from;
+const qTo = (m, v) => m.alt ? (v.split('|')[1] === 'oct' ? 'hex' : 'oct') : m.to;
+const qVal = v => String(v).split('|')[0];
+
+let sec = store.get('sec') || 'bin', cur = store.get('cur') || {};
+const methodsOf = s => M.filter(m => m.sec === s);
+const answers = store.get('ans') || {};
+function setScore(m) { if (!m.set) return null; return m.set.filter((v, i) => answers[m.id + i] && answers[m.id + i].ok).length; }
+
+function renderTabs() {
+  $('tabs').innerHTML = SECTIONS.map((s, i) => `<button class="tab" role="tab" data-s="${s.id}" aria-selected="${s.id === sec}"><b>${i + 1} · ${s.t}</b><small>${s.s}</small></button>`).join('');
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; sec = b.dataset.s; store.set('sec', sec); render(); });
+function render() {
+  renderTabs();
+  const S = SECTIONS.find(s => s.id === sec);
+  $('secTitle').textContent = S.t; $('secNote').innerHTML = S.note;
+  if (sec === 'mix' || sec === 'chk') {
+    $('mList').innerHTML = `<p class="hint" style="margin:0">${sec === 'mix' ? 'Questions are drawn at random from every conversion.' : 'Works for every conversion on this page.'}</p>`;
+    return sec === 'mix' ? renderMix() : renderChecker();
+  }
+  const ms = methodsOf(sec); let mid = cur[sec]; if (!ms.find(m => m.id === mid)) mid = ms[0].id;
+  $('mList').innerHTML = ms.map(m => { const sc = setScore(m); return `<button class="ci ${sc === m.set?.length ? 'done' : ''}" data-m="${m.id}" aria-pressed="${m.id === mid}"><span class="id">${m.ex ? 'Ex ' + m.ex : '★'}</span><span>${m.t}</span>${m.set ? `<span class="hint" style="margin-left:auto">${sc}/${m.set.length}</span>` : ''}</button>`; }).join('');
+  const m = M.find(x => x.id === mid);
+  m.intro ? renderIntro(m) : renderMethod(m);
+}
+$('mList').addEventListener('click', e => { const b = e.target.closest('.ci'); if (!b) return; cur[sec] = b.dataset.m; store.set('cur', cur); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+/* ---------- intro pages ---------- */
+let bitsVal = store.get('bits') ?? 37;
+function renderIntro(m) {
+  let h = '';
+  if (m.id === 'binIntro') {
+    h = `<div class="g2"><div class="card"><h2>Counting in binary</h2><p>Each column is worth <b>twice</b> the column to its right. The right-hand bit is the <b>least significant bit (LSB)</b>, worth 2<sup>0</sup> = 1. The left-hand bit is the <b>most significant bit (MSB)</b>.</p><div style="overflow-x:auto">${ref.binCount()}</div>
+      <p class="hint">Look down each column: the LSB changes on every count, bit 1 every 2 counts, bit 2 every 4, bit 3 every 8. Four bits can count from 0 to 15 (2<sup>4</sup> = 16 different numbers).</p></div>
+      <div class="col"><div class="card"><h2>Place values (8 bits)</h2><p class="hint">Click the bits to switch them on and off.</p><div class="bits" id="bitBtns"></div><p id="bitSum" class="mono big"></p>
+      <dl class="facts"><dt>bit</dt><dd>one binary digit, 0 or 1</dd><dt>nibble</dt><dd>4 bits (0 to 15)</dd><dt>byte</dt><dd>8 bits (0 to 255)</dd><dt>word</dt><dd>16 bits (0 to 65 535)</dd></dl></div>
+      <div class="card"><h2>Notation</h2><p>The small number after a value tells you its base: 101${sub(2)} is binary, 101${sub(10)} is decimal, 101${sub(8)} is octal and 101${sub(16)} is hexadecimal. They are four different numbers.</p><p class="hint">101${sub(2)} = 5, 101${sub(8)} = 65, 101${sub(10)} = 101 and 101${sub(16)} = 257.</p></div></div></div>`;
+  }
+  if (m.id === 'hexIntro') h = `<div class="g2"><div class="card"><h2>Hex digits</h2><p>Hexadecimal needs 16 digits. After 9 it uses letters: <b>A = 10, B = 11, C = 12, D = 13, E = 14, F = 15</b>.</p><div style="overflow-x:auto">${ref.hexTab()}</div><p class="hint">Learn this table: it is used in every hex conversion.</p></div>
+    <div class="col"><div class="card"><h2>Place values</h2><p>Each place is worth <b>16 times</b> the one to its right.</p>${ref.place(16, 4)}<p>Example: 2F6AC${sub(16)} has place values 16<sup>4</sup> 16<sup>3</sup> 16<sup>2</sup> 16<sup>1</sup> 16<sup>0</sup>.</p></div>
+    <div class="card"><h2>Why use hex?</h2><p>Machine code like <span class="mono">1101 1011</span> is hard to read and easy to copy wrongly. Written in hex it is just <b class="mono">DB</b>. Each hex digit replaces exactly 4 bits, so converting between hex and binary is quick.</p><p class="hint">You'll also see hex as <span class="mono">0xDB</span> or <span class="mono">DBh</span>, and in web colours such as #FF8800.</p></div></div></div>`;
+  if (m.id === 'bcdIntro') h = `<div class="g2"><div class="card"><h2>Binary Coded Decimal</h2><p>In BCD each decimal digit is written <b>separately</b> as its own 4-bit binary number, and the groups are joined together.</p><p class="mono big">15${sub(10)} → 1 | 5 → 0001 0101${sub('BCD')}</p><div style="overflow-x:auto">${ref.bcdTab()}</div><p>The six codes 1010 to 1111 are never used in BCD.</p></div>
+    <div class="card"><h2>BCD is not pure binary</h2><p>Type a number to compare the two codes.</p><input type="number" id="cmpIn" class="mono" value="59" min="0" max="9999" style="width:120px"><div id="cmpOut"></div><p class="hint">BCD needs more bits, but each digit can be read or displayed on its own. That is why counters that drive displays (like the 4510) count in BCD.</p></div></div>`;
+  if (m.id === 'octIntro') h = `<div class="g2"><div class="card"><h2>Octal digits</h2><p>Octal uses only <b>0 1 2 3 4 5 6 7</b>. There is no 8 or 9: after 7 comes 10${sub(8)}, which means 8.</p><div style="overflow-x:auto">${ref.octTab()}</div></div>
+    <div class="col"><div class="card"><h2>Place values</h2><p>Each place is worth <b>8 times</b> the one to its right.</p>${ref.place(8, 5)}</div><div class="card"><h2>Why use octal?</h2><p>Each octal digit replaces exactly <b>3 bits</b>, so 111 101 101${sub(2)} is just 755${sub(8)}. Octal was used on older computers with 12, 24 or 36-bit words, and is still used for file permissions on Linux.</p></div></div></div>`;
+  $('content').innerHTML = h;
+  if (m.id === 'binIntro') { const draw = () => { $('bitBtns').innerHTML = [...Array(8)].map((_, i) => { const p = 7 - i, on = (bitsVal >> p) & 1; return `<button class="bit ${on ? 'on' : ''}" data-p="${p}">${on}<small>2<sup>${p}</sup> = ${1 << p}</small></button>`; }).join(''); const on = [...Array(8)].map((_, i) => 7 - i).filter(p => (bitsVal >> p) & 1).map(p => 1 << p); $('bitSum').innerHTML = `${grpR(bitsVal.toString(2).padStart(8, '0'), 4)}${sub(2)} = ${on.length ? on.join(' + ') : '0'} = <b>${bitsVal}</b>${sub(10)}`; store.set('bits', bitsVal); }; $('bitBtns').onclick = e => { const b = e.target.closest('.bit'); if (b) { bitsVal ^= 1 << +b.dataset.p; draw(); } }; draw(); }
+  if (m.id === 'bcdIntro') { const f = () => { const n = Math.max(0, Math.min(9999, parseInt($('cmpIn').value, 10) || 0)), b = n.toString(2); $('cmpOut').innerHTML = `<table class="tt" style="margin-top:8px"><tr><th>code</th><th>pattern</th><th>bits</th></tr><tr><td>pure binary</td><td class="mono">${grpR(b, 4)}</td><td>${b.length}</td></tr><tr><td>BCD</td><td class="mono">${String(n).split('').map(d => (+d).toString(2).padStart(4, '0')).join(' ')}</td><td>${String(n).length * 4}</td></tr></table>`; }; $('cmpIn').oninput = f; f(); }
+}
+
+/* ---------- method page ---------- */
+function workingHTML(r) { return `<ol class="steps">${r.steps.map(s => `<li>${s}</li>`).join('')}</ol>`; }
+function renderMethod(m) {
+  const exV = m.examples, eIdx = 0;
+  const refCard = m.sec === 'hex' ? ref.hexTab() : m.sec === 'oct' ? ref.octTab() : m.sec === 'bcd' ? ref.bcdTab() : '';
+  $('content').innerHTML = `
+    <div class="card"><h2>${m.ex ? `Exercise ${m.ex} · ` : ''}${m.t}</h2><p class="hint" style="margin-top:0">Method: ${m.name}</p>
+      <ol class="how">${m.how.map(s => `<li>${s}</li>`).join('')}</ol>
+      ${refCard ? `<details><summary>Reference table</summary><div style="overflow-x:auto;margin-top:6px">${refCard}</div></details>` : ''}</div>
+    <div class="card"><h2>1 · Worked examples</h2><p class="hint" style="margin-top:0">Step through each example. Try to say the next step before you reveal it.</p>
+      <div class="seg" id="exSeg">${exV.map((v, i) => `<button data-i="${i}" aria-pressed="${i === 0}">Example ${i + 1}</button>`).join('')}</div><div id="exBox" style="margin-top:10px"></div></div>
+    <div class="card"><h2>2 · Your turn: Exercise ${m.ex}</h2><p class="hint" style="margin-top:0">Work these out on paper or in your workbook first, then type your answers in to check them. ${m.to === 'bin' || m.to === 'bcd' ? 'Spaces and leading 0s are fine.' : ''}${m.from === 'bcd' ? ' If a code is not valid BCD, type <b>invalid</b>.' : ''}</p>
+      <div id="setBox"></div><div class="row" style="margin-top:10px"><span id="setScore" style="font-weight:600"></span><span style="flex:1"></span><button class="btn sm" id="setClr">Clear my answers</button></div></div>
+    <div class="card"><h2>3 · More practice</h2><p class="hint" style="margin-top:0">A new random question every time. Get three right in a row to show you've got it.</p><div id="morBox"></div></div>
+    <div class="card"><h2>4 · Try any number</h2><p class="hint" style="margin-top:0">Type any ${m.alt ? 'octal or hex' : NAME[m.from]} number to see the full working.</p>
+      <div class="row">${m.alt ? `<div class="seg" id="anyB"><button data-b="oct" aria-pressed="true">It's octal</button><button data-b="hex" aria-pressed="false">It's hex</button></div>` : ''}<input type="text" id="anyIn" class="mono" style="width:220px"><button class="btn pri" id="anyGo">Show working</button></div><div id="anyOut"></div></div>`;
+  // examples (step-through)
+  const showEx = i => {
+    const v = exV[i], f = qFrom(m, v), t = qTo(m, v), r = convert(qVal(v), f, t); let k = 1;
+    const draw = () => { $('exBox').innerHTML = `<p style="font-size:16px"><b>Example ${i + 1}:</b> ${qText(qVal(v), f, t)}</p><ol class="steps">${r.steps.slice(0, k).map(s => `<li>${s}</li>`).join('')}</ol><div class="row">${k < r.steps.length ? `<button class="btn pri sm" id="exNext">Next step (${k}/${r.steps.length})</button><button class="btn sm" id="exAll">Show all steps</button>` : `<span class="ok-t">Answer: <b class="mono">${ansShow(r)}</b></span>`}<button class="btn sm" id="exRe">Start again</button></div>`;
+      const nx = $('exNext'); if (nx) nx.onclick = () => { k++; draw(); }; const al = $('exAll'); if (al) al.onclick = () => { k = r.steps.length; draw(); }; $('exRe').onclick = () => { k = 1; draw(); }; };
+    draw();
+  };
+  $('exSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#exSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); showEx(+b.dataset.i); };
+  showEx(eIdx);
+  // exercise set
+  const letters = 'abcdefghij';
+  const drawSet = () => {
+    $('setBox').innerHTML = m.set.map((v, i) => { const a = answers[m.id + i] || {}; const f = qFrom(m, v), t = qTo(m, v); return `<div class="qrow" data-i="${i}"><span class="ql">${m.ex}${letters[i]})</span><span class="qq">${qText(qVal(v), f, t)}</span><span class="qa"><input type="text" class="mono" value="${(a.v || '').replace(/"/g, '')}" aria-label="Answer ${letters[i]}"><button class="btn sm pri qc">Check</button><span class="qr">${a.v == null ? '' : a.ok ? '<b class="ok-t">✓</b>' : '<b class="no">✗</b>'}</span></span><div class="qw"></div></div>`; }).join('');
+    const sc = setScore(m); $('setScore').innerHTML = `${sc} of ${m.set.length} correct${sc === m.set.length ? ' · Exercise complete ✓' : ''}`;
+  };
+  drawSet();
+  const checkRow = row => {
+    const i = +row.dataset.i, v = m.set[i], inp = row.querySelector('input'), val = inp.value; if (!val.trim()) return;
+    const r = convert(qVal(v), qFrom(m, v), qTo(m, v)), ok = norm(val, r.t) === norm(r.ans, r.t);
+    answers[m.id + i] = { v: val, ok }; store.set('ans', answers);
+    row.querySelector('.qr').innerHTML = ok ? '<b class="ok-t">✓</b>' : '<b class="no">✗</b>';
+    row.querySelector('.qw').innerHTML = ok ? `<details><summary>Show the working</summary>${workingHTML(r)}</details>` : `<div class="msg no" style="margin:6px 0">Not quite. Check your working, change your answer and try again.</div><details><summary>I'm stuck: show me the working</summary>${workingHTML(r)}</details>`;
+    const sc = setScore(m); $('setScore').innerHTML = `${sc} of ${m.set.length} correct${sc === m.set.length ? ' · Exercise complete ✓' : ''}`;
+    document.querySelectorAll('#mList .ci').forEach(b => { if (b.dataset.m === m.id) { b.querySelector('.hint').textContent = sc + '/' + m.set.length; b.classList.toggle('done', sc === m.set.length); } });
+  };
+  $('setBox').addEventListener('click', e => { const b = e.target.closest('.qc'); if (b) checkRow(b.closest('.qrow')); });
+  $('setBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) checkRow(e.target.closest('.qrow')); });
+  $('setClr').onclick = () => { m.set.forEach((_, i) => delete answers[m.id + i]); store.set('ans', answers); render(); };
+  // more practice
+  let streak = 0;
+  const newMore = () => {
+    const v = m.rand(), f = qFrom(m, v), t = qTo(m, v), r = convert(qVal(v), f, t);
+    $('morBox').innerHTML = `<div class="qrow"><span class="qq" style="font-size:16px">${qText(qVal(v), f, t)}</span><span class="qa"><input type="text" class="mono" id="morIn" aria-label="Answer"><button class="btn sm pri" id="morChk">Check</button><span class="qr" id="morR"></span></span><div class="qw" id="morW"></div></div><div class="row" style="margin-top:6px"><button class="btn sm" id="morNew">New question</button><span class="hint" id="morS">${streak ? `Streak: ${streak} in a row${streak >= 3 ? ' ✓' : ''}` : ''}</span></div>`;
+    const chk = () => { const val = $('morIn').value; if (!val.trim()) return; const ok = norm(val, r.t) === norm(r.ans, r.t); streak = ok ? streak + 1 : 0; $('morR').innerHTML = ok ? '<b class="ok-t">✓</b>' : '<b class="no">✗</b>'; $('morS').textContent = streak ? `Streak: ${streak} in a row${streak >= 3 ? ' ✓' : ''}` : 'Streak: 0'; $('morW').innerHTML = (ok ? '<div class="msg ok" style="margin:6px 0">Correct.</div>' : `<div class="msg no" style="margin:6px 0">The answer is <b class="mono">${ansShow(r)}</b>.</div>`) + `<details ${ok ? '' : 'open'}><summary>Working</summary>${workingHTML(r)}</details>`; };
+    $('morChk').onclick = chk; $('morIn').addEventListener('keydown', e => { if (e.key === 'Enter') { const done = $('morR').textContent; done ? newMore() : chk(); } }); $('morNew').onclick = newMore;
+  };
+  newMore();
+  // any number
+  let anyBase = 'oct';
+  const any = () => { const f = m.alt ? anyBase : m.from, t = m.alt ? (anyBase === 'oct' ? 'hex' : 'oct') : m.to, r = convert($('anyIn').value, f, t); $('anyOut').innerHTML = r.err ? `<p class="no">${r.err}</p>` : `<p style="font-size:16px">${qText(sp($('anyIn').value).toUpperCase().replace(/^0X/, ''), f, t)}</p>${workingHTML(r)}`; };
+  $('anyGo').onclick = any; $('anyIn').addEventListener('keydown', e => { if (e.key === 'Enter') any(); });
+  if (m.alt) $('anyB').onclick = e => { const b = e.target.closest('button'); if (!b) return; anyBase = b.dataset.b; document.querySelectorAll('#anyB button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+}
+
+/* ---------- answer checker ---------- */
+const PAIRS = [['dec', 'bin'], ['bin', 'dec'], ['dec', 'hex'], ['hex', 'dec'], ['hex', 'bin'], ['bin', 'hex'], ['dec', 'bcd'], ['bcd', 'dec'], ['dec', 'oct'], ['oct', 'dec'], ['oct', 'bin'], ['bin', 'oct'], ['oct', 'hex'], ['hex', 'oct']];
+const LBL = { dec: 'Decimal (10)', bin: 'Binary (2)', hex: 'Hexadecimal (16)', oct: 'Octal (8)', bcd: 'BCD' };
+function renderChecker() {
+  const last = store.get('chk') || { f: 'dec', t: 'bin' };
+  $('content').innerHTML = `<div class="card"><h2>Check a workbook answer</h2><p>Choose the conversion, type the number from the question, then type your answer.</p>
+    <div class="row"><label class="f">Convert from<select id="ckF">${['dec', 'bin', 'hex', 'oct', 'bcd'].map(b => `<option value="${b}" ${b === last.f ? 'selected' : ''}>${LBL[b]}</option>`).join('')}</select></label><span style="font-size:22px;padding-top:14px">→</span><label class="f">to<select id="ckT"></select></label></div>
+    <div class="row" style="margin-top:10px"><label class="f">The number in the question<input type="text" id="ckQ" class="mono" style="width:220px"></label><label class="f">Your answer (optional)<input type="text" id="ckA" class="mono" style="width:220px"></label><button class="btn pri" id="ckGo" style="align-self:flex-end">Check</button></div>
+    <div id="ckOut"></div></div>
+    <div class="card"><h2>Tips</h2><ul class="how"><li>You don't need to type the base: 57 is fine, not 57(10).</li><li>Spaces in binary and BCD are ignored, and so are leading 0s.</li><li>For hex you can use capital or small letters.</li><li>Leave "Your answer" empty to just see the working.</li></ul></div>`;
+  const fillT = () => { const f = $('ckF').value, ts = PAIRS.filter(p => p[0] === f).map(p => p[1]); $('ckT').innerHTML = ts.map(t => `<option value="${t}" ${t === last.t ? 'selected' : ''}>${LBL[t]}</option>`).join(''); };
+  fillT(); $('ckF').onchange = fillT;
+  const go = () => {
+    const f = $('ckF').value, t = $('ckT').value, q = $('ckQ').value, a = $('ckA').value; store.set('chk', { f, t });
+    const r = convert(q, f, t); if (r.err) { $('ckOut').innerHTML = `<p class="no">${r.err}</p>`; return; }
+    let verdict = '';
+    if (a.trim()) { const ok = norm(a, r.t) === norm(r.ans, r.t); verdict = `<div class="msg ${ok ? 'ok' : 'no'}">${ok ? `<b>Correct.</b> ${esc(a)} is right.` : `<b>Not right.</b> You wrote <b class="mono">${esc(a)}</b>. Go through the working below to find where it went wrong.`}</div>`; }
+    $('ckOut').innerHTML = verdict + `<p style="font-size:16px">${qText(sp(q).toUpperCase().replace(/^0X/, ''), f, t)}</p>${workingHTML(r)}`;
+  };
+  $('ckGo').onclick = go; ['ckQ', 'ckA'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- mixed test ---------- */
+const mix = { list: null, i: 0, score: 0, done: false };
+function renderMix() {
+  if (!mix.list) { const best = store.get('mixBest');
+    $('content').innerHTML = `<div class="card quiz"><h2>Mixed test</h2><p>10 questions covering every conversion: binary, hex, BCD and octal. Work each one out on paper first. You'll see the full working for any you get wrong.</p>${best != null ? `<p class="hint">Your best so far: ${best} / 10</p>` : ''}<button class="btn pri" id="mxGo">Start the test</button></div>`;
+    $('mxGo').onclick = () => { const pool = M.filter(m => m.rand); mix.list = [...Array(10)].map((_, i) => { const m = pool[i % pool.length === 0 ? rint(0, pool.length - 1) : rint(0, pool.length - 1)], v = m.rand(); return { m, v, r: convert(qVal(v), qFrom(m, v), qTo(m, v)) }; }); mix.i = 0; mix.score = 0; mix.done = false; renderMix(); };
+    return; }
+  if (mix.i >= 10) { const best = Math.max(store.get('mixBest') || 0, mix.score); store.set('mixBest', best); $('content').innerHTML = `<div class="card quiz"><h2>Finished</h2><p style="font-size:40px;font-weight:700;margin:6px 0;color:var(--teal)">${mix.score} / 10</p><p>${mix.score >= 9 ? 'Excellent.' : mix.score >= 6 ? 'Good. Go back to the exercises for the conversions you missed.' : 'Work through the worked examples and exercises again, then retake the test.'}</p><div class="row"><button class="btn pri" id="mxAgain">New test</button></div></div>`; $('mxAgain').onclick = () => { mix.list = null; renderMix(); $('mxGo').click(); }; return; }
+  const q = mix.list[mix.i], f = qFrom(q.m, q.v), t = qTo(q.m, q.v);
+  $('content').innerHTML = `<div class="card quiz"><div class="qtop"><span>Question ${mix.i + 1} of 10 · ${q.m.t}</span><span>Score: ${mix.score}</span></div><div class="qbar"><i style="width:${mix.i * 10}%"></i></div><h2 style="font-weight:600">${qText(qVal(q.v), f, t)}</h2>${q.m.from === 'bcd' ? '<p class="hint">If it isn\'t valid BCD, type "invalid".</p>' : ''}<div class="row"><input type="text" id="mxA" class="mono" style="width:240px;font-size:18px" autocomplete="off"><button class="btn pri" id="mxC">Check</button></div><div id="mxFb"></div></div>`;
+  $('mxA').focus();
+  const go = () => {
+    if (mix.done) { mix.i++; mix.done = false; return renderMix(); }
+    const v = $('mxA').value; if (!v.trim()) return; const ok = norm(v, q.r.t) === norm(q.r.ans, q.r.t); if (ok) mix.score++; mix.done = true; $('mxA').disabled = true;
+    $('mxC').textContent = mix.i < 9 ? 'Next question' : 'See my score';
+    $('mxFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}">${ok ? '<b>Correct.</b>' : `<b>Not quite.</b> The answer is <b class="mono">${ansShow(q.r)}</b>.`}</div><details ${ok ? '' : 'open'}><summary>Working</summary>${workingHTML(q.r)}</details>`;
+  };
+  $('mxC').onclick = go; document.onkeydown = e => { if (e.key === 'Enter' && sec === 'mix' && mix.list && mix.i < 10) { e.preventDefault(); go(); } };
+}
+render();
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`)||document.querySelector(`.tab[data-s="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

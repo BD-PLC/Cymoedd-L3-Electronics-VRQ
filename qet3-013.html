@@ -125,55 +125,21 @@ ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
   <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
   <h1>Digital Electronics <span>QET3-013 · Coleg y Cymoedd trainer</span></h1>
   <nav class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" data-view="vNum" aria-selected="true"><b>1 · Numbers &amp; levels</b><small>LO1 · binary, BCD, TTL/CMOS</small></button>
-    <button class="tab" role="tab" data-view="vComb" aria-selected="false"><b>2 · Combinational</b><small>LO2 · worksheets, NAND lab</small></button>
-    <button class="tab" role="tab" data-view="vFF" aria-selected="false"><b>3 · Latches &amp; flip-flops</b><small>LO3 · SR, D, JK, T</small></button>
-    <button class="tab" role="tab" data-view="vTS" aria-selected="false"><b>4 · Tri-state &amp; Schmitt</b><small>LO3 · buses, hysteresis</small></button>
-    <button class="tab" role="tab" data-view="vCnt" aria-selected="false"><b>5 · Counters &amp; display</b><small>LO4 · 4510, 4511</small></button>
-    <button class="tab" role="tab" data-view="vScope" aria-selected="false"><b>6 · Waveforms</b><small>Scope, transistor switch</small></button>
-    <button class="tab" role="tab" data-view="vQuiz" aria-selected="false"><b>7 · Quiz</b><small>A · B · C practice</small></button>
+    <button class="tab" role="tab" data-view="vComb" aria-selected="true"><b>1 · Combinational</b><small>LO2 · worksheets, NAND lab</small></button>
+    <button class="tab" role="tab" data-view="vFF" aria-selected="false"><b>2 · Latches &amp; flip-flops</b><small>LO3 · AC 3.1, 3.2</small></button>
+    <button class="tab" role="tab" data-view="vTS" aria-selected="false"><b>3 · Tri-state &amp; Schmitt</b><small>LO3 · AC 3.4</small></button>
+    <button class="tab" role="tab" data-view="vCnt" aria-selected="false"><b>4 · Counters &amp; display</b><small>AC 3.3, 4.1, 4.2</small></button>
+    <button class="tab" role="tab" data-view="vScope" aria-selected="false"><b>5 · Waveforms</b><small>AC 1.6, 4.4 · scope</small></button>
+    <button class="tab" role="tab" data-view="vQuiz" aria-selected="false"><b>6 · Quiz</b><small>A · B · C practice</small></button>
   </nav>
-  <a class="btn sm" href="qet3-013-build.html" style="text-decoration:none">Breadboard build</a><a class="btn sm" href="proteus-guide.html" style="text-decoration:none">Proteus guide</a>
+  <a class="btn sm" href="number-systems.html" style="text-decoration:none">Number systems</a><a class="btn sm" href="logic-families.html" style="text-decoration:none">Logic families</a><a class="btn sm" href="qet3-013-build.html" style="text-decoration:none">Breadboard build</a><a class="btn sm" href="proteus-guide.html" style="text-decoration:none">Proteus guide</a>
   <div class="symsel">Symbols
     <div class="seg" id="symSeg"><button data-s="ansi">ANSI</button><button data-s="iec">BS EN 60617</button></div>
   </div>
 </header>
 
-<!-- 1 NUMBERS -->
-<section class="view" id="vNum">
-  <div class="g2">
-    <div class="col">
-      <div class="card">
-        <h2>Number systems</h2>
-        <p class="hint">Click the bits, or type a decimal or hex value (0–255).</p>
-        <div class="bits" id="bits"></div>
-        <div class="row">
-          <label class="f">Decimal<input type="number" id="cDec" min="0" max="255" style="width:110px"></label>
-          <label class="f">Hexadecimal<input type="text" id="cHex" maxlength="2" style="width:90px;text-transform:uppercase"></label>
-          <label class="f">Binary<span class="mono" id="cBin" style="font-size:18px;padding-top:6px"></span></label>
-        </div>
-        <h3>Binary Coded Decimal (BCD)</h3>
-        <div id="cBcd"></div>
-        <p class="hint">BCD codes each decimal digit separately in 4 bits. Codes 1010 to 1111 are not used. This is how the 4510 counter and 4511 decoder in ET3-013F work.</p>
-      </div>
-      <div class="card"><h2>Practise conversions</h2><div id="prac"></div></div>
-    </div>
-    <div class="col">
-      <div class="card">
-        <h2>Logic levels and noise margins</h2>
-        <div class="row" style="margin-bottom:8px"><div class="seg" id="famSeg"></div></div>
-        <div class="row" id="vddRow" style="margin-bottom:6px"><label class="f" style="flex:1">Supply V<sub>DD</sub>: <b id="vddLbl"></b><input type="range" id="vddR" min="3" max="15" step="1"></label></div>
-        <label class="f">Input voltage to the receiving gate: <b id="vinLbl"></b><input type="range" id="vinR" min="0" max="100" step="1"></label>
-        <div id="lvlSvg" style="margin-top:8px"></div>
-        <dl class="facts" id="famFacts"></dl>
-        <p class="hint">Typical datasheet figures for teaching. Always check the datasheet for the exact device.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- 2 COMBINATIONAL -->
-<section class="view" id="vComb" hidden>
+<section class="view" id="vComb">
   <div class="side">
     <div class="col">
       <div class="card"><h2>Tasks</h2><div class="clist" id="combList"></div></div>
@@ -446,7 +412,7 @@ function pinoutCard(segId, outId, ids, key) {
 
 /* tabs + ticker */
 const tickers = {};
-let activeView = 'vNum';
+let activeView = 'vComb';
 $('tabs').addEventListener('click', e => {
   const t = e.target.closest('.tab'); if (!t) return;
   document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
@@ -462,116 +428,10 @@ $('symSeg').addEventListener('click', e => {
   restyle.forEach(f => f());
 });
 
-/* ================= 1. NUMBERS ================= */
-let num = store.get('num') ?? 37;
+/* number helpers (used by the quiz) */
 const hex2 = n => n.toString(16).toUpperCase().padStart(2, '0');
 const bin8 = n => n.toString(2).padStart(8, '0');
 const bcdOf = n => String(n).split('').map(d => (+d).toString(2).padStart(4, '0'));
-function renderNum() {
-  $('bits').innerHTML = [...Array(8)].map((_, i) => { const p = 7 - i, on = (num >> p) & 1; return `<button class="bit ${on ? 'on' : ''}" data-p="${p}">${on}<small>${1 << p}</small></button>`; }).join('');
-  if (document.activeElement !== $('cDec')) $('cDec').value = num;
-  if (document.activeElement !== $('cHex')) $('cHex').value = hex2(num);
-  $('cBin').textContent = bin8(num).replace(/(\d{4})(\d{4})/, '$1 $2');
-  const ds = String(num).split(''), names = ['hundreds', 'tens', 'units'].slice(3 - ds.length);
-  $('cBcd').innerHTML = `<span class="mono" style="font-size:18px;margin-right:8px">${num} =</span>` + ds.map((d, i) => `<span class="nib"><b style="font-size:16px">${(+d).toString(2).padStart(4, '0')}</b><small>${d} (${names[i]})</small></span>`).join('');
-  store.set('num', num);
-}
-$('bits').addEventListener('click', e => { const b = e.target.closest('.bit'); if (!b) return; num ^= 1 << +b.dataset.p; renderNum(); });
-$('cDec').addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 0 && v <= 255) { num = v; renderNum(); } });
-$('cHex').addEventListener('input', e => { const v = parseInt(e.target.value, 16); if (/^[0-9a-f]{1,2}$/i.test(e.target.value) && v >= 0) { num = v; renderNum(); } });
-
-/* conversion practice */
-let prac = null, pracScore = store.get('pracScore') || { r: 0, n: 0 };
-function newPrac() {
-  const k = pick(['b2d', 'd2b', 'd2h', 'h2d', 'd2bcd', 'bcd2d', 'h2b', 'b2h']);
-  const n = rint(1, 255), d2 = rint(10, 99);
-  const Q = {
-    b2d: [`Convert <b class="mono">${bin8(n)}</b><sub>2</sub> to decimal.`, String(n), 'dec'],
-    d2b: [`Convert <b class="mono">${n}</b><sub>10</sub> to binary.`, n.toString(2), 'bin'],
-    d2h: [`Convert <b class="mono">${n}</b><sub>10</sub> to hexadecimal.`, n.toString(16).toUpperCase(), 'hex'],
-    h2d: [`Convert <b class="mono">${hex2(n)}</b><sub>16</sub> to decimal.`, String(n), 'dec'],
-    d2bcd: [`Write <b class="mono">${d2}</b><sub>10</sub> in BCD (8 bits).`, bcdOf(d2).join(''), 'bin'],
-    bcd2d: [`This is a BCD number: <b class="mono">${bcdOf(d2).join(' ')}</b>. What is it in decimal?`, String(d2), 'dec'],
-    h2b: [`Convert <b class="mono">${hex2(n)}</b><sub>16</sub> to binary.`, n.toString(2), 'bin'],
-    b2h: [`Convert <b class="mono">${bin8(n)}</b><sub>2</sub> to hexadecimal.`, n.toString(16).toUpperCase(), 'hex']
-  }[k];
-  prac = { q: Q[0], a: Q[1], t: Q[2], k, done: false };
-  renderPrac();
-}
-function normAns(s, t) {
-  s = String(s).trim().replace(/\s+/g, '').replace(/^0x/i, '').toUpperCase();
-  if (t === 'bin') return s.replace(/^0+(?=.)/, '');
-  if (t === 'hex') return s.replace(/^0+(?=.)/, '');
-  return String(parseInt(s, 10));
-}
-function renderPrac(fb) {
-  $('prac').innerHTML = `<p style="font-size:16px">${prac.q}</p><div class="row"><input type="text" id="pAns" autocomplete="off" style="width:180px" class="mono"><button class="btn pri" id="pChk">Check</button><button class="btn" id="pNew">New question</button><span class="hint">Score: ${pracScore.r} / ${pracScore.n}</span></div><div id="pFb">${fb || ''}</div>`;
-  $('pChk').onclick = checkPrac; $('pNew').onclick = newPrac;
-  $('pAns').addEventListener('keydown', e => { if (e.key === 'Enter') checkPrac(); });
-}
-function checkPrac() {
-  if (prac.done) return newPrac();
-  const v = $('pAns').value; if (!v.trim()) return;
-  let ok = normAns(v, prac.t) === normAns(prac.a, prac.t);
-  if (prac.k === 'd2bcd') ok = v.replace(/\s/g, '').padStart(8, '0') === prac.a.padStart(8, '0');
-  prac.done = true; pracScore.n++; if (ok) pracScore.r++; store.set('pracScore', pracScore);
-  const shown = prac.k === 'd2bcd' ? prac.a.replace(/(\d{4})(\d{4})/, '$1 $2') : prac.a;
-  const keep = v;
-  renderPrac(`<div class="msg ${ok ? 'ok' : 'no'}">${ok ? 'Correct.' : `Not quite. The answer is <b class="mono">${shown}</b>.`} Press Enter or <b>New question</b> for another.</div>`);
-  $('pAns').value = keep; $('pAns').focus();
-}
-
-/* logic levels */
-const FAM = [
-  { id: 'TTL', n: '74 TTL', vdd: 5, vih: 2.0, vil: 0.8, voh: 2.4, vol: 0.4, sup: '5 V ± 5% (4.75–5.25 V)', tpd: '≈ 10 ns', fan: '10 standard TTL inputs', pw: '≈ 10 mW per gate', note: 'Bipolar transistors. A floating TTL input usually acts as logic 1, but unused inputs should still be tied. The 7400, 7402 and 7432 in ET3-013E are this family.' },
-  { id: 'LS', n: '74LS', vdd: 5, vih: 2.0, vil: 0.8, voh: 2.7, vol: 0.5, sup: '5 V ± 5%', tpd: '≈ 10 ns', fan: '20 LS inputs', pw: '≈ 2 mW per gate', note: 'Low-power Schottky TTL: the most common TTL family in college kits.' },
-  { id: 'HC', n: '74HC', vdd: 5, vih: 3.5, vil: 1.5, voh: 4.9, vol: 0.1, sup: '2–6 V', tpd: '≈ 8–10 ns', fan: '≈ 10 LS-TTL loads, or 50+ CMOS inputs', pw: 'Microwatts when static; rises with switching frequency', note: 'High-speed CMOS with TTL pinouts. Never leave CMOS inputs floating. Handle with anti-static precautions.' },
-  { id: 'HCT', n: '74HCT', vdd: 5, vih: 2.0, vil: 0.8, voh: 4.9, vol: 0.1, sup: '4.5–5.5 V', tpd: '≈ 10–15 ns', fan: '≈ 10 LS-TTL loads', pw: 'Microwatts when static', note: 'CMOS with TTL-compatible input thresholds, used to mix TTL and CMOS on one board.' },
-  { id: '4000', n: '4000B CMOS', vdd: 9, sup: '3–15 V (18 V absolute maximum)', tpd: '≈ 50–250 ns (faster at higher V<sub>DD</sub>)', fan: '50+ CMOS inputs', pw: 'Nanowatts when static', note: 'The 4093, 4510 and 4511 in ET3-013F are this family. Thresholds scale with supply: V<sub>IH</sub> ≈ 0.7 V<sub>DD</sub>, V<sub>IL</sub> ≈ 0.3 V<sub>DD</sub>. Tie every unused input.' }
-];
-let famId = store.get('fam') || 'TTL', vdd4k = store.get('vdd4k') || 9, vinPct = 30;
-function famNow() {
-  const f = { ...FAM.find(x => x.id === famId) };
-  if (f.id === '4000') { f.vdd = vdd4k; f.vih = +(0.7 * vdd4k).toFixed(2); f.vil = +(0.3 * vdd4k).toFixed(2); f.voh = +(vdd4k - 0.05).toFixed(2); f.vol = 0.05; }
-  return f;
-}
-function renderLevels() {
-  $('famSeg').innerHTML = FAM.map(f => `<button data-f="${f.id}" aria-pressed="${f.id === famId}">${f.n}</button>`).join('');
-  const f = famNow(), V = f.vdd, vin = +(vinPct / 100 * V).toFixed(2);
-  $('vddRow').hidden = f.id !== '4000'; $('vddR').value = vdd4k; $('vddLbl').textContent = vdd4k + ' V';
-  $('vinLbl').textContent = vin.toFixed(2) + ' V';
-  const Y = v => 300 - v / V * 270, nmh = +(f.voh - f.vih).toFixed(2), nml = +(f.vil - f.vol).toFixed(2);
-  const state = vin >= f.vih ? 1 : vin <= f.vil ? 0 : 'u';
-  let s = `<line x1="60" y1="${Y(0)}" x2="60" y2="${Y(V)}" stroke="var(--ink)"/>`;
-  for (let v = 0; v <= V + 1e-9; v += V > 6 ? 1 : 0.5) s += `<line x1="55" y1="${Y(v)}" x2="60" y2="${Y(v)}" stroke="var(--ink)"/><text x="50" y="${Y(v) + 4}" text-anchor="end" class="lbls">${v}</text>`;
-  s += `<text x="10" y="14" class="lbls">volts</text>`;
-  // output column
-  s += `<text x="140" y="${Y(V) - 10}" text-anchor="middle" class="lbl" style="font-size:12.5px">Driving gate output</text>`;
-  s += `<rect x="85" y="${Y(V)}" width="110" height="${Y(f.voh) - Y(V)}" fill="var(--hi)" opacity=".8"/>` + (Y(f.voh) - Y(V) > 18 ? `<text x="140" y="${(Y(V) + Y(f.voh)) / 2 + 4}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff">1 (≥ ${f.voh} V)</text>` : `<text x="140" y="${Y(f.voh) + 15}" text-anchor="middle" class="lbls" style="fill:var(--hi)">1 (≥ ${f.voh} V)</text>`);
-  s += `<rect x="85" y="${Y(f.vol)}" width="110" height="${Y(0) - Y(f.vol)}" fill="var(--lo)" opacity=".85"/>` + (Y(0) - Y(f.vol) > 18 ? `<text x="140" y="${(Y(0) + Y(f.vol)) / 2 + 4}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff">0 (≤ ${f.vol} V)</text>` : `<text x="140" y="${Y(f.vol) - 6}" text-anchor="middle" class="lbls" style="fill:var(--lo)">0 (≤ ${f.vol} V)</text>`);
-  s += `<rect x="85" y="${Y(f.voh)}" width="110" height="${Y(f.vol) - Y(f.voh)}" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/><text x="140" y="${(Y(f.voh) + Y(f.vol)) / 2 + 4}" text-anchor="middle" class="lbls">not allowed</text>`;
-  // input column
-  s += `<text x="420" y="${Y(V) - 10}" text-anchor="middle" class="lbl" style="font-size:12.5px">Receiving gate input</text>`;
-  s += `<rect x="365" y="${Y(V)}" width="110" height="${Y(f.vih) - Y(V)}" fill="var(--hi)" opacity=".35"/><text x="420" y="${(Y(V) + Y(f.vih)) / 2 + 4}" text-anchor="middle" class="lbls" style="fill:var(--ink)">read as 1 (≥ ${f.vih} V)</text>`;
-  s += `<rect x="365" y="${Y(f.vil)}" width="110" height="${Y(0) - Y(f.vil)}" fill="var(--lo)" opacity=".35"/><text x="420" y="${(Y(f.vil) + Y(0)) / 2 + 4}" text-anchor="middle" class="lbls" style="fill:var(--ink)">read as 0 (≤ ${f.vil} V)</text>`;
-  s += `<rect x="365" y="${Y(f.vih)}" width="110" height="${Y(f.vil) - Y(f.vih)}" fill="var(--sub)" stroke="var(--line)"/><text x="420" y="${(Y(f.vih) + Y(f.vil)) / 2 + 4}" text-anchor="middle" class="lbls">undefined</text>`;
-  // noise margins
-  const arrow = (y1, y2, x, txt) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="var(--teal)" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${x + 8}" y="${(y1 + y2) / 2 + 4}" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--teal)">${txt}</text>`;
-  s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--teal)"/></marker></defs>`;
-  s += `<line x1="195" y1="${Y(f.voh)}" x2="365" y2="${Y(f.voh)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="195" y1="${Y(f.vih)}" x2="365" y2="${Y(f.vih)}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
-  s += `<line x1="195" y1="${Y(f.vol)}" x2="365" y2="${Y(f.vol)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="195" y1="${Y(f.vil)}" x2="365" y2="${Y(f.vil)}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
-  if (Y(f.vih) - Y(f.voh) > 4) s += arrow(Y(f.voh), Y(f.vih), 250, `NM<tspan dy="3" font-size="9">H</tspan><tspan dy="-3"> = ${nmh} V</tspan>`);
-  if (Y(f.vol) - Y(f.vil) > 4) s += arrow(Y(f.vil), Y(f.vol), 250, `NM<tspan dy="3" font-size="9">L</tspan><tspan dy="-3"> = ${nml} V</tspan>`);
-  // marker
-  const sc = state === 'u' ? 'var(--bad)' : col(state);
-  s += `<line x1="360" y1="${Y(vin)}" x2="482" y2="${Y(vin)}" stroke="${sc}" stroke-width="3"/><circle cx="482" cy="${Y(vin)}" r="5" fill="${sc}"/>`;
-  s += `<text x="490" y="${Y(vin) + 5}" style="font:700 13px 'IBM Plex Sans',sans-serif;fill:${sc}">${state === 'u' ? '?' : state}</text>`;
-  $('lvlSvg').innerHTML = `<svg viewBox="0 0 520 320" class="fit">${s}</svg><p style="margin:4px 0 0;font-weight:600;color:${sc}">${vin.toFixed(2)} V at the input is ${state === 'u' ? 'in the undefined region: the gate might read it as 0 or 1' : 'read as logic ' + state}.</p>`;
-  $('famFacts').innerHTML = `<dt>Supply</dt><dd>${f.sup}</dd><dt>V<sub>IH</sub> / V<sub>IL</sub></dt><dd>${f.vih} V / ${f.vil} V</dd><dt>V<sub>OH</sub> / V<sub>OL</sub></dt><dd>${f.voh} V / ${f.vol} V</dd><dt>Noise margins</dt><dd>NM<sub>H</sub> = V<sub>OH</sub> − V<sub>IH</sub> = ${nmh} V, NM<sub>L</sub> = V<sub>IL</sub> − V<sub>OL</sub> = ${nml} V</dd><dt>Propagation delay</dt><dd>${f.tpd}</dd><dt>Fan-out</dt><dd>${f.fan}</dd><dt>Power</dt><dd>${f.pw}</dd><dt>Notes</dt><dd>${f.note}</dd>`;
-}
-$('famSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; famId = b.dataset.f; store.set('fam', famId); renderLevels(); });
-$('vddR').addEventListener('input', e => { vdd4k = +e.target.value; store.set('vdd4k', vdd4k); renderLevels(); });
-$('vinR').addEventListener('input', e => { vinPct = +e.target.value; renderLevels(); });
 /* ================= 2. COMBINATIONAL ================= */
 /* Practice circuits in the style of the ET3-013E figures (deliberately different circuits). gates listed in evaluation order */
 const PCIRC = [
@@ -845,7 +705,7 @@ const FF = {
     info: '<p>The most flexible flip-flop. On the rising clock edge: J = 1 sets, K = 1 resets, both 0 holds, and <b>both 1 toggles</b> (Q changes to the opposite state). There is no invalid state.</p><p>The CMOS 4027 is positive-edge triggered. Many TTL JK devices (74LS73, 74LS76) trigger on the falling edge: check the datasheet.</p>',
     table: [['CLK', 'J', 'K', 'Q', 'Action'], ['↑', '0', '0', 'Q', 'Hold'], ['↑', '0', '1', '0', 'Reset'], ['↑', '1', '0', '1', 'Set'], ['↑', '1', '1', 'Q̄', 'Toggle']] },
   t: { n: 'T (toggle) flip-flop', ins: [['T', 'T']], def: { T: 1 }, clk: true,
-    info: '<p>A JK flip-flop with J and K joined. With T = 1, Q changes state on every clock edge, so its output is <b>half the clock frequency</b>. Chain them and you have a binary counter (tab 5).</p>',
+    info: '<p>A JK flip-flop with J and K joined. With T = 1, Q changes state on every clock edge, so its output is <b>half the clock frequency</b>. Chain them and you have a binary counter (tab 4).</p>',
     table: [['CLK', 'T', 'Q', 'Action'], ['↑', '0', 'Q', 'Hold'], ['↑', '1', 'Q̄', 'Toggle']] }
 };
 let ffType = store.get('ffType') || 'nor', ff = { in: { ...FF[ffType].def }, clk: 0, q: 0, qb: 1, mode: 'Hold' }, ffAuto = false, ffT = 0, ffPulseT = 0;
@@ -1323,7 +1183,7 @@ function renderQ() {
     const pct = Math.round(quiz.score / quiz.list.length * 100), best = store.get('qbest') || {};
     if (best[quiz.sec] == null || pct > best[quiz.sec]) { best[quiz.sec] = pct; store.set('qbest', best); }
     $('quiz').innerHTML = `<h2>Finished</h2><p style="font-size:40px;font-weight:700;margin:6px 0;color:var(--teal)">${quiz.score} / ${quiz.list.length} <span style="font-size:20px">(${pct}%)</span></p>
-      <p>${pct >= 80 ? 'At the 80% level that would earn 3 marks on the descriptor table.' : pct >= 60 ? 'Over 60%, the pass level for the knowledge assessments. Revise the topics you missed and aim for 80%.' : 'Below the 60% pass level. Revisit the tabs for this topic, then try again.'}</p>
+      <p>${pct >= 80 ? 'At the 80% level that would earn 3 marks on the descriptor table.' : pct >= 60 ? 'Over 60%, the pass level for the knowledge assessments. Revise the topics you missed and aim for 80%.' : 'Below the 60% pass level. Revisit the pages for this topic, then try again.'}</p>
       <div class="row"><button class="btn pri" id="qAgain">Try again</button><button class="btn" id="qMenu">Choose topic</button></div>`;
     return;
   }
@@ -1346,7 +1206,6 @@ $('quiz').addEventListener('click', e => {
 
 /* ================= init ================= */
 document.querySelectorAll('#symSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === symStyle));
-renderNum(); newPrac(); renderLevels();
 openComb();
 openFF();
 renderTS(); renderSchmitt(); renderAstableInfo();
@@ -1355,5 +1214,6 @@ pinoutCard('pinSegC', 'pinC', ['4093', '4510', '4511'], 'pinC');
 cur2 = 2 * TBS[10]; renderScope(); renderTr();
 const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
 </script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`)||document.querySelector(`.tab[data-s="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
 </body>
 </html>

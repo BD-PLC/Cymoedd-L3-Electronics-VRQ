@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic Families &amp; ICs · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Logic families &amp; ICs <span>TTL · CMOS · reading and handling chips · QET3-013 LO1</span></h1>
+  <a class="btn sm" href="number-systems.html" style="text-decoration:none">Number systems →</a>
+  <a class="btn sm" href="qet3-013.html" style="text-decoration:none">Digital trainer →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vLvl" aria-selected="true"><b>1 · Logic levels</b><small>thresholds, noise margins</small></button>
+    <button class="tab" role="tab" data-view="vCmp" aria-selected="false"><b>2 · Compare families</b><small>TTL vs CMOS</small></button>
+    <button class="tab" role="tab" data-view="vMix" aria-selected="false"><b>3 · Mixing families</b><small>will it connect?</small></button>
+    <button class="tab" role="tab" data-view="vPart" aria-selected="false"><b>4 · Reading ICs</b><small>part numbers, pinouts</small></button>
+    <button class="tab" role="tab" data-view="vHand" aria-selected="false"><b>5 · Good practice</b><small>handling and wiring</small></button>
+    <button class="tab" role="tab" data-view="vQz" aria-selected="false"><b>6 · Practice</b><small>questions</small></button>
+  </nav>
+</header>
+
+<section class="view" id="vLvl">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>What is a logic family?</h2>
+        <p>A <b>logic family</b> is a range of ICs made with the same technology, so they share the same supply voltage, logic levels, speed and power use. Chips from one family can be connected together without any worries.</p>
+        <dl class="facts"><dt>TTL</dt><dd>Transistor–Transistor Logic, built from <b>bipolar</b> transistors. Fixed 5 V supply. Examples: 7400, 74LS00.</dd>
+          <dt>CMOS</dt><dd>Complementary Metal-Oxide-Semiconductor, built from <b>MOSFETs</b>. Very low power. Examples: 4000B series (4093, 4510, 4511) and 74HC series.</dd></dl>
+        <h3>Logic levels</h3>
+        <p>A gate doesn't need exactly 0 V or 5 V. Each family defines voltage <b>bands</b>:</p>
+        <dl class="facts"><dt>V<sub>OH</sub></dt><dd>the lowest voltage an output gives for a 1 (guaranteed)</dd><dt>V<sub>OL</sub></dt><dd>the highest voltage an output gives for a 0</dd><dt>V<sub>IH</sub></dt><dd>the lowest input voltage that is guaranteed to be read as 1</dd><dt>V<sub>IL</sub></dt><dd>the highest input voltage that is guaranteed to be read as 0</dd></dl>
+        <p>Between V<sub>IL</sub> and V<sub>IH</sub> is the <b>undefined region</b>: the gate might read it either way, so signals must never sit there.</p>
+        <h3>Noise margin</h3>
+        <p>The <b>noise margin</b> is how much unwanted voltage (noise) a signal can pick up and still be read correctly:</p>
+        <p class="mono big">NM<sub>H</sub> = V<sub>OH</sub> − V<sub>IH</sub> &nbsp;&nbsp; NM<sub>L</sub> = V<sub>IL</sub> − V<sub>OL</sub></p>
+        <p>Bigger is better. CMOS has much bigger noise margins than TTL, especially at higher supply voltages.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Explore the levels</h2>
+        <div class="row" style="margin-bottom:8px"><div class="seg" id="famSeg"></div></div>
+        <div class="row" id="vddRow" style="margin-bottom:6px"><label class="f" style="flex:1">Supply V<sub>DD</sub>: <b id="vddLbl"></b><input type="range" id="vddR" min="3" max="15" step="1"></label></div>
+        <label class="f">Input voltage to the receiving gate: <b id="vinLbl"></b><input type="range" id="vinR" min="0" max="100" step="1"></label>
+        <div id="lvlSvg" style="margin-top:8px"></div>
+        <dl class="facts" id="famFacts"></dl>
+        <p class="hint">Typical datasheet figures for teaching. Always check the datasheet for the exact device.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vCmp" hidden>
+  <div class="card" style="margin-bottom:14px">
+    <h2>Family comparison</h2>
+    <div style="overflow-x:auto" id="cmpTab"></div>
+    <p class="hint">Typical values. Propagation delay and power both depend on the supply voltage, the load and how fast the gate switches.</p>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <h2>TTL or CMOS?</h2>
+      <table class="io"><tr><td style="font-family:inherit;width:auto"><b>Power</b></td><td>CMOS uses almost no power when it isn't switching, which is ideal for battery equipment. TTL draws current all the time.</td></tr>
+        <tr><td style="font-family:inherit;width:auto"><b>Supply</b></td><td>TTL needs 5 V ± 0.25 V. 4000B CMOS runs from 3 V to 15 V; 74HC from 2 V to 6 V.</td></tr>
+        <tr><td style="font-family:inherit;width:auto"><b>Noise</b></td><td>CMOS has wider noise margins, so it's better in electrically noisy places like factories or vehicles.</td></tr>
+        <tr><td style="font-family:inherit;width:auto"><b>Speed</b></td><td>74HC is as fast as TTL. 4000B is much slower, but fast enough for counters, timers and displays.</td></tr>
+        <tr><td style="font-family:inherit;width:auto"><b>Handling</b></td><td>CMOS is easily damaged by static and must never have floating inputs. TTL is more robust.</td></tr></table>
+    </div>
+    <div class="card">
+      <h2>Key terms</h2>
+      <dl class="facts">
+        <dt>Fan-out</dt><dd>How many gate inputs one output can drive while still keeping valid logic levels.</dd>
+        <dt>Propagation delay (t<sub>pd</sub>)</dt><dd>The time from an input change to the output change. Measured between the 50% points of the two edges.</dd>
+        <dt>Power dissipation</dt><dd>The power a gate turns into heat. For CMOS it rises with switching frequency.</dd>
+        <dt>Speed–power product</dt><dd>t<sub>pd</sub> × power. A lower figure means a better family overall.</dd>
+        <dt>Sourcing / sinking</dt><dd>An output <b>sources</b> current when HIGH (current flows out) and <b>sinks</b> current when LOW (current flows in). TTL is much better at sinking than sourcing.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vMix" hidden>
+  <div class="g2">
+    <div class="card">
+      <h2>Will it connect?</h2>
+      <p>Pick the family of the gate that <b>drives</b> the signal and the family of the gate that <b>receives</b> it. The levels have to be compatible in both states.</p>
+      <div class="row"><label class="f">Driving output<select id="mxD"></select></label><span style="font-size:22px;padding-top:14px">→</span><label class="f">Receiving input<select id="mxR"></select></label></div>
+      <div id="mxSvg" style="margin-top:10px"></div>
+      <div id="mxOut"></div>
+    </div>
+    <div class="card">
+      <h2>The rules</h2>
+      <ol class="inv" style="font-size:15px">
+        <li><b>HIGH must be high enough:</b> V<sub>OH</sub> of the driver ≥ V<sub>IH</sub> of the receiver.</li>
+        <li><b>LOW must be low enough:</b> V<sub>OL</sub> of the driver ≤ V<sub>IL</sub> of the receiver.</li>
+        <li><b>Not too high:</b> the driver's HIGH must not be above the receiver's maximum input voltage (usually its supply + 0.5 V).</li>
+        <li><b>Enough current:</b> the driver must be able to source and sink the current the receiving inputs need (fan-out).</li>
+      </ol>
+      <h3>Common fixes</h3>
+      <dl class="facts"><dt>74HCT</dt><dd>CMOS with TTL-style inputs (V<sub>IH</sub> = 2.0 V). Put it between TTL and CMOS at 5 V.</dd>
+        <dt>Pull-up resistor</dt><dd>About 4.7 kΩ from a TTL output to +5 V lifts its HIGH level so 5 V CMOS reads it as a 1.</dd>
+        <dt>4050B buffer</dt><dd>Powered at 5 V, its inputs can take up to 15 V, so it steps 9–12 V CMOS signals down to 5 V logic.</dd>
+        <dt>Transistor or open-collector</dt><dd>An npn transistor (like the ET3-013F LED drivers) or a 7406/7407 open-collector gate with a pull-up to the higher supply steps a 5 V signal up.</dd></dl>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vPart" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Decode a part number</h2>
+        <p>The markings on an IC tell you the maker, the family and the function. Type a number from a chip, or try an example.</p>
+        <div class="row"><input type="text" id="pnIn" class="mono" value="SN74LS00N" style="width:200px;text-transform:uppercase" aria-label="Part number"><button class="btn pri" id="pnGo">Decode</button></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" data-pn="SN74LS00N">SN74LS00N</button><button class="btn sm" data-pn="SN74HC32N">SN74HC32N</button><button class="btn sm" data-pn="SN74HCT08N">SN74HCT08N</button><button class="btn sm" data-pn="CD4093BE">CD4093BE</button><button class="btn sm" data-pn="HEF4511BP">HEF4511BP</button><button class="btn sm" data-pn="CD4510BE">CD4510BE</button><button class="btn sm" data-pn="SN54LS02J">SN54LS02J</button><button class="btn sm" data-pn="SN74HC245N">SN74HC245N</button></div>
+        <div id="pnOut"></div>
+        <p class="hint">Prefixes and suffixes vary between manufacturers. The middle part (family + number) is the important bit: an SN74HC00N and an MC74HC00AN are the same chip from different makers.</p>
+      </div>
+      <div class="card">
+        <h2>Finding pin 1</h2>
+        <p>Look at the chip from the <b>top</b> with the notch (or dot) at the top or left. Pin 1 is next to the notch, often marked with a dot. Pins are numbered <b>anticlockwise</b>: down one side, then back up the other. The last pin is opposite pin 1.</p>
+        <svg viewBox="0 0 300 160" style="width:100%;max-width:360px;height:auto;display:block">
+          <rect x="90" y="20" width="120" height="110" rx="5" fill="#24292b"/><path d="M90,65 a10,10 0 0 1 0,20" fill="var(--panel)"/><circle cx="104" cy="116" r="5" fill="#555"/>
+          <rect x="95" y="130" width="8" height="12" fill="#b9c4c7"/><text x="99" y="152" text-anchor="middle" class="lbls" style="font-size:9px">1</text><rect x="95" y="8" width="8" height="12" fill="#b9c4c7"/><text x="99" y="6" text-anchor="middle" class="lbls" style="font-size:9px">14</text><rect x="111" y="130" width="8" height="12" fill="#b9c4c7"/><text x="115" y="152" text-anchor="middle" class="lbls" style="font-size:9px">2</text><rect x="111" y="8" width="8" height="12" fill="#b9c4c7"/><text x="115" y="6" text-anchor="middle" class="lbls" style="font-size:9px">13</text><rect x="127" y="130" width="8" height="12" fill="#b9c4c7"/><text x="131" y="152" text-anchor="middle" class="lbls" style="font-size:9px">3</text><rect x="127" y="8" width="8" height="12" fill="#b9c4c7"/><text x="131" y="6" text-anchor="middle" class="lbls" style="font-size:9px">12</text><rect x="143" y="130" width="8" height="12" fill="#b9c4c7"/><text x="147" y="152" text-anchor="middle" class="lbls" style="font-size:9px">4</text><rect x="143" y="8" width="8" height="12" fill="#b9c4c7"/><text x="147" y="6" text-anchor="middle" class="lbls" style="font-size:9px">11</text><rect x="159" y="130" width="8" height="12" fill="#b9c4c7"/><text x="163" y="152" text-anchor="middle" class="lbls" style="font-size:9px">5</text><rect x="159" y="8" width="8" height="12" fill="#b9c4c7"/><text x="163" y="6" text-anchor="middle" class="lbls" style="font-size:9px">10</text><rect x="175" y="130" width="8" height="12" fill="#b9c4c7"/><text x="179" y="152" text-anchor="middle" class="lbls" style="font-size:9px">6</text><rect x="175" y="8" width="8" height="12" fill="#b9c4c7"/><text x="179" y="6" text-anchor="middle" class="lbls" style="font-size:9px">9</text><rect x="191" y="130" width="8" height="12" fill="#b9c4c7"/><text x="195" y="152" text-anchor="middle" class="lbls" style="font-size:9px">7</text><rect x="191" y="8" width="8" height="12" fill="#b9c4c7"/><text x="195" y="6" text-anchor="middle" class="lbls" style="font-size:9px">8</text>
+          <text x="150" y="80" text-anchor="middle" style="font:600 13px 'IBM Plex Mono',monospace;fill:#e3eef0">7400</text>
+          <text x="30" y="146" class="lbls" style="fill:var(--teal);font-weight:600">pin 1 →</text><text x="20" y="80" class="lbls" style="fill:var(--teal)">notch</text><line x1="64" y1="76" x2="86" y2="76" stroke="var(--teal)" stroke-width="2"/></svg>
+        <p class="hint">On most 14-pin 74-series gates, pin 14 is V<sub>CC</sub> and pin 7 is GND. On 16-pin 4000-series chips like the 4510 and 4511, pin 16 is V<sub>DD</sub> and pin 8 is V<sub>SS</sub>.</p>
+      </div>
+    </div>
+    <div class="card"><h2>Pinouts</h2><div class="seg" id="pinSeg"></div><div id="pinOut"></div></div>
+  </div>
+</section>
+
+<section class="view" id="vHand" hidden>
+  <div class="g2">
+    <div class="card">
+      <h2>Handling ICs</h2>
+      <div class="warn"><b>Static electricity can destroy CMOS ICs</b> without you feeling a thing. The damage may not show up straight away: the chip may fail weeks later.</div>
+      <ul class="inv" style="font-size:15px">
+        <li>Use an anti-static mat and wrist strap. Touch an earthed point before handling ICs.</li>
+        <li>Keep ICs in their conductive foam or anti-static tube until you fit them.</li>
+        <li>Handle by the body, not the pins.</li>
+        <li><b>Power off</b> before fitting or removing any IC.</li>
+        <li>Straighten bent pins gently with pliers: they snap if bent back and forth.</li>
+        <li>Check the orientation (notch / pin 1) before powering up. A chip fitted backwards has its supply reversed and will usually be destroyed.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Good wiring practice</h2>
+      <ul class="inv" style="font-size:15px">
+        <li><b>Tie every unused CMOS input</b> to V<sub>DD</sub> or 0 V. A floating input can drift into the undefined region, making the gate oscillate, draw extra current and get hot.</li>
+        <li>Unused TTL inputs float HIGH, but tie them anyway (to V<sub>CC</sub> through 1 kΩ, or to a used input) for reliability.</li>
+        <li><b>Decouple each IC:</b> fit a 100 nF capacitor from V<sub>CC</sub> to GND, close to the chip. It supplies the short pulses of current when the gate switches.</li>
+        <li>Fit a larger electrolytic (10–100 µF) where the supply enters the board.</li>
+        <li>Keep within the supply limits: 4.75–5.25 V for TTL. Never exceed the absolute maximum.</li>
+        <li>Never connect two outputs together (except tri-state or open-collector outputs designed for it).</li>
+        <li>Respect fan-out: don't make one output drive more inputs than the datasheet allows.</li>
+        <li>Debounce mechanical switches (for example with an SR latch or a Schmitt trigger) when they feed a counter or flip-flop.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vQz" hidden><div class="card quiz" id="quiz"></div></section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 Digital Electronics, learning outcome 1. Typical datasheet figures for teaching use.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q13f-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q13f-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ovl = s => [...s].map(c => c + '̅').join('');
+const col = v => v ? 'var(--hi)' : 'var(--lo)';
+$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t)); document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view); if (t.dataset.view === 'vQz' && !qz.list) qzStart(); });
+/* DIP pinout */
+const CHIPS = {
+  '7400': { t: '7400 / 74HC00 · quad 2-input NAND', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '7402': { t: '7402 / 74HC02 · quad 2-input NOR', p: ['1Y', '1A', '1B', '2Y', '2A', '2B', 'GND', '3A', '3B', '3Y', '4A', '4B', '4Y', 'VCC'] },
+  '7404': { t: '7404 / 74HC04 · hex inverter', p: ['1A', '1Y', '2A', '2Y', '3A', '3Y', 'GND', '4Y', '4A', '5Y', '5A', '6Y', '6A', 'VCC'] },
+  '7408': { t: '7408 / 74HC08 · quad 2-input AND', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '7432': { t: '7432 / 74HC32 · quad 2-input OR', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '7486': { t: '7486 / 74HC86 · quad 2-input XOR', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '4093': { t: '4093B · quad 2-input Schmitt NAND', p: ['1A', '1B', '1Y', '2Y', '2A', '2B', 'VSS', '3A', '3B', '3Y', '4Y', '4A', '4B', 'VDD'] },
+  '4510': { t: '4510B · BCD up/down counter', p: ['PE (load)', 'Q4 (D)', 'P4', 'P1', ovl('CI'), 'Q1 (A)', ovl('CO'), 'VSS', 'RESET', 'U/' + ovl('D'), 'Q2 (B)', 'P2', 'P3', 'Q3 (C)', 'CLK', 'VDD'] },
+  '4511': { t: '4511B · BCD to 7-segment latch/decoder/driver', p: ['B', 'C', ovl('LT'), ovl('BI'), 'LE', 'D', 'A', 'VSS', 'e', 'd', 'c', 'b', 'a', 'g', 'f', 'VDD'] }
+};
+function dipSVG(id) {
+  const c = CHIPS[id], n = c.p.length, h = n / 2, sp = 26, top = 30, H = top + h * sp + 14;
+  let s = `<rect x="110" y="${top - 12}" width="80" height="${h * sp + 8}" rx="4" fill="#222b2e" stroke="var(--ink)"/><path d="M140,${top - 12} a10,10 0 0 0 20,0" fill="var(--panel)" stroke="var(--ink)"/>`;
+  s += `<text x="150" y="${top + h * sp / 2}" text-anchor="middle" transform="rotate(-90 150 ${top + h * sp / 2})" style="font:600 14px 'IBM Plex Mono',monospace;fill:#e3eef0">${id}</text>`;
+  c.p.forEach((name, i) => {
+    const left = i < h, k = left ? i : n - 1 - i, y = top + k * sp + 4, pw = /^(VCC|VDD|GND|VSS)$/.test(name);
+    const fill = pw ? (name === 'VCC' || name === 'VDD' ? '#c0262d' : '#22343a') : 'var(--teal)';
+    if (left) s += `<rect x="96" y="${y - 6}" width="14" height="12" fill="#b9c4c7"/><text x="104" y="${y + 4}" text-anchor="middle" class="lbls" style="fill:#0b2530;font-size:9.5px">${i + 1}</text><text x="90" y="${y + 5}" text-anchor="end" style="font:600 13px 'IBM Plex Mono',monospace;fill:${fill}">${name}</text>`;
+    else s += `<rect x="190" y="${y - 6}" width="14" height="12" fill="#b9c4c7"/><text x="197" y="${y + 4}" text-anchor="middle" class="lbls" style="fill:#0b2530;font-size:9.5px">${i + 1}</text><text x="210" y="${y + 5}" style="font:600 13px 'IBM Plex Mono',monospace;fill:${fill}">${name}</text>`;
+  });
+  return `<p style="font-weight:600;margin:8px 0 0">${esc(c.t)}</p><svg viewBox="0 0 300 ${H}" style="width:100%;max-width:340px;height:auto;display:block">${s}</svg>`;
+}
+function pinoutCard(segId, outId, ids, key) {
+  let cur = store.get(key) || ids[0]; if (!ids.includes(cur)) cur = ids[0];
+  const draw = () => { $(segId).innerHTML = ids.map(i => `<button data-c="${i}" aria-pressed="${i === cur}">${i}</button>`).join(''); $(outId).innerHTML = dipSVG(cur); };
+  $(segId).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.c; store.set(key, cur); draw(); });
+  draw();
+}
+
+
+/* logic levels */
+const FAM = [
+  { id: 'TTL', n: '74 TTL', vdd: 5, vih: 2.0, vil: 0.8, voh: 2.4, vol: 0.4, sup: '5 V ± 5% (4.75–5.25 V)', tpd: '≈ 10 ns', fan: '10 standard TTL inputs', pw: '≈ 10 mW per gate', note: 'Bipolar transistors. A floating TTL input usually acts as logic 1, but unused inputs should still be tied. The 7400, 7402 and 7432 in ET3-013E are this family.' },
+  { id: 'LS', n: '74LS', vdd: 5, vih: 2.0, vil: 0.8, voh: 2.7, vol: 0.5, sup: '5 V ± 5%', tpd: '≈ 10 ns', fan: '20 LS inputs', pw: '≈ 2 mW per gate', note: 'Low-power Schottky TTL: the most common TTL family in college kits.' },
+  { id: 'HC', n: '74HC', vdd: 5, vih: 3.5, vil: 1.5, voh: 4.9, vol: 0.1, sup: '2–6 V', tpd: '≈ 8–10 ns', fan: '≈ 10 LS-TTL loads, or 50+ CMOS inputs', pw: 'Microwatts when static; rises with switching frequency', note: 'High-speed CMOS with TTL pinouts. Never leave CMOS inputs floating. Handle with anti-static precautions.' },
+  { id: 'HCT', n: '74HCT', vdd: 5, vih: 2.0, vil: 0.8, voh: 4.9, vol: 0.1, sup: '4.5–5.5 V', tpd: '≈ 10–15 ns', fan: '≈ 10 LS-TTL loads', pw: 'Microwatts when static', note: 'CMOS with TTL-compatible input thresholds, used to mix TTL and CMOS on one board.' },
+  { id: '4000', n: '4000B CMOS', vdd: 9, sup: '3–15 V (18 V absolute maximum)', tpd: '≈ 50–250 ns (faster at higher V<sub>DD</sub>)', fan: '50+ CMOS inputs', pw: 'Nanowatts when static', note: 'The 4093, 4510 and 4511 in ET3-013F are this family. Thresholds scale with supply: V<sub>IH</sub> ≈ 0.7 V<sub>DD</sub>, V<sub>IL</sub> ≈ 0.3 V<sub>DD</sub>. Tie every unused input.' }
+];
+let famId = store.get('fam') || 'TTL', vdd4k = store.get('vdd4k') || 9, vinPct = 30;
+function famNow() {
+  const f = { ...FAM.find(x => x.id === famId) };
+  if (f.id === '4000') { f.vdd = vdd4k; f.vih = +(0.7 * vdd4k).toFixed(2); f.vil = +(0.3 * vdd4k).toFixed(2); f.voh = +(vdd4k - 0.05).toFixed(2); f.vol = 0.05; }
+  return f;
+}
+function renderLevels() {
+  $('famSeg').innerHTML = FAM.map(f => `<button data-f="${f.id}" aria-pressed="${f.id === famId}">${f.n}</button>`).join('');
+  const f = famNow(), V = f.vdd, vin = +(vinPct / 100 * V).toFixed(2);
+  $('vddRow').hidden = f.id !== '4000'; $('vddR').value = vdd4k; $('vddLbl').textContent = vdd4k + ' V';
+  $('vinLbl').textContent = vin.toFixed(2) + ' V';
+  const Y = v => 300 - v / V * 270, nmh = +(f.voh - f.vih).toFixed(2), nml = +(f.vil - f.vol).toFixed(2);
+  const state = vin >= f.vih ? 1 : vin <= f.vil ? 0 : 'u';
+  let s = `<line x1="60" y1="${Y(0)}" x2="60" y2="${Y(V)}" stroke="var(--ink)"/>`;
+  for (let v = 0; v <= V + 1e-9; v += V > 6 ? 1 : 0.5) s += `<line x1="55" y1="${Y(v)}" x2="60" y2="${Y(v)}" stroke="var(--ink)"/><text x="50" y="${Y(v) + 4}" text-anchor="end" class="lbls">${v}</text>`;
+  s += `<text x="10" y="14" class="lbls">volts</text>`;
+  // output column
+  s += `<text x="140" y="${Y(V) - 10}" text-anchor="middle" class="lbl" style="font-size:12.5px">Driving gate output</text>`;
+  s += `<rect x="85" y="${Y(V)}" width="110" height="${Y(f.voh) - Y(V)}" fill="var(--hi)" opacity=".8"/>` + (Y(f.voh) - Y(V) > 18 ? `<text x="140" y="${(Y(V) + Y(f.voh)) / 2 + 4}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff">1 (≥ ${f.voh} V)</text>` : `<text x="140" y="${Y(f.voh) + 15}" text-anchor="middle" class="lbls" style="fill:var(--hi)">1 (≥ ${f.voh} V)</text>`);
+  s += `<rect x="85" y="${Y(f.vol)}" width="110" height="${Y(0) - Y(f.vol)}" fill="var(--lo)" opacity=".85"/>` + (Y(0) - Y(f.vol) > 18 ? `<text x="140" y="${(Y(0) + Y(f.vol)) / 2 + 4}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff">0 (≤ ${f.vol} V)</text>` : `<text x="140" y="${Y(f.vol) - 6}" text-anchor="middle" class="lbls" style="fill:var(--lo)">0 (≤ ${f.vol} V)</text>`);
+  s += `<rect x="85" y="${Y(f.voh)}" width="110" height="${Y(f.vol) - Y(f.voh)}" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/><text x="140" y="${(Y(f.voh) + Y(f.vol)) / 2 + 4}" text-anchor="middle" class="lbls">not allowed</text>`;
+  // input column
+  s += `<text x="420" y="${Y(V) - 10}" text-anchor="middle" class="lbl" style="font-size:12.5px">Receiving gate input</text>`;
+  s += `<rect x="365" y="${Y(V)}" width="110" height="${Y(f.vih) - Y(V)}" fill="var(--hi)" opacity=".35"/><text x="420" y="${(Y(V) + Y(f.vih)) / 2 + 4}" text-anchor="middle" class="lbls" style="fill:var(--ink)">read as 1 (≥ ${f.vih} V)</text>`;
+  s += `<rect x="365" y="${Y(f.vil)}" width="110" height="${Y(0) - Y(f.vil)}" fill="var(--lo)" opacity=".35"/><text x="420" y="${(Y(f.vil) + Y(0)) / 2 + 4}" text-anchor="middle" class="lbls" style="fill:var(--ink)">read as 0 (≤ ${f.vil} V)</text>`;
+  s += `<rect x="365" y="${Y(f.vih)}" width="110" height="${Y(f.vil) - Y(f.vih)}" fill="var(--sub)" stroke="var(--line)"/><text x="420" y="${(Y(f.vih) + Y(f.vil)) / 2 + 4}" text-anchor="middle" class="lbls">undefined</text>`;
+  // noise margins
+  const arrow = (y1, y2, x, txt) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="var(--teal)" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${x + 8}" y="${(y1 + y2) / 2 + 4}" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--teal)">${txt}</text>`;
+  s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--teal)"/></marker></defs>`;
+  s += `<line x1="195" y1="${Y(f.voh)}" x2="365" y2="${Y(f.voh)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="195" y1="${Y(f.vih)}" x2="365" y2="${Y(f.vih)}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+  s += `<line x1="195" y1="${Y(f.vol)}" x2="365" y2="${Y(f.vol)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="195" y1="${Y(f.vil)}" x2="365" y2="${Y(f.vil)}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+  if (Y(f.vih) - Y(f.voh) > 4) s += arrow(Y(f.voh), Y(f.vih), 250, `NM<tspan dy="3" font-size="9">H</tspan><tspan dy="-3"> = ${nmh} V</tspan>`);
+  if (Y(f.vol) - Y(f.vil) > 4) s += arrow(Y(f.vil), Y(f.vol), 250, `NM<tspan dy="3" font-size="9">L</tspan><tspan dy="-3"> = ${nml} V</tspan>`);
+  // marker
+  const sc = state === 'u' ? 'var(--bad)' : col(state);
+  s += `<line x1="360" y1="${Y(vin)}" x2="482" y2="${Y(vin)}" stroke="${sc}" stroke-width="3"/><circle cx="482" cy="${Y(vin)}" r="5" fill="${sc}"/>`;
+  s += `<text x="490" y="${Y(vin) + 5}" style="font:700 13px 'IBM Plex Sans',sans-serif;fill:${sc}">${state === 'u' ? '?' : state}</text>`;
+  $('lvlSvg').innerHTML = `<svg viewBox="0 0 520 320" class="fit">${s}</svg><p style="margin:4px 0 0;font-weight:600;color:${sc}">${vin.toFixed(2)} V at the input is ${state === 'u' ? 'in the undefined region: the gate might read it as 0 or 1' : 'read as logic ' + state}.</p>`;
+  $('famFacts').innerHTML = `<dt>Supply</dt><dd>${f.sup}</dd><dt>V<sub>IH</sub> / V<sub>IL</sub></dt><dd>${f.vih} V / ${f.vil} V</dd><dt>V<sub>OH</sub> / V<sub>OL</sub></dt><dd>${f.voh} V / ${f.vol} V</dd><dt>Noise margins</dt><dd>NM<sub>H</sub> = V<sub>OH</sub> − V<sub>IH</sub> = ${nmh} V, NM<sub>L</sub> = V<sub>IL</sub> − V<sub>OL</sub> = ${nml} V</dd><dt>Propagation delay</dt><dd>${f.tpd}</dd><dt>Fan-out</dt><dd>${f.fan}</dd><dt>Power</dt><dd>${f.pw}</dd><dt>Notes</dt><dd>${f.note}</dd>`;
+}
+$('famSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; famId = b.dataset.f; store.set('fam', famId); renderLevels(); });
+$('vddR').addEventListener('input', e => { vdd4k = +e.target.value; store.set('vdd4k', vdd4k); renderLevels(); });
+$('vinR').addEventListener('input', e => { vinPct = +e.target.value; renderLevels(); });
+
+
+/* comparison table */
+const CMP = [['74 (standard TTL)', 'Bipolar', '5 V ± 5%', '2.0 / 0.8', '2.4 / 0.4', '0.4 / 0.4', '≈ 10 ns', '≈ 10 mW', '10'],
+  ['74LS (low-power Schottky TTL)', 'Bipolar', '5 V ± 5%', '2.0 / 0.8', '2.7 / 0.5', '0.7 / 0.3', '≈ 10 ns', '≈ 2 mW', '20'],
+  ['74HC (high-speed CMOS)', 'CMOS', '2–6 V', '3.5 / 1.5 (at 5 V)', '4.9 / 0.1', '1.4 / 1.4', '≈ 8–10 ns', 'µW static', '≈ 10 LS loads'],
+  ['74HCT (TTL-input CMOS)', 'CMOS', '4.5–5.5 V', '2.0 / 0.8', '4.9 / 0.1', '2.9 / 0.7', '≈ 10–15 ns', 'µW static', '≈ 10 LS loads'],
+  ['4000B (CMOS)', 'CMOS', '3–15 V', '0.7 / 0.3 × V<sub>DD</sub>', '≈ V<sub>DD</sub> / ≈ 0 V', '≈ 0.3 × V<sub>DD</sub>', '≈ 50–250 ns', 'nW static', '50+ CMOS inputs']];
+$('cmpTab').innerHTML = `<table class="tt" style="font-family:inherit"><thead><tr>${['Family', 'Technology', 'Supply', 'V<sub>IH</sub> / V<sub>IL</sub>', 'V<sub>OH</sub> / V<sub>OL</sub>', 'NM<sub>H</sub> / NM<sub>L</sub>', 't<sub>pd</sub>', 'Power / gate', 'Fan-out'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${CMP.map(r => `<tr>${r.map((c, i) => `<td style="text-align:${i ? 'center' : 'left'}">${i ? c : `<b>${c}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+/* mixing checker */
+const MF = [
+  { id: 'TTL', n: '74 TTL (5 V)', v: 5, voh: 2.4, vol: 0.4, vih: 2.0, vil: 0.8, vmax: 5.5 },
+  { id: 'LS', n: '74LS (5 V)', v: 5, voh: 2.7, vol: 0.5, vih: 2.0, vil: 0.8, vmax: 5.5 },
+  { id: 'HC', n: '74HC (5 V)', v: 5, voh: 4.9, vol: 0.1, vih: 3.5, vil: 1.5, vmax: 5.5 },
+  { id: 'HCT', n: '74HCT (5 V)', v: 5, voh: 4.9, vol: 0.1, vih: 2.0, vil: 0.8, vmax: 5.5 },
+  { id: 'C5', n: '4000B at 5 V', v: 5, voh: 4.95, vol: 0.05, vih: 3.5, vil: 1.5, vmax: 5.5 },
+  { id: 'C9', n: '4000B at 9 V', v: 9, voh: 8.95, vol: 0.05, vih: 6.3, vil: 2.7, vmax: 9.5 },
+  { id: 'C12', n: '4000B at 12 V', v: 12, voh: 11.95, vol: 0.05, vih: 8.4, vil: 3.6, vmax: 12.5 }];
+const mfOpt = (sel) => MF.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${f.n}</option>`).join('');
+$('mxD').innerHTML = mfOpt('LS'); $('mxR').innerHTML = mfOpt('HC');
+function mixCheck(d, r) {
+  const hiOK = d.voh >= r.vih, loOK = d.vol <= r.vil, over = d.v > r.vmax;
+  const weakDrive = /^C/.test(d.id) && /^(TTL|LS)$/.test(r.id);
+  let verdict, fix = '';
+  if (over) { verdict = 'no-over'; fix = `The driver's HIGH (≈ ${d.v} V) is above the ${r.n} input's maximum (${r.vmax} V), which can damage it. Step the level down with a 4050B buffer powered from the receiver's ${r.v} V supply.`; }
+  else if (!hiOK) { verdict = 'no-high'; fix = d.v < r.v ? `A ${d.v} V output can't reach the ${r.vih} V that ${r.n} needs for a 1. Use a transistor or an open-collector buffer (7406/7407) with a pull-up to ${r.v} V.` : /^(TTL|LS)$/.test(d.id) ? `TTL's guaranteed HIGH (${d.voh} V) is below the ${r.vih} V the CMOS input needs. Use 74HCT for the receiving gate, or add a pull-up resistor (about 4.7 kΩ) from the TTL output to +5 V.` : 'The HIGH level is not high enough for the receiving gate.'; }
+  else if (!loOK) { verdict = 'no-low'; fix = 'The LOW level is not low enough for the receiving gate.'; }
+  else verdict = 'yes';
+  return { hiOK, loOK, over, weakDrive, verdict, fix, nmh: +(d.voh - r.vih).toFixed(2), nml: +(r.vil - d.vol).toFixed(2) };
+}
+function renderMix() {
+  const d = MF.find(f => f.id === $('mxD').value), r = MF.find(f => f.id === $('mxR').value), c = mixCheck(d, r), V = Math.max(d.v, r.v);
+  const Y = v => 230 - v / V * 200;
+  let s = `<text x="105" y="16" text-anchor="middle" class="lbl" style="font-size:12px">${esc(d.n)} output</text><text x="335" y="16" text-anchor="middle" class="lbl" style="font-size:12px">${esc(r.n)} input</text>`;
+  s += `<rect x="60" y="${Y(d.v)}" width="90" height="${Y(d.voh) - Y(d.v)}" fill="var(--hi)" opacity=".8"/><rect x="60" y="${Y(d.vol)}" width="90" height="${Y(0) - Y(d.vol)}" fill="var(--lo)" opacity=".85"/><rect x="60" y="${Y(d.v)}" width="90" height="${Y(0) - Y(d.v)}" fill="none" stroke="var(--line)"/>`;
+  s += `<rect x="290" y="${Y(r.v)}" width="90" height="${Y(r.vih) - Y(r.v)}" fill="var(--hi)" opacity=".35"/><rect x="290" y="${Y(r.vil)}" width="90" height="${Y(0) - Y(r.vil)}" fill="var(--lo)" opacity=".35"/><rect x="290" y="${Y(r.vih)}" width="90" height="${Y(r.vil) - Y(r.vih)}" fill="var(--sub)"/><rect x="290" y="${Y(r.v)}" width="90" height="${Y(0) - Y(r.v)}" fill="none" stroke="var(--line)"/>`;
+  s += `<line x1="150" x2="290" y1="${Y(d.voh)}" y2="${Y(d.voh)}" stroke="${c.hiOK ? 'var(--good)' : 'var(--bad)'}" stroke-width="2" stroke-dasharray="5 3"/><text x="155" y="${Y(d.voh) - 4}" class="lbls" style="fill:${c.hiOK ? 'var(--good)' : 'var(--bad)'}">V<tspan dy="3" font-size="8">OH</tspan><tspan dy="-3"> ${d.voh} V</tspan></text>`;
+  s += `<line x1="150" x2="290" y1="${Y(r.vih)}" y2="${Y(r.vih)}" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="285" y="${Y(r.vih) + 12}" text-anchor="end" class="lbls">V<tspan dy="3" font-size="8">IH</tspan><tspan dy="-3"> ${r.vih} V</tspan></text>`;
+  s += `<line x1="150" x2="290" y1="${Y(d.vol)}" y2="${Y(d.vol)}" stroke="${c.loOK ? 'var(--good)' : 'var(--bad)'}" stroke-width="2" stroke-dasharray="5 3"/><text x="155" y="${Y(d.vol) + 12}" class="lbls" style="fill:${c.loOK ? 'var(--good)' : 'var(--bad)'}">V<tspan dy="3" font-size="8">OL</tspan><tspan dy="-3"> ${d.vol} V</tspan></text>`;
+  s += `<line x1="150" x2="290" y1="${Y(r.vil)}" y2="${Y(r.vil)}" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="285" y="${Y(r.vil) - 4}" text-anchor="end" class="lbls">V<tspan dy="3" font-size="8">IL</tspan><tspan dy="-3"> ${r.vil} V</tspan></text>`;
+  if (c.over) s += `<line x1="380" x2="420" y1="${Y(r.vmax)}" y2="${Y(r.vmax)}" stroke="var(--bad)" stroke-width="2"/><text x="384" y="${Y(r.vmax) - 4}" class="lbls" style="fill:var(--bad)">max ${r.vmax} V</text>`;
+  [0, V].forEach(v => s += `<text x="52" y="${Y(v) + 4}" text-anchor="end" class="lbls">${v} V</text>`);
+  $('mxSvg').innerHTML = `<svg viewBox="0 0 440 245" class="fit" style="max-width:520px">${s}</svg>`;
+  const ok = c.verdict === 'yes';
+  $('mxOut').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}">${ok ? `<b>Yes, compatible.</b> Noise margins: NM<sub>H</sub> = ${c.nmh} V, NM<sub>L</sub> = ${c.nml} V.` : `<b>No.</b> ${c.fix}`}</div>` +
+    (ok && c.weakDrive ? `<p class="hint">Watch the current: a 4000B output can only sink enough current for about <b>one</b> 74LS input.</p>` : '') +
+    (ok && d.id === r.id ? `<p class="hint">Same family, so it's always compatible within its fan-out.</p>` : '');
+}
+['mxD', 'mxR'].forEach(i => $(i).addEventListener('change', renderMix));
+
+/* part number decoder */
+const MAKER = { SN: 'Texas Instruments', CD: 'Texas Instruments (originally RCA) CMOS', HEF: 'Nexperia (formerly Philips/NXP)', MC: 'ON Semiconductor (formerly Motorola)', DM: 'National Semiconductor', M: 'STMicroelectronics', N: 'Signetics/Philips', MM: 'National / Fairchild', '': 'not shown' };
+const FAMILY = { '': ['standard TTL', 'the original bipolar TTL family'], LS: ['low-power Schottky TTL', 'bipolar, 5 V'], S: ['Schottky TTL', 'fast bipolar, 5 V'], ALS: ['advanced low-power Schottky TTL', 'bipolar, 5 V'], AS: ['advanced Schottky TTL', 'very fast bipolar, 5 V'], F: ['FAST TTL', 'very fast bipolar, 5 V'], HC: ['high-speed CMOS', 'CMOS, 2–6 V, CMOS input levels'], HCT: ['high-speed CMOS, TTL-compatible inputs', 'CMOS, 5 V, TTL input levels'], AC: ['advanced CMOS', 'very fast CMOS, 2–6 V'], ACT: ['advanced CMOS, TTL-compatible inputs', 'very fast CMOS, 5 V'], LVC: ['low-voltage CMOS', 'CMOS, 1.65–3.6 V'] };
+const FUNC = { '00': 'quad 2-input NAND', '02': 'quad 2-input NOR', '04': 'hex inverter (NOT)', '08': 'quad 2-input AND', '14': 'hex Schmitt-trigger inverter', '32': 'quad 2-input OR', '86': 'quad 2-input XOR', '74': 'dual D-type flip-flop', '73': 'dual JK flip-flop', '76': 'dual JK flip-flop', '112': 'dual JK flip-flop', '90': 'decade counter', '93': '4-bit binary counter', '47': 'BCD to 7-segment decoder (common anode)', '125': 'quad tri-state buffer', '126': 'quad tri-state buffer', '138': '3-to-8 line decoder', '245': 'octal tri-state bus transceiver', '573': 'octal D latch', '595': '8-bit shift register',
+  '4001': 'quad 2-input NOR', '4011': 'quad 2-input NAND', '4013': 'dual D-type flip-flop', '4017': 'decade counter with 10 decoded outputs', '4027': 'dual JK flip-flop', '4049': 'hex inverting buffer', '4050': 'hex buffer (level shifter)', '4060': '14-stage counter with oscillator', '4066': 'quad analogue switch', '4069': 'hex inverter', '4070': 'quad 2-input XOR', '4071': 'quad 2-input OR', '4081': 'quad 2-input AND', '4093': 'quad 2-input Schmitt NAND', '4510': 'BCD up/down counter', '4511': 'BCD to 7-segment latch/decoder/driver (common cathode)', '4518': 'dual BCD counter', '40106': 'hex Schmitt inverter' };
+const PKG = { N: 'plastic DIP (fits a breadboard)', P: 'plastic DIP', E: 'plastic DIP', BE: 'plastic DIP', BP: 'plastic DIP', D: 'SOIC (surface mount)', DR: 'SOIC on tape and reel', PW: 'TSSOP (small surface mount)', J: 'ceramic DIP', DB: 'SSOP (surface mount)', AN: 'plastic DIP' };
+const EXAMPLES = ['SN74LS00N', 'SN74HC32N', 'SN74HCT08N', 'CD4093BE', 'HEF4511BP', 'CD4510BE', 'SN54LS02J', 'SN74HC245N'];
+function decodePN(raw) {
+  const s = raw.toUpperCase().replace(/[\s-]/g, '');
+  let m = s.match(/^([A-Z]{1,3}?)?(54|74)(LVC|ALS|ACT|HCT|AS|AC|HC|LS|S|F)?(\d{2,3})([A-Z]*)$/);
+  if (m) {
+    const [, pre = '', ser, fam = '', num, suf] = m, f = FAMILY[fam];
+    const pkg = PKG[suf] || PKG[suf.replace(/^A/, '')] || (suf ? 'see the datasheet' : 'not shown');
+    return [['Prefix', pre || '—', MAKER[pre] || 'manufacturer code'], ['Series', ser, ser === '54' ? '54 = military temperature range (−55 °C to +125 °C)' : '74 = commercial temperature range (0 °C to +70 °C)'], ['Family', fam || '(none)', f ? `${f[0]}: ${f[1]}` : '?'], ['Function', num, FUNC[num] || 'look it up in the datasheet'], ['Suffix', suf || '—', pkg]];
+  }
+  m = s.match(/^(CD|HEF|MC1?|MM|)(4\d{3}|40\d{3})(UB|B|A)?([A-Z]*)$/);
+  if (m) {
+    const [, pre, num, grade = '', suf] = m;
+    return [['Prefix', pre || '—', MAKER[pre.replace(/1$/, '')] || 'manufacturer code'], ['Family', '4000 series', 'CMOS, 3–15 V supply'], ['Function', num, FUNC[num] || 'look it up in the datasheet'], ['Grade', grade || '—', grade === 'B' ? 'B = buffered outputs, 3–18 V rating' : grade === 'UB' ? 'UB = unbuffered (used for oscillators)' : 'older or unspecified grade'], ['Suffix', suf || '—', PKG[suf] || (suf ? 'see the datasheet' : 'not shown')]];
+  }
+  return null;
+}
+function renderPN() {
+  const r = decodePN($('pnIn').value);
+  $('pnOut').innerHTML = r ? `<table class="tt" style="font-family:inherit;margin-top:10px;width:100%"><tr><th>Part</th><th>Code</th><th style="text-align:left">Meaning</th></tr>${r.map(([a, b, c]) => `<tr><td>${a}</td><td class="mono"><b>${esc(b)}</b></td><td style="text-align:left">${esc(c)}</td></tr>`).join('')}</table>` : `<div class="msg no">That doesn't look like a 74-series or 4000-series part number. Try one of the examples.</div>`;
+}
+$('pnGo').onclick = renderPN; $('pnIn').addEventListener('keydown', e => { if (e.key === 'Enter') renderPN(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pn]'); if (b) { $('pnIn').value = b.dataset.pn; renderPN(); } });
+
+/* practice */
+const QF = [
+  ['What supply voltage does standard TTL need?', ['5 V ± 5%', '3–15 V', '9 V', '12 V']],
+  ['Which family can run from a 9 V battery?', ['4000B CMOS', '74LS TTL', '74 TTL', '74HCT']],
+  ['What does the "HC" in 74HC00 stand for?', ['High-speed CMOS', 'High current', 'Hex counter', 'Half CMOS']],
+  ['What is special about 74HCT compared with 74HC?', ['Its inputs accept TTL logic levels', 'It runs from 15 V', 'It is bipolar', 'It has no power pins']],
+  ['What does the 54 in SN54LS00 tell you?', ['It is rated for the military temperature range', 'It has 54 pins', 'It is 5.4 V logic', 'It is a quad NAND']],
+  ['Which family is most easily damaged by static?', ['CMOS', 'TTL', 'Both equally', 'Neither']],
+  ['What should you do with unused CMOS inputs?', ['Tie them to V<sub>DD</sub> or 0 V', 'Leave them unconnected', 'Connect them to an output', 'Cut them off']],
+  ['What value of capacitor is usually fitted next to each logic IC to decouple it?', ['100 nF', '100 µF', '1 pF', '1 F']],
+  ['Pins on a DIL IC are numbered…', ['anticlockwise from pin 1, viewed from the top', 'clockwise from pin 1, viewed from the top', 'from left to right on both sides', 'at random']],
+  ['On a 14-pin 7400, which pins are the supply?', ['14 = V<sub>CC</sub>, 7 = GND', '1 = V<sub>CC</sub>, 14 = GND', '7 = V<sub>CC</sub>, 14 = GND', '8 = V<sub>CC</sub>, 16 = GND']],
+  ['What is fan-out?', ['How many inputs one output can drive reliably', 'How fast a gate switches', 'How much heat a gate gives off', 'How many gates are in a package']],
+  ['When does a CMOS gate use the most power?', ['When it is switching quickly', 'When its output is HIGH', 'When its output is LOW', 'When it is cold']],
+  ['Which suffix usually means a chip will fit in a breadboard?', ['N (plastic DIP)', 'D (SOIC)', 'PW (TSSOP)', 'DR (tape and reel)']],
+  ['Why is it bad to connect two ordinary logic outputs together?', ['If they disagree, a large current flows and can damage them', 'It doubles the speed', 'It halves the supply voltage', 'Nothing happens']]
+].map(([q, o]) => ({ q, o }));
+const QG = [
+  () => { const f = pick(MF.slice(0, 4)), hi = Math.random() < .5, v = hi ? +(f.voh - f.vih).toFixed(2) : +(f.vil - f.vol).toFixed(2); return { q: `A ${f.n.replace(' (5 V)', '')} gate has V<sub>OH</sub> = ${f.voh} V, V<sub>OL</sub> = ${f.vol} V, V<sub>IH</sub> = ${f.vih} V and V<sub>IL</sub> = ${f.vil} V. What is its ${hi ? 'high' : 'low'}-level noise margin?`, o: [v, hi ? +(f.voh + f.vih).toFixed(2) : +(f.vil + f.vol).toFixed(2), hi ? f.voh : f.vil, +(f.voh - f.vol).toFixed(2)].map(x => x + ' V') }; },
+  () => { const d = pick(MF), r = pick(MF.filter(x => x.id !== d.id)), c = mixCheck(d, r); const A = { yes: 'Yes', 'no-high': 'No: its HIGH is not high enough', 'no-over': 'No: its HIGH is too high and could damage the input', 'no-low': 'No: its LOW is not low enough' }; return { q: `Can a <b>${d.n}</b> output drive a <b>${r.n}</b> input directly?`, o: [A[c.verdict], ...Object.values(A).filter(x => x !== A[c.verdict]).slice(0, 2)] }; },
+  () => { const ex = pick(['SN74LS32N', 'SN74HC86N', 'CD4011BE', 'SN74HCT04N', 'HEF4013BP', 'SN74LS08N', 'CD4027BE', 'SN74HC02N']), r = decodePN(ex), fn = r.find(x => x[0] === 'Function')[2]; const others = shuffle(Object.values(FUNC).filter(x => x !== fn)).slice(0, 3); return { q: `What is a <b class="mono">${ex}</b>?`, o: [fn, ...others] }; },
+  () => { const ex = pick(['SN74LS00N', 'SN74HC00N', 'SN74HCT00N', 'SN74ALS00N']), r = decodePN(ex), fam = r.find(x => x[0] === 'Family')[2].split(':')[0]; return { q: `What logic family is a <b class="mono">${ex}</b>?`, o: [fam, ...shuffle(['low-power Schottky TTL', 'high-speed CMOS', 'high-speed CMOS, TTL-compatible inputs', 'advanced low-power Schottky TTL', '4000B CMOS']).filter(x => x !== fam).slice(0, 3)] }; }
+];
+const qz = { list: null, i: 0, score: 0, answered: false };
+function qzStart() {
+  const list = [], fx = shuffle(QF);
+  while (list.length < 10) { if (Math.random() < .45) { const g = pick(QG)(), o = [...new Set(g.o.map(String))]; if (o.length > 1) list.push({ q: g.q, ans: o[0], opts: shuffle(o) }); } else if (fx.length) { const f = fx.pop(); list.push({ q: f.q, ans: f.o[0], opts: shuffle(f.o) }); } }
+  qz.list = list; qz.i = 0; qz.score = 0; qzRender();
+}
+function qzRender() {
+  if (qz.i >= qz.list.length) { const best = Math.max(store.get('best') || 0, qz.score); store.set('best', best); $('quiz').innerHTML = `<h2>Finished</h2><p style="font-size:40px;font-weight:700;margin:6px 0;color:var(--teal)">${qz.score} / 10</p><p class="hint">Best in this browser: ${best} / 10</p><button class="btn pri" id="qzAgain">Another 10 questions</button>`; return; }
+  const q = qz.list[qz.i]; qz.answered = false;
+  $('quiz').innerHTML = `<div class="qtop"><span>Question ${qz.i + 1} of 10</span><span>Score: ${qz.score}</span></div><div class="qbar"><i style="width:${qz.i * 10}%"></i></div><h2 style="font-weight:600">${q.q}</h2><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${o}</button>`).join('')}</div><div id="qzfb"></div>`;
+}
+$('quiz').addEventListener('click', e => {
+  if (e.target.closest('#qzAgain')) return qzStart();
+  if (e.target.closest('#qzNext')) { qz.i++; return qzRender(); }
+  const b = e.target.closest('.opt[data-k]'); if (!b || qz.answered) return;
+  qz.answered = true; const q = qz.list[qz.i], ok = q.opts[+b.dataset.k] === q.ans; if (ok) qz.score++;
+  document.querySelectorAll('#quiz .opt').forEach(x => { x.disabled = true; if (q.opts[+x.dataset.k] === q.ans) x.classList.add('right'); });
+  if (!ok) b.classList.add('wrong');
+  $('qzfb').innerHTML = `<p style="margin-top:12px"><b style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${ok ? '' : `The answer is <b>${q.ans}</b>.`}</p><button class="btn pri" id="qzNext">${qz.i < 9 ? 'Next question' : 'See my score'}</button>`;
+});
+
+/* init */
+renderLevels(); renderMix(); renderPN();
+pinoutCard('pinSeg', 'pinOut', ['7400', '7402', '7404', '7408', '7432', '7486', '4093', '4510', '4511'], 'pin');
+const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`)||document.querySelector(`.tab[data-s="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>
