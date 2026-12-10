@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debounce, Counters &amp; Shift Registers · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+.scopebox{background:#0b1416;border-radius:10px;padding:6px}.scopebox svg{display:block;width:100%;height:auto}
+ol.how,ul.how{padding-left:20px;margin:6px 0;font-size:15px}ol.how li,ul.how li{margin:5px 0}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Debounce, counters &amp; shift registers <span>QET3-013 AC 3.2 and 3.3 (with links to LO4)</span></h1>
+  <a class="btn sm" href="qet3-013.html#vFF" style="text-decoration:none">Flip-flops →</a>
+  <a class="btn sm" href="qet3-013.html#vCnt" style="text-decoration:none">4510 counter →</a>
+  <div class="symsel">Symbols <div class="seg" id="symSeg"><button data-s="ansi">ANSI</button><button data-s="iec">BS EN 60617</button></div></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vDb" aria-selected="true"><b>1 · Switch debouncing</b><small>AC 3.2</small></button>
+    <button class="tab" role="tab" data-view="vCnt" aria-selected="false"><b>2 · Async vs sync counters</b><small>AC 3.3</small></button>
+    <button class="tab" role="tab" data-view="vSr" aria-selected="false"><b>3 · Shift registers</b><small>SIPO · PISO · ring counter</small></button>
+    <button class="tab" role="tab" data-view="vQz" aria-selected="false"><b>4 · Practice questions</b><small>knowledge check</small></button>
+  </nav>
+</header>
+
+<section class="view" id="vDb">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Why switches bounce</h2>
+        <p>When a mechanical switch closes, its metal contacts hit each other and <b>spring apart several times</b> before they settle. This "contact bounce" lasts a few milliseconds. To a person it's one press, but a logic circuit is fast enough to see every bounce as a separate pulse.</p>
+        <p>If the switch drives a counter, one press can add 3, 5 or 10 counts instead of 1. A switch <b>de-bouncer</b> turns the bouncing signal into a single clean edge.</p>
+      </div>
+      <div class="card">
+        <h2>Try it</h2>
+        <div class="row"><div class="seg" id="dbM"></div></div>
+        <div class="row" id="dbExtra" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:8px"><button class="btn pri" id="dbPress">Press and release the switch</button><button class="btn sm" id="dbReset">Reset counters</button></div>
+        <div class="scopebox" style="margin-top:10px"><svg id="dbPlot" viewBox="0 0 640 330"></svg></div>
+        <div class="readout" id="dbRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><h2 id="dbTitle"></h2><div id="dbCirc"></div><div id="dbTxt"></div></div>
+      <div class="card">
+        <h2>Comparing the methods</h2>
+        <table class="tt" style="font-family:inherit;width:100%"><thead><tr><th style="text-align:left">Method</th><th style="text-align:left">Good</th><th style="text-align:left">Watch out</th></tr></thead><tbody>
+          <tr><td style="text-align:left"><b>SR latch (NAND)</b></td><td style="text-align:left">Perfect, instant edge. No timing to set.</td><td style="text-align:left">Needs a changeover (SPDT) switch and two gates.</td></tr>
+          <tr><td style="text-align:left"><b>RC + Schmitt</b></td><td style="text-align:left">Works with a simple push-button. Cheap (4093 or 40106).</td><td style="text-align:left">RC must be longer than the bounce time; adds a small delay.</td></tr>
+          <tr><td style="text-align:left"><b>Software delay</b></td><td style="text-align:left">No extra parts in a microcontroller or PLC.</td><td style="text-align:left">Delay must be longer than the bounce; uses processor time.</td></tr>
+        </tbody></table>
+        <p class="hint">PLCs debounce their inputs with an input filter time (often a few milliseconds), which works like the software method.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vCnt" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>4-bit binary counter</h2>
+        <div class="row"><div class="seg" id="ctT"><button data-t="async" aria-pressed="true">Asynchronous (ripple)</button><button data-t="sync" aria-pressed="false">Synchronous</button></div></div>
+        <div class="row" style="margin-top:8px"><button class="btn pri" id="ctPulse">Clock pulse</button><button class="sw" id="ctRun"></button><button class="btn sm" id="ctRst">Reset to 0</button><span class="mono" style="font-size:22px;margin-left:auto">count = <b id="ctN"></b></span></div>
+        <div id="ctCirc" style="margin-top:8px;overflow-x:auto"></div>
+        <h3>Sequence of operations for the last clock pulse</h3>
+        <div id="ctSeq"></div>
+      </div>
+      <div class="card">
+        <h2>Timing diagram</h2>
+        <label class="f">Propagation delay of each flip-flop (exaggerated): <b id="tdL"></b><input type="range" id="tdR" min="0" max="12" value="6"></label>
+        <div class="row" style="margin-top:6px"><span class="hint">Zoom in on the change from</span><div class="seg" id="zoomSeg"><button data-z="3">3 → 4</button><button data-z="7" aria-pressed="true">7 → 8</button><button data-z="15">15 → 0</button></div></div>
+        <div id="ctZoom" style="margin-top:8px"></div>
+        <div id="ctFull" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Asynchronous or synchronous?</h2>
+        <table class="tt" style="font-family:inherit;width:100%"><thead><tr><th></th><th style="text-align:left">Asynchronous (ripple)</th><th style="text-align:left">Synchronous</th></tr></thead><tbody>
+          <tr><td><b>Clock</b></td><td style="text-align:left">Only the first flip-flop gets the clock. Each output clocks the next stage.</td><td style="text-align:left">Every flip-flop gets the same clock at the same time.</td></tr>
+          <tr><td><b>Timing</b></td><td style="text-align:left">Changes ripple through one stage after another, so delays add up (4 stages = 4 × t<sub>pd</sub>).</td><td style="text-align:left">All outputs change together, one t<sub>pd</sub> after the clock.</td></tr>
+          <tr><td><b>Glitches</b></td><td style="text-align:left">Brief false counts appear while it ripples (7 → 6 → 4 → 0 → 8).</td><td style="text-align:left">No false counts.</td></tr>
+          <tr><td><b>Extra logic</b></td><td style="text-align:left">None: just chain the flip-flops (T = 1).</td><td style="text-align:left">AND gates decide which flip-flops toggle.</td></tr>
+          <tr><td><b>Speed</b></td><td style="text-align:left">Slower: limited by the total delay.</td><td style="text-align:left">Faster: limited by one delay plus the gates.</td></tr>
+          <tr><td><b>Examples</b></td><td style="text-align:left">74LS93, 4020, 4040, 4060</td><td style="text-align:left">74HC161, 74HC163, 4510, 4518</td></tr>
+        </tbody></table>
+        <p class="hint">The ripple counter here uses negative-edge triggered T flip-flops, so each stage toggles when the one before it goes from 1 to 0. That makes it count up. The 4510 you build in ET3-013F is a synchronous counter.</p>
+      </div>
+      <div class="card"><h2>Count sequence</h2><div id="ctTab" style="overflow-x:auto"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vSr" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>4-bit shift register</h2>
+        <div class="row"><div class="seg" id="srM"></div></div>
+        <p id="srDesc" class="hint"></p>
+        <div class="row" id="srCtl"></div>
+        <div id="srSvg" style="margin-top:8px;overflow-x:auto"></div>
+        <div class="row" style="margin-top:8px"><button class="btn pri" id="srClk">Clock pulse</button><button class="btn sm" id="srClr">Clear</button><span id="srOut" class="mono" style="margin-left:auto;font-size:16px"></span></div>
+      </div>
+      <div class="card"><h2>What happened on each clock</h2><div id="srHist" style="overflow-x:auto"></div></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Types of shift register</h2>
+        <dl class="facts">
+          <dt>SIPO</dt><dd><b>Serial in, parallel out.</b> Bits arrive one at a time on one wire and appear together on the outputs. A microcontroller can drive 8 LEDs or a 7-segment display with only 3 wires using a <b>74HC595</b>.</dd>
+          <dt>PISO</dt><dd><b>Parallel in, serial out.</b> All the inputs are loaded at once, then shifted out one bit at a time. A <b>74HC165</b> reads 8 switches using only 3 pins.</dd>
+          <dt>SISO</dt><dd><b>Serial in, serial out.</b> Each bit comes out 4 clock pulses later: a digital delay line.</dd>
+          <dt>PIPO</dt><dd><b>Parallel in, parallel out.</b> Stores a whole word at once: a storage (buffer) register.</dd>
+          <dt>Ring counter</dt><dd>A SISO register with the output fed back to the input, so a pattern goes round and round. With a 1000 pattern, each output turns on in turn: the sequence used to drive a <b>stepper motor</b>.</dd>
+        </dl>
+        <p class="hint">A shift register is a row of D-type flip-flops sharing one clock. On each clock edge, every flip-flop copies the one before it, so the data moves one place along.</p>
+      </div>
+      <div class="card">
+        <h2>Shift registers in systems</h2>
+        <p>Serial data links (USB, RS-232, a PLC's fieldbus, a microcontroller's SPI port) all send bits one after another down a single wire. At each end a shift register converts between <b>serial</b> (one wire) and <b>parallel</b> (one wire per bit). This is a good example of the systems approach in LO4: one sub-system (the register) does one clear job between two others.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vQz" hidden><div class="card quiz" id="quiz"></div></section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 Digital Electronics (AC 3.2, 3.3). Practice questions written for this trainer; they are not the assessment.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('seq-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('seq-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ovl = s => [...s].map(c => c + '̅').join('');
+const G = {
+  AND: { n: 2, f: (a, b) => a & b }, OR: { n: 2, f: (a, b) => a | b }, NOT: { n: 1, f: a => a ^ 1 },
+  NAND: { n: 2, f: (a, b) => (a & b) ^ 1 }, NOR: { n: 2, f: (a, b) => (a | b) ^ 1 },
+  XOR: { n: 2, f: (a, b) => a ^ b }, XNOR: { n: 2, f: (a, b) => (a ^ b) ^ 1 }
+};
+const GATES = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR'];
+const evalGate = (t, a, b) => G[t].n === 1 ? G[t].f(a) : G[t].f(a, b);
+let symStyle = store.get('style') || 'ansi';
+
+/* gate in a 75x40 box: inputs at x=0 (y=10,30 or 20), output at (75,20). st = [in0,(in1),out] colours */
+function gateShape(t, style, st, schmitt) {
+  const one = G[t].n === 1, inv = ['NOT', 'NAND', 'NOR', 'XNOR'].includes(t);
+  const base = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', XNOR: 'xor', NOT: 'not' }[t];
+  const c = v => v == null ? 'var(--wire)' : col(v);
+  const ys = one ? [20] : [10, 30];
+  let body, end, stubTo, extra = '';
+  if (style === 'iec') {
+    end = 56; stubTo = 10;
+    const lab = { and: '&amp;', or: '≥1', xor: '=1', not: '1' }[base];
+    body = `<rect x="10" y="0" width="46" height="40" rx="1.5"/>`;
+    extra = `<text x="${schmitt ? 26 : 33}" y="25" text-anchor="middle" class="glabel">${lab}</text>`;
+  } else if (base === 'and') { end = 55; stubTo = 10; body = `<path d="M10,0 H35 A20,20 0 0 1 35,40 H10 Z"/>`; }
+  else if (base === 'or') { end = 58; stubTo = 18; body = `<path d="M8,0 Q24,20 8,40 Q42,40 58,20 Q42,0 8,0 Z"/>`; }
+  else if (base === 'xor') { end = 60; stubTo = 12; body = `<path d="M13,0 Q29,20 13,40 Q45,40 60,20 Q45,0 13,0 Z"/>`; extra = `<path class="garc" d="M6,0 Q22,20 6,40"/>`; }
+  else { end = 50; stubTo = 10; body = `<path d="M10,1 L50,20 L10,39 Z"/>`; }
+  if (schmitt) { const sx = style === 'iec' ? 42 : (base === 'not' ? 18 : 22); extra += `<path d="M${sx},25 h7 v-10 h7 M${sx + 3},25 v-10 h7 v10" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`; }
+  let s = '';
+  ys.forEach((y, i) => { s += `<line x1="0" y1="${y}" x2="${stubTo}" y2="${y}" stroke="${c(st && st[i])}" stroke-width="2.5"/>`; });
+  s += `<g class="gbody">${body}</g>${extra}`;
+  let os = end;
+  if (inv) { s += `<circle class="bub" cx="${end + 4}" cy="20" r="4"/>`; os = end + 8; }
+  s += `<line x1="${os}" y1="20" x2="75" y2="20" stroke="${c(st && st[ys.length])}" stroke-width="2.5"/>`;
+  return s;
+}
+const symSVG = (t, style, cls = '') => `<svg class="${cls}" viewBox="-4 -4 83 48" aria-hidden="true">${gateShape(t, style || symStyle)}</svg>`;
+
+$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t)); document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view); if (t.dataset.view === 'vQz' && !qz.list) qzStart(); });
+const Y1 = '#facc15', C2 = '#22d3ee', PK = '#f472b6', GR = '#1f3a3f';
+
+/* ================= 1. debounce ================= */
+const DBM = { none: 'No debouncing', sr: 'SR latch (NAND)', rc: 'RC + Schmitt trigger', sw: 'Software delay' };
+let db = { m: 'none', tau: 8, wait: 10, cntRaw: 0, cntOut: 0, last: null };
+function genBounce(t0, closing) { // returns list of [time, state] for a contact
+  const ev = [[t0, closing ? 1 : 0]]; let t = t0, st = closing ? 1 : 0; const n = 3 + Math.floor(Math.random() * 5);
+  for (let i = 0; i < n * 2; i++) { t += 0.15 + Math.random() * (i < 4 ? 0.9 : 0.5); st ^= 1; ev.push([t, st]); }
+  if (st !== (closing ? 1 : 0)) { t += 0.2; ev.push([t, closing ? 1 : 0]); }
+  return ev;
+}
+function simulate() {
+  const T = 100, dt = 0.05, N = T / dt, press = 10, rel = 60;
+  const noEv = (db.m === 'sr' ? [[0, 0], ...genBounce(press, true), [rel, 0]] : [[0, 0], ...genBounce(press, true), ...genBounce(rel, false)]).sort((a, b) => a[0] - b[0]);
+  // NC contact for changeover switch: blade leaves NC ~0.8 ms before hitting NO; returns to NC ~0.8 ms after leaving NO
+  const ncEv = [[0, 1], [press - 0.8, 0], ...genBounce(rel + 1.2, true).map(([t, s]) => [t, s])].sort((a, b) => a[0] - b[0]);
+  const at = (ev, t) => { let s = ev[0][1]; for (const [tt, ss] of ev) { if (tt <= t) s = ss; else break; } return s; };
+  const raw = [], out = [], vc = []; let q = 0, v = 0, sw = 0, timer = -1;
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt, r = at(noEv, t), nc = at(ncEv, t); raw.push(r);
+    if (db.m === 'none') out.push(r);
+    else if (db.m === 'sr') { if (r) q = 1; else if (nc) q = 0; out.push(q); }
+    else if (db.m === 'rc') { v += (r - v) * (1 - Math.exp(-dt / db.tau)); vc.push(v); if (!q && v > 0.6) q = 1; else if (q && v < 0.4) q = 0; out.push(q); }
+    else { if (timer < 0 && r !== sw) timer = db.wait; if (timer >= 0) { timer -= dt; if (timer <= 0) { timer = -1; sw = r; } } out.push(sw); }
+  }
+  const edges = a => a.reduce((n, x, i) => n + (i && x && !a[i - 1] ? 1 : 0), 0);
+  db.last = { raw, out, vc, dt, T, nc: db.m === 'sr' ? [...Array(N + 1)].map((_, k) => at(ncEv, k * dt)) : null, eRaw: edges(raw), eOut: edges(out) };
+  db.cntRaw += db.last.eRaw; db.cntOut += db.last.eOut;
+}
+function drawDb() {
+  const L = db.last, W = 640, x0 = 70, x1 = 630, X = t => x0 + t / L.T * (x1 - x0);
+  const rows = [['switch contact', L.raw, Y1]]; if (L.nc) rows.push(['NC contact', L.nc, '#a3a3a3']); if (db.m === 'rc') rows.push(['capacitor V', null, '#a3e635']); rows.push([db.m === 'none' ? 'to counter' : 'debounced', L.out, C2]);
+  let s = `<rect width="${W}" height="330" fill="#0b1416"/>`, y = 16; const rh = (300) / rows.length;
+  for (let t = 0; t <= 100; t += 10) s += `<line x1="${X(t)}" x2="${X(t)}" y1="10" y2="300" stroke="${GR}"/><text x="${X(t)}" y="318" text-anchor="middle" style="font:500 10px 'IBM Plex Mono',monospace;fill:#7f9c9e">${t} ms</text>`;
+  rows.forEach(([name, arr, c]) => {
+    const hi = y + 8, lo = y + rh - 22;
+    s += `<text x="4" y="${(hi + lo) / 2 + 4}" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:${c}">${name}</text>`;
+    if (arr) { let p = `M${X(0)},${arr[0] ? hi : lo}`; for (let k = 1; k < arr.length; k++) if (arr[k] !== arr[k - 1]) p += ` H${X(k * L.dt).toFixed(1)} V${arr[k] ? hi : lo}`; p += ` H${X(L.T)}`; s += `<path d="${p}" fill="none" stroke="${c}" stroke-width="2"/>`; }
+    else { s += `<line x1="${x0}" x2="${x1}" y1="${lo - .6 * (lo - hi)}" y2="${lo - .6 * (lo - hi)}" stroke="${PK}" stroke-dasharray="4 3"/><line x1="${x0}" x2="${x1}" y1="${lo - .4 * (lo - hi)}" y2="${lo - .4 * (lo - hi)}" stroke="${PK}" stroke-dasharray="4 3"/><text x="${x1}" y="${lo - .6 * (lo - hi) - 3}" text-anchor="end" style="font:500 9px 'IBM Plex Sans',sans-serif;fill:${PK}">Schmitt V<tspan dy="2" font-size="7">T+</tspan>/V<tspan dy="2" font-size="7">T−</tspan></text>`; s += `<polyline points="${L.vc.map((v, k) => `${X(k * L.dt).toFixed(1)},${(lo - v * (lo - hi)).toFixed(1)}`).filter((_, k) => k % 4 === 0).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`; }
+    y += rh;
+  });
+  s += `<text x="${X(10)}" y="12" text-anchor="middle" style="font:600 10px 'IBM Plex Sans',sans-serif;fill:#cbd5e1">press ↓</text><text x="${X(60)}" y="12" text-anchor="middle" style="font:600 10px 'IBM Plex Sans',sans-serif;fill:#cbd5e1">release ↑</text>`;
+  $('dbPlot').innerHTML = s;
+  $('dbRead').innerHTML = `<div>Pulses from the switch<b style="color:${L.eRaw > 1 ? 'var(--bad)' : 'var(--good)'}">${L.eRaw}</b></div><div>Pulses after ${db.m === 'none' ? '(none)' : 'debouncing'}<b style="color:${L.eOut === 1 ? 'var(--good)' : 'var(--bad)'}">${L.eOut}</b></div><div>Counter total (raw)<b>${db.cntRaw}</b></div><div>Counter total (debounced)<b>${db.cntOut}</b></div>`;
+}
+function dbCircuit() {
+  const m = db.m; let s = '', txt = '';
+  const sw = (x, y, closed) => `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><circle cx="${x + 30}" cy="${y}" r="3" fill="var(--ink)"/><line x1="${x}" y1="${y}" x2="${x + 28}" y2="${y - (closed ? 0 : 12)}" stroke="var(--ink)" stroke-width="2"/>`;
+  const R = (x, y1, y2, lbl) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y1 + 8}" stroke="var(--wire)" stroke-width="2"/><rect x="${x - 6}" y="${y1 + 8}" width="12" height="${y2 - y1 - 16}" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><line x1="${x}" y1="${y2 - 8}" x2="${x}" y2="${y2}" stroke="var(--wire)" stroke-width="2"/><text x="${x + 10}" y="${(y1 + y2) / 2 + 4}" class="lbls">${lbl}</text>`;
+  if (m === 'none') { s = `<text x="20" y="24" class="lbls" style="fill:var(--bad)">+5 V</text><line x1="40" y1="30" x2="40" y2="60" stroke="var(--wire)" stroke-width="2"/>${sw(40, 60, 0)}<line x1="70" y1="60" x2="200" y2="60" stroke="var(--wire)" stroke-width="2"/>${R(120, 60, 140, '10k pull-down')}<text x="100" y="156" class="lbls">0 V</text><text x="205" y="64" class="lbl">to counter CLK</text>`; txt = '<p>The push-button connects the counter input straight to +5 V. Every bounce is a new rising edge, so the counter counts several times for one press.</p>'; }
+  if (m === 'sr') { s = `<text x="10" y="94" class="lbls">0 V</text><line x1="30" y1="90" x2="60" y2="90" stroke="var(--wire)" stroke-width="2"/><circle cx="60" cy="90" r="3" fill="var(--ink)"/><line x1="60" y1="90" x2="92" y2="54" stroke="var(--ink)" stroke-width="2"/><circle cx="96" cy="50" r="3" fill="var(--ink)"/><circle cx="96" cy="130" r="3" fill="var(--ink)"/><text x="84" y="40" class="lbls">NO</text><text x="84" y="150" class="lbls">NC</text>
+      <line x1="96" y1="50" x2="190" y2="50" stroke="var(--wire)" stroke-width="2"/><line x1="96" y1="130" x2="190" y2="130" stroke="var(--wire)" stroke-width="2"/>${R(140, 10, 50, '')}${R(160, 130, 170, '')}<text x="132" y="8" class="lbls">+5 V</text><text x="152" y="184" class="lbls">pull-ups to +5 V</text>
+      <g transform="translate(190,40)">${gateShape('NAND', symStyle)}</g><g transform="translate(190,120)">${gateShape('NAND', symStyle)}</g><path d="M265,60 H300 M282,60 V90 L180,105 V70 H190" fill="none" stroke="var(--wire)" stroke-width="1.6"/><path d="M265,140 H285 M285,140 V110 L180,95" fill="none" stroke="var(--wire)" stroke-width="1.6"/><text x="196" y="36" class="lbls">${ovl('S')}</text><text x="196" y="192" class="lbls">${ovl('R')}</text><text x="305" y="64" class="lbl">Q (clean)</text>`;
+    txt = '<p>A <b>changeover</b> switch feeds an S̄R̄ latch made from two NAND gates (a 4011 or the 4093 you already use). When the blade first touches NO, S̄ goes LOW and Q is <b>set</b>. When it bounces off, it is touching <b>neither</b> contact, so both inputs are HIGH and the latch <b>holds</b>. Q only changes when the blade reaches the <b>other</b> contact, so the bounces are ignored completely.</p>'; }
+  if (m === 'rc') { s = `<text x="20" y="24" class="lbls" style="fill:var(--bad)">+5 V</text><line x1="40" y1="30" x2="40" y2="60" stroke="var(--wire)" stroke-width="2"/>${sw(40, 60, 0)}<line x1="70" y1="60" x2="90" y2="60" stroke="var(--wire)" stroke-width="2"/><rect x="90" y="54" width="40" height="12" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="96" y="48" class="lbls">R</text><line x1="130" y1="60" x2="190" y2="60" stroke="var(--wire)" stroke-width="2"/><line x1="160" y1="60" x2="160" y2="90" stroke="var(--wire)" stroke-width="2"/><line x1="148" y1="90" x2="172" y2="90" stroke="var(--ink)" stroke-width="2.5"/><line x1="148" y1="97" x2="172" y2="97" stroke="var(--ink)" stroke-width="2.5"/><line x1="160" y1="97" x2="160" y2="125" stroke="var(--wire)" stroke-width="2"/><text x="176" y="98" class="lbls">C</text><text x="150" y="140" class="lbls">0 V</text><g transform="translate(190,40)">${gateShape('NOT', symStyle, null, true)}</g><text x="270" y="64" class="lbl">clean output</text><text x="190" y="100" class="lbls">40106 Schmitt inverter</text>`;
+    txt = '<p>The resistor and capacitor <b>smooth out</b> the bounces: the capacitor voltage can only change slowly, so the short bounces only make small ripples. The <b>Schmitt trigger</b> (4093, 40106) then turns the slow curve into one clean, fast edge, thanks to its hysteresis. The time constant RC must be <b>longer than the bounce time</b>. Try a small RC and watch the bounces get through.</p><p class="hint">The 40106 inverts, so its output goes LOW when the button is pressed. The plot shows it the right way up for comparison.</p>'; }
+  if (m === 'sw') { s = `<rect x="150" y="30" width="150" height="110" rx="6" class="swbox"/><text x="225" y="62" text-anchor="middle" class="lbl">microcontroller</text><text x="225" y="80" text-anchor="middle" class="lbl">or PLC</text><text x="20" y="24" class="lbls" style="fill:var(--bad)">+5 V</text><line x1="40" y1="30" x2="40" y2="60" stroke="var(--wire)" stroke-width="2"/>${sw(40, 60, 0)}<line x1="70" y1="60" x2="150" y2="60" stroke="var(--wire)" stroke-width="2"/><text x="156" y="112" class="lbls">IF input changed:</text><text x="156" y="126" class="lbls">  wait ${db.wait} ms, read again</text>`;
+    txt = '<p>The program sees the first edge, then <b>waits</b> (typically 10–20 ms) before reading the input again. Only if the input is still in its new state does the program accept the change. The wait must be <b>longer than the bounce</b>. PLC input filters work the same way.</p>'; }
+  $('dbTitle').textContent = DBM[m]; $('dbCirc').innerHTML = `<svg viewBox="0 0 400 200" class="fit" style="max-width:460px">${s}</svg>`; $('dbTxt').innerHTML = txt;
+}
+function renderDbCtl() {
+  $('dbM').innerHTML = Object.entries(DBM).map(([k, n]) => `<button data-m="${k}" aria-pressed="${k === db.m}">${n}</button>`).join('');
+  $('dbExtra').innerHTML = db.m === 'rc' ? `<label class="f" style="flex:1">Time constant RC: <b>${db.tau} ms</b><input type="range" id="dbTau" min="0.5" max="15" step="0.5" value="${db.tau}"></label>` : db.m === 'sw' ? `<label class="f" style="flex:1">Software wait: <b>${db.wait} ms</b><input type="range" id="dbWait" min="1" max="20" step="1" value="${db.wait}"></label>` : '';
+  const tau = $('dbTau'), w = $('dbWait'); if (tau) tau.oninput = e => { db.tau = +e.target.value; e.target.previousElementSibling.textContent = db.tau + ' ms'; }; if (w) w.oninput = e => { db.wait = +e.target.value; e.target.previousElementSibling.textContent = db.wait + ' ms'; dbCircuit(); };
+}
+$('dbM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; db.m = b.dataset.m; renderDbCtl(); dbCircuit(); simulate(); drawDb(); });
+$('dbPress').onclick = () => { simulate(); drawDb(); };
+$('dbReset').onclick = () => { db.cntRaw = 0; db.cntOut = 0; simulate(); db.cntRaw = db.last.eRaw; db.cntOut = db.last.eOut; drawDb(); };
+
+/* ================= 2. counters ================= */
+let ct = { type: 'async', n: 0, prev: null, run: false, ph: 0, zoom: 7, d: 6 };
+function ffBox(x, y, lbl, q, neg) { return `<rect x="${x}" y="${y}" width="66" height="70" rx="4" class="swbox"/><text x="${x + 33}" y="${y + 20}" text-anchor="middle" class="lbls" style="fill:var(--ink)">${lbl}</text><path d="M${x},${y + 47} l10,8 l-10,8" fill="none" stroke="var(--ink)" stroke-width="1.6"/>${neg ? `<circle cx="${x - 4}" cy="${y + 55}" r="4" class="bub"/>` : ''}<text x="${x + 60}" y="${y + 26}" text-anchor="end" class="lbls" style="fill:var(--ink)">Q</text><circle cx="${x + 33}" cy="${y + 44}" r="9" fill="${q ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/>`; }
+function renderCounter() {
+  document.querySelectorAll('#ctT button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === ct.type));
+  $('ctN').textContent = ct.n; $('ctRun').className = 'sw' + (ct.run ? ' on' : ''); $('ctRun').innerHTML = `Auto 2 Hz <b>${ct.run ? 'ON' : 'OFF'}</b>`;
+  const q = [0, 1, 2, 3].map(i => (ct.n >> i) & 1), lc = v => v ? 'var(--hi)' : 'var(--lo)';
+  let s = '';
+  if (ct.type === 'async') {
+    s += `<text x="0" y="78" class="lbl">CLK</text><line x1="34" y1="75" x2="56" y2="75" stroke="var(--ink)" stroke-width="2"/>`;
+    for (let i = 0; i < 4; i++) { const x = 60 + i * 120; s += ffBox(x, 20, `FF${i}`, q[i], true) + `<text x="${x + 33}" y="104" text-anchor="middle" class="lbls">T = 1</text>`; s += `<line x1="${x + 66}" y1="40" x2="${x + 100}" y2="40" stroke="${lc(q[i])}" stroke-width="2.5"/><text x="${x + 78}" y="34" class="lbls" style="fill:var(--ink)">Q${i}</text>`; if (i < 3) s += `<path d="M${x + 96},40 V75 H${x + 116}" fill="none" stroke="${lc(q[i])}" stroke-width="2.5"/>`; else s += `<line x1="${x + 100}" y1="40" x2="${x + 110}" y2="40" stroke="${lc(q[i])}" stroke-width="2.5"/>`; }
+    s += `<text x="60" y="118" class="lbls">Each Q output clocks the next flip-flop.</text>`;
+  } else {
+    s += `<text x="0" y="168" class="lbl">CLK</text><line x1="34" y1="164" x2="530" y2="164" stroke="var(--ink)" stroke-width="2"/>`;
+    for (let i = 0; i < 4; i++) {
+      const x = 60 + i * 120, T = i === 0 ? 1 : q.slice(0, i).every(Boolean) ? 1 : 0;
+      s += ffBox(x, 50, `FF${i}`, q[i], true); s += `<line x1="${x + 66}" y1="70" x2="${x + 104}" y2="70" stroke="${lc(q[i])}" stroke-width="2.5"/><text x="${x + 78}" y="64" class="lbls" style="fill:var(--ink)">Q${i}</text><path d="M${x - 8},164 V105 H${x - 4}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+      s += `<text x="${x + 6}" y="90" class="lbls" style="fill:var(--ink)">T</text><line x1="${x - 20}" y1="86" x2="${x}" y2="86" stroke="${lc(T)}" stroke-width="2"/><text x="${x - 2}" y="44" text-anchor="end" class="lbls" style="fill:${lc(T)}">T${i} = ${i === 0 ? '1' : q.slice(0, i).map((_, k) => 'Q' + k).join('·')} = ${T}</text>`;
+      if (i >= 2) s += `<g transform="translate(${x - 66},92) scale(.6)">${gateShape('AND', symStyle)}</g>`;
+    }
+    s += `<text x="60" y="190" class="lbls">Same clock to every flip-flop. AND gates set each T input.</text>`;
+  }
+  $('ctCirc').innerHTML = `<svg viewBox="0 0 540 ${ct.type === 'async' ? 128 : 200}" style="min-width:520px;width:100%;height:auto;display:block">${s}</svg>`;
+  // sequence narrative
+  if (ct.prev == null) $('ctSeq').innerHTML = '<p class="hint">Press <b>Clock pulse</b> to see what happens inside the counter.</p>';
+  else {
+    const a = ct.prev, b = ct.n, bits = n => n.toString(2).padStart(4, '0'), steps = [];
+    if (ct.type === 'async') {
+      steps.push(`The clock falls (1 → 0). Only <b>FF0</b> is clocked: Q0 toggles ${(a & 1)} → ${(b & 1)}.`);
+      let cur = a, t = 1;
+      for (let i = 0; i < 4; i++) { const was = (a >> i) & 1; if (i > 0) steps.push(`Q${i - 1} went 1 → 0, so after another delay <b>FF${i}</b> toggles: Q${i} ${was} → ${was ^ 1}.`); cur ^= 1 << i; if (i < 3) steps.push(`<span class="hint">for a moment the count reads ${cur} (${bits(cur)})${cur !== b ? ' ← a false count' : ''}</span>`); if (!was) break; }
+      steps.push(was1(a) ? '' : '');
+      steps.push(a === 15 ? `Q3 went 1 → 0, but there is no fifth stage, so the counter wraps round to <b>0</b> (0000).` : `Q${firstZero(a)} went 0 → 1, which does not clock the next stage, so the ripple stops. Final count: <b>${b}</b> (${bits(b)}).`);
+    } else {
+      const tg = [0, 1, 2, 3].filter(i => i === 0 || [...Array(i)].every((_, k) => (a >> k) & 1));
+      steps.push(`Before the clock edge the T inputs are set up from the present count ${a} (${bits(a)}): ${[0, 1, 2, 3].map(i => `T${i} = ${tg.includes(i) ? 1 : 0}`).join(', ')}.`);
+      steps.push(`The clock falls. <b>All four flip-flops</b> are clocked together, and ${tg.map(i => 'FF' + i).join(', ')} toggle${tg.length === 1 ? 's' : ''} at the same moment.`);
+      steps.push(`After one propagation delay the count goes straight from ${a} to <b>${b}</b> (${bits(b)}), with no false counts in between.`);
+    }
+    $('ctSeq').innerHTML = `<ol class="how">${steps.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ol>`;
+  }
+  $('ctTab').innerHTML = `<table class="tt"><thead><tr><th>clock</th><th>Q3</th><th>Q2</th><th>Q1</th><th>Q0</th><th class="o">count</th></tr></thead><tbody>${[...Array(16)].map((_, n) => `<tr class="${n === ct.n ? 'cur' : ''}"><td>${n}</td>${[3, 2, 1, 0].map(i => `<td class="${(n >> i) & 1 ? 'v1' : 'v0'}">${(n >> i) & 1}</td>`).join('')}<td class="o"><b>${n}</b></td></tr>`).join('')}<tr><td>16</td><td colspan="4">back to 0000</td><td class="o">0</td></tr></tbody></table>`;
+}
+const was1 = () => false;
+const firstZero = a => { for (let i = 0; i < 4; i++) if (!((a >> i) & 1)) return i; return 3; };
+function ctClock() { ct.prev = ct.n; ct.n = (ct.n + 1) & 15; renderCounter(); }
+$('ctT').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ct.type = b.dataset.t; ct.prev = null; renderCounter(); drawTiming(); });
+$('ctPulse').onclick = ctClock; $('ctRst').onclick = () => { ct.n = 0; ct.prev = null; renderCounter(); };
+$('ctRun').onclick = () => { ct.run = !ct.run; renderCounter(); };
+setInterval(() => { if (ct.run && !$('vCnt').hidden) ctClock(); }, 500);
+function waves(type, d, from, cycles) {
+  // returns events per bit: list of [time, value]; clock falling edges at k*P (P = 100)
+  const P = 100, ev = [[], [], [], []], cnt = [];
+  let n = from; for (let i = 0; i < 4; i++) ev[i].push([-P, (n >> i) & 1]);
+  cnt.push([-P, n]);
+  for (let k = 0; k < cycles; k++) {
+    const t = k * P, nxt = (n + 1) & 15;
+    if (type === 'sync') { for (let i = 0; i < 4; i++) if (((n ^ nxt) >> i) & 1) ev[i].push([t + d, (nxt >> i) & 1]); cnt.push([t + d, nxt]); }
+    else { let cur = n; for (let i = 0; i < 4; i++) { const was = (cur >> i) & 1; cur ^= 1 << i; ev[i].push([t + d * (i + 1), (cur >> i) & 1]); cnt.push([t + d * (i + 1), cur]); if (!was) break; } }
+    n = nxt;
+  }
+  return { ev, cnt, P };
+}
+function timingSVG2(type, d, from, cycles, t0, t1, W, label) {
+  const { ev, cnt, P } = waves(type, d, from, cycles), x0 = 60, x1 = W - 10, X = t => x0 + (t - t0) / (t1 - t0) * (x1 - x0), rh = 34;
+  let s = `<rect width="${W}" height="${rh * 6 + 20}" fill="#0b1416"/>`;
+  const row = (i, name, evs, c) => { const hi = 10 + i * rh, lo = hi + rh - 12; let p = '', last = null; evs.forEach(([t, v]) => { const xx = Math.max(x0, Math.min(x1, X(t))), y = v ? hi : lo; if (last === null) p = `M${x0},${y}`; else if (t <= t1) p += ` H${xx.toFixed(1)} V${y}`; last = v; }); p += ` H${x1}`; return `<text x="4" y="${(hi + lo) / 2 + 4}" style="font:600 11px 'IBM Plex Mono',monospace;fill:${c}">${name}</text><path d="${p}" fill="none" stroke="${c}" stroke-width="2"/>`; };
+  const clk = []; for (let k = -1; k <= cycles; k++) { clk.push([k * P - P / 2, 1], [k * P, 0]); }
+  s += row(0, 'CLK', clk.filter(e => e[0] >= t0 - P), '#e5e7eb');
+  for (let i = 0; i < 4; i++) s += row(i + 1, 'Q' + i, ev[i], Y1);
+  // count row
+  const cy = 10 + 5 * rh + 10;
+  s += `<text x="4" y="${cy + 4}" style="font:600 11px 'IBM Plex Mono',monospace;fill:${C2}">count</text>`;
+  for (let k = 0; k < cnt.length; k++) { const [ta, v] = cnt[k], tb = k + 1 < cnt.length ? cnt[k + 1][0] : t1 + 1; const xa = X(Math.max(ta, t0)), xb = X(Math.min(tb, t1)); if (xb <= x0 || xa >= x1 || xb - xa < 1) continue; const glitch = tb - ta < P / 2; s += `<rect x="${xa}" y="${cy - 9}" width="${xb - xa}" height="18" fill="${glitch ? 'rgba(244,114,182,.25)' : 'none'}" stroke="${glitch ? PK : '#3b5157'}"/>`; if (xb - xa > 14) s += `<text x="${(xa + xb) / 2}" y="${cy + 4}" text-anchor="middle" style="font:600 11px 'IBM Plex Mono',monospace;fill:${glitch ? PK : C2}">${v}</text>`; }
+  if (label) s += `<text x="${W - 12}" y="${rh * 6 + 14}" text-anchor="end" style="font:500 10px 'IBM Plex Sans',sans-serif;fill:#7f9c9e">${label}</text>`;
+  return `<div class="scopebox"><svg viewBox="0 0 ${W} ${rh * 6 + 20}" style="display:block;width:100%;height:auto">${s}</svg></div>`;
+}
+function drawTiming() {
+  const d = ct.d; $('tdL').textContent = d ? `${d}% of the clock period` : 'none (ideal)';
+  document.querySelectorAll('#zoomSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.z === ct.zoom));
+  $('ctZoom').innerHTML = timingSVG2(ct.type, d, ct.zoom, 1, -40, 75, 620, `zoomed: the clock edge that takes ${ct.zoom} → ${(ct.zoom + 1) & 15}. Pink = false (glitch) counts.`);
+  $('ctFull').innerHTML = timingSVG2(ct.type, d, 0, 16, -50, 1600, 620, 'all 16 counts');
+}
+$('tdR').addEventListener('input', e => { ct.d = +e.target.value; drawTiming(); });
+$('zoomSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ct.zoom = +b.dataset.z; drawTiming(); });
+
+/* ================= 3. shift registers ================= */
+const SRM = { sipo: ['SIPO', 'Serial in, parallel out: set the data bit, then clock it in. After 4 clocks the whole word is on the parallel outputs.'], piso: ['PISO', 'Parallel in, serial out: set D0–D3, press LOAD, then clock the bits out of the serial output one at a time.'], siso: ['SISO', 'Serial in, serial out: each bit appears at the serial output 4 clock pulses after it went in.'], pipo: ['PIPO', 'Parallel in, parallel out: press LOAD and all four bits are stored at once.'], ring: ['Ring counter', 'The serial output is fed back to the input, so the pattern circulates for ever. Load 1000 and watch each output turn on in turn, like a stepper motor drive.'] };
+let sr = { m: 'sipo', q: [0, 0, 0, 0], din: 1, p: [1, 0, 1, 1], hist: [] };
+function renderSR() {
+  $('srM').innerHTML = Object.entries(SRM).map(([k, [n]]) => `<button data-m="${k}" aria-pressed="${k === sr.m}">${n}</button>`).join('');
+  $('srDesc').textContent = SRM[sr.m][1];
+  const par = ['piso', 'pipo', 'ring'].includes(sr.m), ser = ['sipo', 'siso', 'piso'].includes(sr.m) && sr.m !== 'piso';
+  let ctl = '';
+  if (['sipo', 'siso'].includes(sr.m)) ctl += `<button class="sw ${sr.din ? 'on' : ''}" data-k="din">Serial data in <b>${sr.din}</b></button>`;
+  if (par) ctl += sr.p.map((v, i) => `<button class="sw ${v ? 'on' : ''}" data-p="${i}">D${i} <b>${v}</b></button>`).join('') + `<button class="btn sm pri" id="srLoad">LOAD</button>`;
+  $('srCtl').innerHTML = ctl;
+  const lc = v => v ? 'var(--hi)' : 'var(--lo)'; let s = '';
+  const showIn = ['sipo', 'siso'].includes(sr.m), din = sr.m === 'ring' ? sr.q[3] : sr.din;
+  if (showIn || sr.m === 'ring') s += `<text x="0" y="66" class="lbls" style="fill:var(--ink)">${sr.m === 'ring' ? 'from Q3' : 'data in'}</text><line x1="40" y1="70" x2="60" y2="70" stroke="${lc(din)}" stroke-width="2.5"/>`;
+  for (let i = 0; i < 4; i++) {
+    const x = 60 + i * 120; s += `<rect x="${x}" y="40" width="70" height="70" rx="4" class="swbox"/><text x="${x + 8}" y="74" class="lbls" style="fill:var(--ink)">D</text><text x="${x + 62}" y="74" text-anchor="end" class="lbls" style="fill:var(--ink)">Q</text><text x="${x + 35}" y="58" text-anchor="middle" class="lbls">FF${i}</text><text x="${x + 35}" y="100" text-anchor="middle" style="font:700 22px 'IBM Plex Mono',monospace;fill:${lc(sr.q[i])}">${sr.q[i]}</text><path d="M${x},88 l9,7 l-9,7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+    if (i < 3) s += `<line x1="${x + 70}" y1="70" x2="${x + 120}" y2="70" stroke="${lc(sr.q[i])}" stroke-width="2.5"/>`;
+    if (['sipo', 'pipo', 'ring'].includes(sr.m)) s += `<line x1="${x + 35}" y1="110" x2="${x + 35}" y2="140" stroke="${lc(sr.q[i])}" stroke-width="2"/><circle cx="${x + 35}" cy="150" r="10" fill="${sr.q[i] ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/><text x="${x + 35}" y="176" text-anchor="middle" class="lbls" style="fill:var(--ink)">Q${i}</text>`;
+    if (par) s += `<line x1="${x + 35}" y1="10" x2="${x + 35}" y2="40" stroke="${lc(sr.p[i])}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x + 42}" y="22" class="lbls">D${i} = ${sr.p[i]}</text>`;
+  }
+  s += `<line x1="520" y1="70" x2="545" y2="70" stroke="${lc(sr.q[3])}" stroke-width="2.5"/>${['siso', 'piso'].includes(sr.m) ? `<text x="548" y="66" class="lbls" style="fill:var(--ink)">serial out</text><text x="548" y="84" class="mono" style="font-size:14px;fill:${lc(sr.q[3])}">${sr.q[3]}</text>` : ''}`;
+  if (sr.m === 'ring') s += `<path d="M535,70 V128 H20 V70 H40" fill="none" stroke="${lc(sr.q[3])}" stroke-width="2" stroke-dasharray="5 3"/>`;
+  s += `<text x="60" y="198" class="lbls">clock to all four flip-flops · data moves one place right on each clock</text>`;
+  $('srSvg').innerHTML = `<svg viewBox="0 0 610 205" style="min-width:560px;width:100%;height:auto;display:block">${s}</svg>`;
+  $('srOut').innerHTML = ['sipo', 'pipo', 'ring'].includes(sr.m) ? `parallel out Q0–Q3 = <b>${sr.q.join('')}</b>` : `serial out = <b>${sr.q[3]}</b>`;
+  $('srHist').innerHTML = sr.hist.length ? `<table class="tt"><thead><tr><th>clock</th><th>in</th><th>Q0</th><th>Q1</th><th>Q2</th><th>Q3</th><th class="o">serial out</th></tr></thead><tbody>${sr.hist.map((h, k) => `<tr><td>${h.l || k + 1}</td><td>${h.i}</td>${h.q.map(v => `<td class="${v ? 'v1' : 'v0'}">${v}</td>`).join('')}<td class="o">${h.q[3]}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">Nothing yet: clock some data in.</p>';
+}
+$('srM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sr.m = b.dataset.m; sr.q = [0, 0, 0, 0]; sr.hist = []; if (sr.m === 'ring') sr.p = [1, 0, 0, 0]; renderSR(); });
+$('srCtl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) sr.din ^= 1; if (b.dataset.p) sr.p[+b.dataset.p] ^= 1; if (b.id === 'srLoad') { sr.q = sr.p.slice(); sr.hist.push({ l: 'LOAD', i: '–', q: sr.q.slice() }); } renderSR(); });
+$('srClk').onclick = () => { if (sr.m === 'pipo') { sr.hist.push({ l: 'clk', i: '–', q: sr.q.slice() }); renderSR(); return; } const inb = sr.m === 'ring' ? sr.q[3] : sr.m === 'piso' ? 0 : sr.din; sr.q = [inb, sr.q[0], sr.q[1], sr.q[2]]; sr.hist.push({ i: inb, q: sr.q.slice() }); if (sr.hist.length > 16) sr.hist.shift(); renderSR(); };
+$('srClr').onclick = () => { sr.q = [0, 0, 0, 0]; sr.hist = []; renderSR(); };
+
+/* ================= 4. quiz ================= */
+const QF = [
+  ['What is contact bounce?', ['The contacts of a mechanical switch make and break several times before settling', 'A switch that springs back when released', 'Noise picked up on a long cable', 'The delay through a logic gate']],
+  ['Why does contact bounce cause problems with a counter?', ['One press can be counted several times', 'The counter counts down instead of up', 'The counter resets', 'It makes the clock run faster']],
+  ['A switch de-bouncer built from two cross-coupled NAND gates needs which type of switch?', ['A changeover (SPDT) switch', 'A push-to-break switch', 'A reed switch', 'A rotary switch']],
+  ['In an RC + Schmitt trigger de-bouncer, the RC time constant should be…', ['longer than the bounce time', 'shorter than the bounce time', 'exactly zero', 'as short as possible']],
+  ['Why is a Schmitt trigger used after the RC network in a de-bouncer?', ['Its hysteresis turns the slowly changing voltage into one clean edge', 'It amplifies the bounce', 'It stores the count', 'It inverts the supply']],
+  ['In a software de-bounce routine, the program…', ['waits a short time after the first change and checks the input again', 'counts every edge', 'ignores the input completely', 'turns the input off']],
+  ['In an asynchronous (ripple) counter…', ['only the first flip-flop receives the clock; each output clocks the next stage', 'all flip-flops are clocked together', 'there are no flip-flops', 'AND gates control which stage toggles']],
+  ['In a synchronous counter…', ['all flip-flops are clocked at the same time by the same clock', 'each stage is clocked by the one before', 'there is no clock', 'only the last flip-flop is clocked']],
+  ['Why can a ripple counter show false counts?', ['The propagation delays add up as the change ripples through each stage', 'It has no reset', 'It uses AND gates', 'The clock is too slow']],
+  ['A 4-bit ripple counter goes from 7 (0111) to 8 (1000). What might it briefly show on the way?', ['6, 4 and 0', '9 and 10', '15', 'Nothing: it goes straight to 8']],
+  ['Which counter is faster, and why?', ['Synchronous, because all stages change after only one delay', 'Asynchronous, because it has fewer gates', 'Asynchronous, because each stage waits for the one before', 'They are always the same speed']],
+  ['How many flip-flops are in a 4-bit counter?', ['4', '2', '8', '16']],
+  ['A 4-bit binary counter counts from 0 up to…', ['15', '16', '10', '9']],
+  ['In a synchronous binary counter, when does flip-flop 2 toggle?', ['When Q0 and Q1 are both 1', 'On every clock pulse', 'When Q0 is 0', 'When Q3 is 1']],
+  ['A master-slave JK flip-flop changes its output…', ['when the clock falls, after the master has read J and K', 'whenever J changes', 'while the clock is HIGH', 'only when it is reset']],
+  ['What problem does the master-slave arrangement solve?', ['"Race-around": the output toggling many times while the clock is HIGH', 'Contact bounce', 'Low fan-out', 'Bus contention']],
+  ['A negative-edge triggered flip-flop changes on…', ['the falling edge of the clock (1 → 0)', 'the rising edge (0 → 1)', 'any time the clock is HIGH', 'any time the clock is LOW']],
+  ['On a logic symbol, a small circle (bubble) on the clock input means…', ['negative-edge triggered', 'positive-edge triggered', 'level-triggered', 'the clock is not used']],
+  ['A shift register that takes data in one bit at a time and gives all bits out together is…', ['SIPO', 'PISO', 'SISO', 'PIPO']],
+  ['A 74HC165 lets a microcontroller read 8 switches through a few pins. What type of register is it?', ['PISO', 'SIPO', 'PIPO', 'A ring counter']],
+  ['A 4-bit SISO shift register: how many clock pulses before a bit appears at the output?', ['4', '1', '2', '8']],
+  ['A ring counter loaded with 1000 is clocked. What comes next?', ['0100', '0001', '1100', '0000']],
+  ['Shift registers are built from…', ['D-type flip-flops sharing a common clock', 'NAND gates only', 'Schmitt triggers', '7-segment decoders']]
+].map(([q, o]) => ({ q, o }));
+const qz = { list: null, i: 0, score: 0, answered: false };
+function qzStart() { qz.list = shuffle(QF).slice(0, 10).map(f => ({ q: f.q, ans: f.o[0], opts: shuffle(f.o) })); qz.i = 0; qz.score = 0; qzRender(); }
+function qzRender() {
+  if (qz.i >= 10) { const best = Math.max(store.get('best') || 0, qz.score); store.set('best', best); $('quiz').innerHTML = `<h2>Finished</h2><p style="font-size:40px;font-weight:700;margin:6px 0;color:var(--teal)">${qz.score} / 10</p><p class="hint">Best in this browser: ${best} / 10</p><button class="btn pri" id="qzAgain">Another 10 questions</button>`; return; }
+  const q = qz.list[qz.i]; qz.answered = false;
+  $('quiz').innerHTML = `<div class="qtop"><span>Question ${qz.i + 1} of 10</span><span>Score: ${qz.score}</span></div><div class="qbar"><i style="width:${qz.i * 10}%"></i></div><h2 style="font-weight:600">${q.q}</h2><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${String.fromCharCode(97 + k)}. ${o}</button>`).join('')}</div><div id="qzfb"></div>`;
+}
+$('quiz').addEventListener('click', e => {
+  if (e.target.closest('#qzAgain')) return qzStart();
+  if (e.target.closest('#qzNext')) { qz.i++; return qzRender(); }
+  const b = e.target.closest('.opt[data-k]'); if (!b || qz.answered) return;
+  qz.answered = true; const q = qz.list[qz.i], ok = q.opts[+b.dataset.k] === q.ans; if (ok) qz.score++;
+  document.querySelectorAll('#quiz .opt').forEach(x => { x.disabled = true; if (q.opts[+x.dataset.k] === q.ans) x.classList.add('right'); });
+  if (!ok) b.classList.add('wrong');
+  $('qzfb').innerHTML = `<p style="margin-top:12px"><b style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${ok ? '' : `The answer is <b>${q.ans}</b>.`}</p><button class="btn pri" id="qzNext">${qz.i < 9 ? 'Next question' : 'See my score'}</button>`;
+});
+
+/* init */
+function setStyle(s) { symStyle = s; store.set('style', s); document.querySelectorAll('#symSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s)); dbCircuit(); renderCounter(); }
+$('symSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStyle(b.dataset.s); });
+document.querySelectorAll('#symSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === symStyle));
+renderDbCtl(); dbCircuit(); simulate(); drawDb(); renderCounter(); drawTiming(); renderSR();
+const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

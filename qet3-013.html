@@ -693,60 +693,79 @@ const FF = {
     info: '<p>Two cross-coupled NOR gates. A <b>1</b> on S sets Q to 1; a 1 on R resets Q to 0. With both at 0 the latch <b>remembers</b> its last state: this is the simplest memory cell.</p><p><b>S = R = 1</b> is not allowed: both outputs go to 0, and when the inputs are released together the final state is unpredictable (a race).</p>',
     table: [['S', 'R', 'Q', 'Action'], ['0', '0', 'Q', 'Hold (no change)'], ['0', '1', '0', 'Reset'], ['1', '0', '1', 'Set'], ['1', '1', '–', 'Invalid']] },
   nand: { n: 'S̄R̄ latch (NAND gates)', ins: [['Sn', ovl('S')], ['Rn', ovl('R')]], def: { Sn: 1, Rn: 1 }, clk: false,
-    info: '<p>Two cross-coupled NAND gates. The inputs are <b>active-low</b>: a 0 on S̄ sets, a 0 on R̄ resets, both at 1 holds.</p><p>A common use is <b>switch debouncing</b>: a changeover switch feeding S̄ and R̄ gives one clean edge however much the contacts bounce.</p>',
+    info: '<p>Two cross-coupled NAND gates. The inputs are <b>active-low</b>: a 0 on S̄ sets, a 0 on R̄ resets, both at 1 holds.</p><p>A common use is <b>switch debouncing</b>: a changeover switch feeding S̄ and R̄ gives one clean edge however much the contacts bounce. See the <a href="sequential.html#vDb">debounce page</a>.</p>',
     table: [[ovl('S'), ovl('R'), 'Q', 'Action'], ['1', '1', 'Q', 'Hold'], ['1', '0', '0', 'Reset'], ['0', '1', '1', 'Set'], ['0', '0', '–', 'Invalid (Q = Q̄ = 1)']] },
+  csr: { n: 'Clocked SR flip-flop', ins: [['S', 'S'], ['R', 'R']], def: { S: 0, R: 0 }, clk: true, level: true,
+    info: '<p>An SR latch with two extra NAND gates on the inputs, so S and R only have an effect <b>while the clock is HIGH</b>. When the clock is LOW the outputs hold, whatever S and R do.</p><p>This lets many flip-flops change together, in step with one clock. S = R = 1 while the clock is HIGH is still not allowed.</p><p class="hint">Because it responds for the whole time the clock is HIGH (level-triggered), it is sometimes called a gated SR latch.</p>',
+    table: [['CLK', 'S', 'R', 'Q', 'Action'], ['0', 'X', 'X', 'Q', 'Hold'], ['1', '0', '0', 'Q', 'Hold'], ['1', '0', '1', '0', 'Reset'], ['1', '1', '0', '1', 'Set'], ['1', '1', '1', '–', 'Invalid']] },
   dl: { n: 'Gated D latch', ins: [['D', 'D'], ['EN', 'EN']], def: { D: 0, EN: 0 }, clk: false,
     info: '<p>While <b>EN = 1</b> the latch is <b>transparent</b>: Q follows D. When EN goes to 0, Q holds whatever D was at that moment.</p><p>The 4511 decoder has a 4-bit latch like this, controlled by its LE pin.</p>',
     table: [['EN', 'D', 'Q', 'Action'], ['0', 'X', 'Q', 'Hold'], ['1', '0', '0', 'Q follows D'], ['1', '1', '1', 'Q follows D']] },
-  d: { n: 'D-type flip-flop (4013)', ins: [['D', 'D']], async: true, def: { D: 0, SD: 0, RD: 0 }, clk: true,
-    info: '<p><b>Edge-triggered</b>: Q only changes on the <b>rising edge</b> of the clock, when it copies D. At any other time D can change without effect.</p><p>The CMOS 4013 also has asynchronous <b>SET</b> and <b>RESET</b> pins (active high) which act immediately, ignoring the clock.</p><p>Connect Q̄ back to D and it toggles on every clock: a divide-by-2.</p>',
-    table: [['CLK', 'D', 'Q', 'Action'], ['↑', '0', '0', 'Store 0'], ['↑', '1', '1', 'Store 1'], ['0, 1 or ↓', 'X', 'Q', 'Hold']] },
-  jk: { n: 'JK flip-flop (4027)', ins: [['J', 'J'], ['K', 'K']], async: true, def: { J: 0, K: 0, SD: 0, RD: 0 }, clk: true,
-    info: '<p>The most flexible flip-flop. On the rising clock edge: J = 1 sets, K = 1 resets, both 0 holds, and <b>both 1 toggles</b> (Q changes to the opposite state). There is no invalid state.</p><p>The CMOS 4027 is positive-edge triggered. Many TTL JK devices (74LS73, 74LS76) trigger on the falling edge: check the datasheet.</p>',
-    table: [['CLK', 'J', 'K', 'Q', 'Action'], ['↑', '0', '0', 'Q', 'Hold'], ['↑', '0', '1', '0', 'Reset'], ['↑', '1', '0', '1', 'Set'], ['↑', '1', '1', 'Q̄', 'Toggle']] },
-  t: { n: 'T (toggle) flip-flop', ins: [['T', 'T']], def: { T: 1 }, clk: true,
-    info: '<p>A JK flip-flop with J and K joined. With T = 1, Q changes state on every clock edge, so its output is <b>half the clock frequency</b>. Chain them and you have a binary counter (tab 4).</p>',
-    table: [['CLK', 'T', 'Q', 'Action'], ['↑', '0', 'Q', 'Hold'], ['↑', '1', 'Q̄', 'Toggle']] }
+  d: { n: 'D-type flip-flop (4013)', ins: [['D', 'D']], async: true, edgeSel: true, def: { D: 0, SD: 0, RD: 0 }, clk: true,
+    info: '<p><b>Edge-triggered</b>: Q only changes on the active clock edge, when it copies D. At any other time D can change without effect.</p><p>The CMOS 4013 is <b>positive-edge</b> triggered (↑) and has asynchronous <b>SET</b> and <b>RESET</b> pins (active high) which act immediately, ignoring the clock.</p><p>Connect Q̄ back to D and it toggles on every clock: a divide-by-2.</p>',
+    table: [['CLK', 'D', 'Q', 'Action'], ['EDGE', '0', '0', 'Store 0'], ['EDGE', '1', '1', 'Store 1'], ['other', 'X', 'Q', 'Hold']] },
+  jk: { n: 'JK flip-flop (4027)', ins: [['J', 'J'], ['K', 'K']], async: true, edgeSel: true, def: { J: 0, K: 0, SD: 0, RD: 0 }, clk: true,
+    info: '<p>The most flexible flip-flop. On the active clock edge: J = 1 sets, K = 1 resets, both 0 holds, and <b>both 1 toggles</b> (Q changes to the opposite state). There is no invalid state.</p><p>The CMOS 4027 is <b>positive-edge</b> triggered. Many TTL JK devices (74LS73, 74LS76, 74LS112) trigger on the <b>negative (falling) edge</b>: use the edge buttons to compare, and always check the datasheet.</p>',
+    table: [['CLK', 'J', 'K', 'Q', 'Action'], ['EDGE', '0', '0', 'Q', 'Hold'], ['EDGE', '0', '1', '0', 'Reset'], ['EDGE', '1', '0', '1', 'Set'], ['EDGE', '1', '1', 'Q̄', 'Toggle']] },
+  msjk: { n: 'Master-slave JK flip-flop', ins: [['J', 'J'], ['K', 'K']], def: { J: 0, K: 0 }, clk: true, ms: true,
+    info: '<p>Two clocked latches in series. While the clock is <b>HIGH</b> the <b>master</b> reads J and K, but the <b>slave</b> (and so the output Q) is locked. When the clock falls <b>LOW</b>, the master locks and the slave copies it, so Q changes on the <b>falling edge</b>.</p><p>Because the output can never change while the inputs are being read, the master-slave arrangement stops the "race-around" problem: with J = K = 1 a simple JK latch would toggle over and over while the clock was HIGH, but this one toggles exactly once per clock pulse.</p><p class="hint">Watch Q<sub>m</sub> (master) change while CLK is HIGH, and Q follow it when CLK goes LOW.</p>',
+    table: [['CLK', 'J', 'K', 'Q after ↓', 'Action'], ['⎍ (pulse)', '0', '0', 'Q', 'Hold'], ['⎍', '0', '1', '0', 'Reset'], ['⎍', '1', '0', '1', 'Set'], ['⎍', '1', '1', 'Q̄', 'Toggle (once)']] },
+  t: { n: 'T (toggle) flip-flop', ins: [['T', 'T']], edgeSel: true, def: { T: 1 }, clk: true,
+    info: '<p>A JK flip-flop with J and K joined. With T = 1, Q changes state on every active clock edge, so its output is <b>half the clock frequency</b>. Chain them and you have a binary counter (tab 4, and the <a href="sequential.html#vCnt">counters page</a>).</p>',
+    table: [['CLK', 'T', 'Q', 'Action'], ['EDGE', '0', 'Q', 'Hold'], ['EDGE', '1', 'Q̄', 'Toggle']] }
 };
-let ffType = store.get('ffType') || 'nor', ff = { in: { ...FF[ffType].def }, clk: 0, q: 0, qb: 1, mode: 'Hold' }, ffAuto = false, ffT = 0, ffPulseT = 0;
-const ffRec = new Rec(['in0', 'in1', 'CLK', 'Q', 'Qb'], 200);
-function ffEval(edge) {
-  const d = FF[ffType], i = ff.in;
+let ffType = store.get('ffType') || 'nor'; if (!FF[ffType]) ffType = 'nor';
+let ff = { in: { ...FF[ffType].def }, clk: 0, q: 0, qb: 1, qm: 0, neg: false, mode: 'Hold' }, ffAuto = false, ffT = 0, ffPulseT = 0;
+const ffRec = new Rec(['in0', 'in1', 'CLK', 'Qm', 'Q', 'Qb'], 200);
+function ffEval(rise, fall) {
+  const d = FF[ffType], i = ff.in, edge = ff.neg ? fall : rise, arrow = ff.neg ? '↓' : '↑';
   const resolve = () => { if (ff.q === ff.qb) { ff.q = Math.random() < .5 ? 1 : 0; ff.qb = ff.q ^ 1; ff.mode = 'Hold (race: unpredictable)'; return; } ff.mode = 'Hold'; };
   if (ffType === 'nor') { if (i.S && i.R) { ff.q = 0; ff.qb = 0; ff.mode = 'Invalid: Q = Q̄ = 0'; } else if (i.S) { ff.q = 1; ff.qb = 0; ff.mode = 'Set'; } else if (i.R) { ff.q = 0; ff.qb = 1; ff.mode = 'Reset'; } else resolve(); return; }
   if (ffType === 'nand') { if (!i.Sn && !i.Rn) { ff.q = 1; ff.qb = 1; ff.mode = 'Invalid: Q = Q̄ = 1'; } else if (!i.Sn) { ff.q = 1; ff.qb = 0; ff.mode = 'Set'; } else if (!i.Rn) { ff.q = 0; ff.qb = 1; ff.mode = 'Reset'; } else resolve(); return; }
+  if (ffType === 'csr') {
+    if (!ff.clk) { resolve(); ff.mode = 'Clock LOW: inputs ignored, hold'; return; }
+    if (i.S && i.R) { ff.q = 1; ff.qb = 1; ff.mode = 'Invalid: clock HIGH with S = R = 1'; } else if (i.S) { ff.q = 1; ff.qb = 0; ff.mode = 'Clock HIGH: set'; } else if (i.R) { ff.q = 0; ff.qb = 1; ff.mode = 'Clock HIGH: reset'; } else { resolve(); ff.mode = 'Clock HIGH: hold'; } return;
+  }
   if (ffType === 'dl') { if (i.EN) { ff.q = i.D; ff.mode = 'Transparent: Q follows D'; } else ff.mode = 'Latched (hold)'; ff.qb = ff.q ^ 1; return; }
+  if (ffType === 'msjk') {
+    if (ff.clk) { const nq = i.J && i.K ? ff.q ^ 1 : i.J ? 1 : i.K ? 0 : ff.q; ff.qm = nq; ff.mode = `Clock HIGH: master loads Qm = ${nq}; slave holds Q = ${ff.q}`; }
+    if (fall) { ff.q = ff.qm; ff.mode = `Clock ↓: slave copies master, Q = ${ff.q}`; }
+    else if (!ff.clk) ff.mode = ff.mode.startsWith('Clock ↓') ? ff.mode : 'Clock LOW: master locked, Q holds';
+    ff.qb = ff.q ^ 1; return;
+  }
   if (d.async && (i.SD || i.RD)) { if (i.SD && i.RD) { ff.q = 1; ff.qb = 1; ff.mode = 'SET and RESET both high: Q = Q̄ = 1'; } else if (i.SD) { ff.q = 1; ff.qb = 0; ff.mode = 'Asynchronous SET'; } else { ff.q = 0; ff.qb = 1; ff.mode = 'Asynchronous RESET'; } return; }
   if (ff.q === ff.qb) { ff.qb = ff.q ^ 1; }
-  if (!edge) { ff.mode = ff.mode.startsWith('Asynch') || ff.mode.startsWith('SET') ? 'Hold' : ff.mode; return; }
-  if (ffType === 'd') { ff.q = i.D; ff.mode = `Clock ↑: stored ${i.D}`; }
-  if (ffType === 'jk') { if (i.J && i.K) { ff.q ^= 1; ff.mode = 'Clock ↑: toggle'; } else if (i.J) { ff.q = 1; ff.mode = 'Clock ↑: set'; } else if (i.K) { ff.q = 0; ff.mode = 'Clock ↑: reset'; } else ff.mode = 'Clock ↑: hold'; }
-  if (ffType === 't') { if (i.T) { ff.q ^= 1; ff.mode = 'Clock ↑: toggle'; } else ff.mode = 'Clock ↑: hold'; }
+  if (!edge) { if ((rise || fall) && !edge) ff.mode = `Clock ${rise ? '↑' : '↓'}: not the active edge, hold`; else if (ff.mode.startsWith('Asynch') || ff.mode.startsWith('SET')) ff.mode = 'Hold'; return; }
+  if (ffType === 'd') { ff.q = i.D; ff.mode = `Clock ${arrow}: stored ${i.D}`; }
+  if (ffType === 'jk') { if (i.J && i.K) { ff.q ^= 1; ff.mode = `Clock ${arrow}: toggle`; } else if (i.J) { ff.q = 1; ff.mode = `Clock ${arrow}: set`; } else if (i.K) { ff.q = 0; ff.mode = `Clock ${arrow}: reset`; } else ff.mode = `Clock ${arrow}: hold`; }
+  if (ffType === 't') { if (i.T) { ff.q ^= 1; ff.mode = `Clock ${arrow}: toggle`; } else ff.mode = `Clock ${arrow}: hold`; }
   ff.qb = ff.q ^ 1;
 }
-function setClk(v) { const edge = !ff.clk && v; ff.clk = v; ffEval(edge); renderFF(); }
+function setClk(v) { const rise = !ff.clk && v, fall = ff.clk && !v; ff.clk = v; ffEval(!!rise, !!fall); renderFF(); }
+function renderFFTable() {
+  const d = FF[ffType], t = d.table, e = ff.neg ? '↓' : '↑';
+  $('ffTable').innerHTML = `<table class="tt"><thead><tr>${t[0].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.slice(1).map(r => `<tr>${r.map(c => `<td>${c === 'EDGE' ? e : c === 'other' ? (ff.neg ? '0, 1 or ↑' : '0, 1 or ↓') : c}</td>`).join('')}</tr>`).join('')}</tbody></table>` +
+    (d.edgeSel ? `<p class="hint">${ff.neg ? 'Negative-edge triggered: the clock input has a bubble (and the triangle), and Q changes on the falling edge (1 → 0).' : 'Positive-edge triggered: the triangle on the clock input means Q changes on the rising edge (0 → 1).'}</p>` : '');
+}
 function openFF() {
   const d = FF[ffType];
-  ff = { in: { ...d.def }, clk: 0, q: 0, qb: 1, mode: 'Hold' }; ffEval(false); ffRec.clear(); ffAuto = false;
+  ff = { in: { ...d.def }, clk: 0, q: 0, qb: 1, qm: 0, neg: false, mode: 'Hold' }; ffEval(false, false); ffRec.clear(); ffAuto = false;
   $('ffList').innerHTML = Object.entries(FF).map(([k, v]) => `<button class="ci" data-f="${k}" aria-pressed="${k === ffType}">${v.n}</button>`).join('');
   $('ffInfo').innerHTML = `<h2>How it works</h2>${d.info}`;
   $('ffTitle').textContent = d.n;
-  const t = d.table;
-  $('ffTable').innerHTML = `<table class="tt"><thead><tr>${t[0].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  renderFF();
+  renderFFTable(); renderFF();
 }
 function renderFF() {
   const d = FF[ffType], i = ff.in;
   let ctl = d.ins.map(([k, l]) => swHTML(k, l, i[k])).join('');
   if (d.async) ctl += swHTML('SD', 'SET', i.SD, 'async') + swHTML('RD', 'RESET', i.RD, 'async');
-  if (d.clk) ctl += `<button class="btn pri" id="ffPulse">Clock pulse ↑</button><button class="sw ${ffAuto ? 'on' : ''}" id="ffAutoB">Auto clock 1 Hz<b>${ffAuto ? 'ON' : 'OFF'}</b></button>`;
+  if (d.clk) ctl += (d.level || d.ms ? swHTML('CLKK', 'CLK', ff.clk, 'hold HIGH') : '') + `<button class="btn pri" id="ffPulse">Clock pulse ⎍</button><button class="sw ${ffAuto ? 'on' : ''}" id="ffAutoB">Auto clock 1 Hz<b>${ffAuto ? 'ON' : 'OFF'}</b></button>`;
+  if (d.edgeSel) ctl += `<div class="seg" id="ffEdge"><button data-e="pos" aria-pressed="${!ff.neg}">↑ positive edge</button><button data-e="neg" aria-pressed="${ff.neg}">↓ negative edge</button></div>`;
   $('ffCtl').innerHTML = ctl;
-  // diagram
   let s = '';
   const lo = (x1, y1, x2, y2, v) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(v)}" stroke-width="2.5"/>`;
   if (ffType === 'nor' || ffType === 'nand') {
     const t = ffType === 'nor' ? 'NOR' : 'NAND', top = ffType === 'nor' ? ['R', i.R] : [ovl('R'), i.Rn], bot = ffType === 'nor' ? ['S', i.S] : [ovl('S'), i.Sn];
-    // NOR: top gate fed by R gives Q? (R resets Q): top output = Q. NAND: top fed by S̄ gives Q.
     const topIn = ffType === 'nor' ? top : bot, botIn = ffType === 'nor' ? bot : top;
     s += `<text x="40" y="55" class="lbl" text-anchor="end">${topIn[0]}</text>` + lo(48, 50, 170, 50, topIn[1]);
     s += `<text x="40" y="175" class="lbl" text-anchor="end">${botIn[0]}</text>` + lo(48, 170, 170, 170, botIn[1]);
@@ -754,42 +773,62 @@ function renderFF() {
     s += lo(245, 60, 380, 60, ff.q) + lo(245, 160, 380, 160, ff.qb);
     s += `<path d="M265,160 V102 H150 V70 H170" fill="none" stroke="${col(ff.qb)}" stroke-width="2.5"/><circle cx="265" cy="160" r="3.5" fill="${col(ff.qb)}"/>`;
     s += `<path d="M285,60 V118 H140 V150 H170" fill="none" stroke="${col(ff.q)}" stroke-width="2.5"/><circle cx="285" cy="60" r="3.5" fill="${col(ff.q)}"/>`;
-    s += `<rect x="141" y="${110 - 1}" width="0" height="0"/>`;
-    s += `<text x="${ffType === 'nor' ? 392 : 392}" y="65" class="lbl">Q</text><text x="392" y="165" class="lbl">${ovl('Q')}</text>`;
-    s += `<circle cx="440" cy="60" r="12" fill="${ff.q ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><circle cx="440" cy="160" r="12" fill="${ff.qb ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/>`;
+    s += `<text x="392" y="65" class="lbl">Q</text><text x="392" y="165" class="lbl">${ovl('Q')}</text>`;
+  } else if (ffType === 'csr') {
+    // gate-level clocked SR: two input NANDs then NAND latch
+    const gs = (i.S && ff.clk) ? 0 : 1, gr = (i.R && ff.clk) ? 0 : 1;
+    s += `<text x="20" y="55" class="lbl">S</text>${lo(34, 50, 90, 50, i.S)}<text x="20" y="175" class="lbl">R</text>${lo(34, 170, 90, 170, i.R)}<text x="14" y="115" class="lbl">CLK</text>${lo(50, 110, 70, 110, ff.clk)}${lo(70, 70, 70, 150, ff.clk)}${lo(70, 70, 90, 70, ff.clk)}${lo(70, 150, 90, 150, ff.clk)}`;
+    s += `<g transform="translate(90,40)">${gateShape('NAND', symStyle, [i.S, ff.clk, gs])}</g><g transform="translate(90,140)">${gateShape('NAND', symStyle, [ff.clk, i.R, gr])}</g>`;
+    s += lo(165, 60, 200, 60, gs) + lo(200, 60, 200, 50, gs) + lo(200, 50, 220, 50, gs) + lo(165, 160, 200, 160, gr) + lo(200, 160, 200, 170, gr) + lo(200, 170, 220, 170, gr);
+    s += `<g transform="translate(220,40)">${gateShape('NAND', symStyle, [gs, ff.qb, ff.q])}</g><g transform="translate(220,140)">${gateShape('NAND', symStyle, [ff.q, gr, ff.qb])}</g>`;
+    s += lo(295, 60, 420, 60, ff.q) + lo(295, 160, 420, 160, ff.qb);
+    s += `<path d="M315,160 V102 H208 V70 H220" fill="none" stroke="${col(ff.qb)}" stroke-width="2.5"/><circle cx="315" cy="160" r="3.5" fill="${col(ff.qb)}"/><path d="M335,60 V118 H212 V150 H220" fill="none" stroke="${col(ff.q)}" stroke-width="2.5"/><circle cx="335" cy="60" r="3.5" fill="${col(ff.q)}"/>`;
+    s += `<text x="402" y="52" class="lbl">Q</text><text x="402" y="152" class="lbl">${ovl('Q')}</text><text x="128" y="215" text-anchor="middle" class="lbls">steering gates</text><text x="258" y="215" text-anchor="middle" class="lbls">S̄R̄ latch</text>`;
+  } else if (ffType === 'msjk') {
+    s += `<text x="20" y="65" class="lbl">J</text>${lo(34, 60, 80, 60, i.J)}<text x="20" y="165" class="lbl">K</text>${lo(34, 160, 80, 160, i.K)}<text x="10" y="215" class="lbl">CLK</text>${lo(48, 210, 150, 210, ff.clk)}${lo(150, 210, 150, 195, ff.clk)}${lo(150, 210, 300, 210, ff.clk)}`;
+    s += `<rect x="80" y="30" width="140" height="165" rx="4" class="swbox"/><text x="150" y="52" text-anchor="middle" class="lbl">MASTER</text><text x="150" y="70" text-anchor="middle" class="lbls">${ff.clk ? 'reading J, K' : 'locked'}</text>`;
+    s += `<text x="150" y="125" text-anchor="middle" style="font:700 30px 'IBM Plex Mono',monospace;fill:${col(ff.qm)}">${ff.qm}</text><text x="150" y="146" text-anchor="middle" class="lbls">Q<tspan dy="3" font-size="8">m</tspan></text>`;
+    s += `<rect x="260" y="30" width="110" height="165" rx="4" class="swbox"/><text x="315" y="52" text-anchor="middle" class="lbl">SLAVE</text><text x="315" y="70" text-anchor="middle" class="lbls">${ff.clk ? 'locked' : 'copies master'}</text>`;
+    s += lo(220, 112, 260, 112, ff.qm) + `<circle cx="300" cy="200" r="4.5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>${lo(300, 210, 300, 204, ff.clk)}<text x="306" y="190" class="lbls">${ovl('CLK')}</text>`;
+    s += lo(370, 60, 420, 60, ff.q) + lo(370, 160, 420, 160, ff.qb) + `<text x="362" y="65" class="lbl" text-anchor="end">Q</text><text x="362" y="165" class="lbl" text-anchor="end">${ovl('Q')}</text>`;
+    s += `<path d="M395,60 V20 H60 V90 H80" fill="none" stroke="${col(ff.q)}" stroke-width="1.6" stroke-dasharray="4 3"/><text x="64" y="16" class="lbls">feedback Q, Q̄ to the master</text>`;
   } else {
     s += `<rect x="160" y="20" width="150" height="180" rx="4" class="swbox"/>`;
     const ins = d.ins.map(([k, l]) => [l, i[k]]);
     if (ffType === 'dl') { s += `<text x="40" y="65" class="lbl" text-anchor="end">D</text>${lo(48, 60, 160, 60, i.D)}<text x="170" y="65" class="lbl">D</text><text x="40" y="165" class="lbl" text-anchor="end">EN</text>${lo(48, 160, 160, 160, i.EN)}<text x="170" y="165" class="lbl">EN</text>`; }
     else {
-      const ys = ins.length === 1 ? [60] : [60, 140];
+      const ys = ins.length === 1 ? [60] : [60, 140], cy = ins.length === 1 ? 140 : 100;
       ins.forEach(([l, v], k) => { s += `<text x="40" y="${ys[k] + 5}" class="lbl" text-anchor="end">${l}</text>${lo(48, ys[k], 160, ys[k], v)}<text x="170" y="${ys[k] + 5}" class="lbl">${l}</text>`; });
-      s += `<text x="40" y="${ins.length === 1 ? 145 : 105}" class="lbl" text-anchor="end">CLK</text>${lo(48, ins.length === 1 ? 140 : 100, 160, ins.length === 1 ? 140 : 100, ff.clk)}`;
-      const cy = ins.length === 1 ? 140 : 100; s += `<path d="M160,${cy - 9} L174,${cy} L160,${cy + 9}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      s += `<text x="40" y="${cy + 5}" class="lbl" text-anchor="end">CLK</text>${lo(48, cy, ff.neg ? 150 : 160, cy, ff.clk)}`;
+      s += `<path d="M160,${cy - 9} L174,${cy} L160,${cy + 9}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      if (ff.neg) s += `<circle cx="155" cy="${cy}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
       if (d.async) { s += `${lo(235, 0, 235, 20, i.SD)}<text x="242" y="12" class="lbls">SET</text><text x="235" y="36" text-anchor="middle" class="lbls" style="font-size:10px">S</text>${lo(235, 200, 235, 222, i.RD)}<text x="242" y="220" class="lbls">RESET</text><text x="235" y="194" text-anchor="middle" class="lbls" style="font-size:10px">R</text>`; }
     }
     s += `<text x="300" y="65" class="lbl" text-anchor="end">Q</text><text x="300" y="165" class="lbl" text-anchor="end">${ovl('Q')}</text>` + lo(310, 60, 420, 60, ff.q) + lo(310, 160, 420, 160, ff.qb);
-    s += `<circle cx="440" cy="60" r="12" fill="${ff.q ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><circle cx="440" cy="160" r="12" fill="${ff.qb ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/>`;
   }
+  s += `<circle cx="440" cy="60" r="12" fill="${ff.q ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><circle cx="440" cy="160" r="12" fill="${ff.qb ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/>`;
   const bad = /Invalid|both high|race/.test(ff.mode);
   $('ffDiag').innerHTML = `<svg viewBox="0 0 480 225" class="fit" style="max-width:640px">${s}</svg><p style="font-weight:600;color:${bad ? 'var(--bad)' : 'var(--teal)'};margin:4px 0 0">${ff.mode}</p>`;
 }
 $('ffList').addEventListener('click', e => { const b = e.target.closest('.ci'); if (!b) return; ffType = b.dataset.f; store.set('ffType', ffType); openFF(); });
 $('ffCtl').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.k) { ff.in[b.dataset.k] ^= 1; ffEval(false); renderFF(); }
-  else if (b.id === 'ffPulse') { setClk(1); ffPulseT = 6; }
+  if (b.dataset.k === 'CLKK') { setClk(ff.clk ? 0 : 1); }
+  else if (b.dataset.k) { ff.in[b.dataset.k] ^= 1; ffEval(false, false); renderFF(); }
+  else if (b.id === 'ffPulse') { if (!ff.clk) { setClk(1); ffPulseT = 6; } }
   else if (b.id === 'ffAutoB') { ffAuto = !ffAuto; ffT = 0; renderFF(); }
+  else if (b.dataset.e) { ff.neg = b.dataset.e === 'neg'; renderFFTable(); renderFF(); }
 });
 $('ffClr').onclick = () => ffRec.clear();
 tickers.vFF = () => {
   if (ffPulseT > 0 && --ffPulseT === 0) setClk(0);
   if (ffAuto) { ffT++; if (ffT % 10 === 0) setClk(ff.clk ? 0 : 1); }
   const d = FF[ffType], k0 = d.ins[0][0], k1 = d.ins[1] ? d.ins[1][0] : null;
-  ffRec.push({ in0: ff.in[k0], in1: k1 ? ff.in[k1] : 0, CLK: ff.clk, Q: ff.q, Qb: ff.qb });
+  ffRec.push({ in0: ff.in[k0], in1: k1 ? ff.in[k1] : 0, CLK: ff.clk, Qm: ff.qm, Q: ff.q, Qb: ff.qb });
   const rows = [{ name: d.ins[0][1], data: ffRec.h.in0, color: 'var(--noflow)' }];
   if (k1) rows.push({ name: d.ins[1][1], data: ffRec.h.in1, color: 'var(--noflow)' });
   if (d.clk) rows.push({ name: 'CLK', data: ffRec.h.CLK, color: 'var(--ink)' });
+  if (d.ms) rows.push({ name: 'Qm', data: ffRec.h.Qm, color: 'var(--zz)' });
   rows.push({ name: 'Q', data: ffRec.h.Q, color: 'var(--flow)' }, { name: ovl('Q'), data: ffRec.h.Qb, color: 'var(--teal)' });
   $('ffTD').innerHTML = timingSVG(rows, 200);
 };

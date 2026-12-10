@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boolean Algebra &amp; Minimisation · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+.qrow{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.qrow:first-child{border-top:none}.ql{font:600 14px "IBM Plex Mono",monospace;color:var(--teal);min-width:30px}.qq{font-size:15px}
+.qa{display:flex;gap:6px;align-items:center}.qa input{width:170px}.qr{width:20px;font-size:18px}.qw{grid-column:1/-1}
+.ok-t{color:var(--good)}ol.steps{padding-left:22px;margin:8px 0}ol.steps>li{margin:6px 0 10px}ol.steps>li::marker{color:var(--teal);font-weight:700}
+ol.how,ul.how{padding-left:20px;margin:6px 0;font-size:15px}ol.how li,ul.how li{margin:5px 0}
+.kcell{cursor:pointer}.kcell:hover rect{stroke-width:2.5}
+@media (max-width:640px){.qrow{grid-template-columns:auto 1fr}.qa{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Boolean algebra &amp; minimisation <span>Expressions · laws · De Morgan · Karnaugh maps · QET3-013 AC 1.3 and 2.3</span></h1>
+  <a class="btn sm" href="logic-gates.html" style="text-decoration:none">Logic gates →</a>
+  <a class="btn sm" href="qet3-013.html#vComb" style="text-decoration:none">NAND lab →</a>
+  <div class="symsel">Symbols <div class="seg" id="symSeg"><button data-s="ansi">ANSI</button><button data-s="iec">BS EN 60617</button></div></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vExp" aria-selected="true"><b>1 · Boolean expressions</b><small>AC 1.3 · gates as algebra</small></button>
+    <button class="tab" role="tab" data-view="vLaw" aria-selected="false"><b>2 · Laws &amp; De Morgan</b><small>the rules</small></button>
+    <button class="tab" role="tab" data-view="vSim" aria-selected="false"><b>3 · Simplify</b><small>AC 2.3 · algebra</small></button>
+    <button class="tab" role="tab" data-view="vKm" aria-selected="false"><b>4 · Karnaugh maps</b><small>AC 2.3 · K-maps</small></button>
+    <button class="tab" role="tab" data-view="vXp" aria-selected="false"><b>5 · Expression explorer</b><small>truth table, circuit, minimum</small></button>
+  </nav>
+</header>
+
+<section class="view" id="vExp">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Writing gates as Boolean algebra</h2>
+        <p>Boolean algebra describes logic with symbols, the same way ordinary algebra describes arithmetic. Each variable (A, B, C…) can only be <b>0</b> or <b>1</b>.</p>
+        <div style="overflow-x:auto" id="gateTab"></div>
+        <div class="tip"><b>Typing expressions here:</b> AND as <span class="mono">AB</span>, <span class="mono">A.B</span> or <span class="mono">A*B</span> · OR as <span class="mono">A+B</span> · NOT as <span class="mono">A'</span> or <span class="mono">!A</span> (NOT of a group: <span class="mono">(A+B)'</span>) · XOR as <span class="mono">A^B</span>.</div>
+        <p class="hint">Order of operations: brackets first, then NOT, then AND, then OR, just like × before + in arithmetic. So A + B·C means A + (B·C).</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><h2>Exercise 1 · Gate → expression</h2><p class="hint" style="margin-top:0">Write the Boolean expression for each gate's output X.</p><div id="ex1"></div></div>
+      <div class="card"><h2>Exercise 2 · Circuit → expression</h2><p class="hint" style="margin-top:0">Work from the inputs to the output, writing the expression at each gate output.</p><div id="ex2"></div></div>
+      <div class="card"><h2>Exercise 3 · Evaluate the expression</h2><p class="hint" style="margin-top:0">Put the input values in and work out X (0 or 1).</p><div id="ex3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vLaw" hidden>
+  <div class="g2">
+    <div class="card">
+      <h2>Laws of Boolean algebra</h2>
+      <p class="hint" style="margin-top:0">Click <b>Prove it</b> to check any law with a truth table: both sides give the same output for every input.</p>
+      <div id="laws"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>De Morgan's theorems</h2>
+        <p class="mono big" style="font-size:20px">1. <span class="ov">A · B</span> = <span class="ov">A</span> + <span class="ov">B</span></p>
+        <p class="mono big" style="font-size:20px">2. <span class="ov">A + B</span> = <span class="ov">A</span> · <span class="ov">B</span></p>
+        <p>In words: <b>break the bar and change the sign</b>. Splitting a long bar over a group swaps AND ↔ OR. Joining bars works the other way.</p>
+        <div class="seg" id="dmSeg"><button data-d="1" aria-pressed="true">Theorem 1 (NAND)</button><button data-d="2" aria-pressed="false">Theorem 2 (NOR)</button></div>
+        <div id="dmOut" style="margin-top:10px"></div>
+        <div class="tip">This is why NAND and NOR are universal gates: with De Morgan's theorems, any AND or OR can be turned into NAND-only or NOR-only form (ET3-013E Task 3). Try it in the <a href="qet3-013.html#vComb">NAND lab</a>.</div>
+      </div>
+      <div class="card"><h2>Proof</h2><div id="proof"><p class="hint">Choose a law and press Prove it.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vSim" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>How to simplify</h2>
+        <ol class="how">
+          <li>Look for a common factor and take it outside a bracket, for example A·B + A·C = A·(B + C).</li>
+          <li>Look for a variable ORed with its own inverse inside a bracket: B + B̄ = 1.</li>
+          <li>Use the laws: A·1 = A, A + 1 = 1, A + A·B = A, A·Ā = 0.</li>
+          <li>Use De Morgan's theorem to break up a bar over a group.</li>
+          <li>A term can be used more than once (A·B = A·B + A·B) if it helps you group.</li>
+        </ol>
+        <p class="hint">The checker tells you whether your answer is <b>equivalent</b> (same truth table) and whether it is <b>fully simplified</b> (no fewer letters possible).</p>
+      </div>
+      <div class="card"><h2>Exercise 4 · Simplify these</h2><div id="ex4"></div></div>
+    </div>
+    <div class="col">
+      <div class="card"><h2>More practice</h2><p class="hint" style="margin-top:0">A random expression to simplify. Check your answer, or reveal the simplest form.</p><div id="simMore"></div></div>
+      <div class="card">
+        <h2>Useful patterns</h2>
+        <table class="tt" style="font-family:inherit"><tbody>
+          <tr><td class="mono">A·B + A·B̄</td><td>= A</td></tr><tr><td class="mono">A + A·B</td><td>= A</td></tr><tr><td class="mono">A·(A + B)</td><td>= A</td></tr>
+          <tr><td class="mono">A + Ā·B</td><td>= A + B</td></tr><tr><td class="mono">A·(Ā + B)</td><td>= A·B</td></tr><tr><td class="mono">(A + B)·(A + C)</td><td>= A + B·C</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vKm" hidden>
+  <div class="side">
+    <div class="col">
+      <div class="card"><h2>Tasks</h2><div class="clist" id="kmList"></div></div>
+      <div class="card">
+        <h2>Grouping rules</h2>
+        <ol class="how" style="font-size:14px">
+          <li>Group only the <b>1s</b>.</li>
+          <li>Groups must be rectangles of <b>1, 2, 4, 8 or 16</b> cells.</li>
+          <li>Make each group <b>as large as possible</b>.</li>
+          <li>Use the <b>fewest</b> groups that cover every 1.</li>
+          <li>Groups may <b>overlap</b>, and may <b>wrap round</b> the edges (the left and right columns are next to each other, and so are the top and bottom rows).</li>
+          <li>For each group, keep only the variables that <b>don't change</b> inside it.</li>
+        </ol>
+        <p class="hint">Rows and columns are in <b>Gray code</b> order (00, 01, 11, 10), so only one variable changes between neighbouring cells.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" id="kmBrief"></div>
+      <div class="g2">
+        <div class="card"><h3 style="margin-top:0">Step 1 · Fill in the K-map</h3><p class="hint" style="margin-top:0">Click a cell to put a 1 in it (click again for 0).</p><div id="kmMap"></div><div class="row" style="margin-top:8px"><button class="btn pri sm" id="kmChkMap">Check my map</button><button class="btn sm" id="kmFill">Fill it for me</button></div><div id="kmMapFb"></div></div>
+        <div class="card"><h3 style="margin-top:0">Step 2 · Write the simplest expression</h3><p class="hint" style="margin-top:0">Circle the groups on paper, then type the result as a sum of products.</p><div class="row"><span class="mono" style="font-size:18px">X =</span><input type="text" id="kmAns" class="mono" style="width:240px" autocomplete="off"><button class="btn pri sm" id="kmChk">Check</button></div><div id="kmFb"></div><div class="row" style="margin-top:8px"><button class="btn sm" id="kmSol">Show the solution</button></div><div id="kmSolOut"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vXp" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Expression explorer</h2>
+        <p class="hint" style="margin-top:0">Type any expression using A, B, C and D. You'll see its truth table, its K-map, the simplest sum-of-products form and a circuit.</p>
+        <div class="row"><span class="mono" style="font-size:18px">X =</span><input type="text" id="xpIn" class="mono" value="A'B + AB + AB'" style="width:280px"><button class="btn pri" id="xpGo">Explore</button></div>
+        <div id="xpErr"></div>
+        <div id="xpOut"></div>
+      </div>
+      <div class="card">
+        <h2>Are these the same?</h2>
+        <p class="hint" style="margin-top:0">Check whether two expressions are equivalent, for example your answer and the textbook's.</p>
+        <div class="row"><input type="text" id="eqA" class="mono" value="(AB)'" style="width:200px"><span>=?</span><input type="text" id="eqB" class="mono" value="A' + B'" style="width:200px"><button class="btn pri" id="eqGo">Compare</button></div>
+        <div id="eqOut"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><h2>Circuit (as typed)</h2><div id="xpCirc" style="overflow-x:auto"></div></div>
+      <div class="card"><h2>Circuit (simplified)</h2><div id="xpCirc2" style="overflow-x:auto"></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 Digital Electronics (AC 1.3 and 2.3). Practice material written for this trainer. Answers are saved in this browser only.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('bool-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('bool-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const G = {
+  AND: { n: 2, f: (a, b) => a & b }, OR: { n: 2, f: (a, b) => a | b }, NOT: { n: 1, f: a => a ^ 1 },
+  NAND: { n: 2, f: (a, b) => (a & b) ^ 1 }, NOR: { n: 2, f: (a, b) => (a | b) ^ 1 },
+  XOR: { n: 2, f: (a, b) => a ^ b }, XNOR: { n: 2, f: (a, b) => (a ^ b) ^ 1 }
+};
+const GATES = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR'];
+const evalGate = (t, a, b) => G[t].n === 1 ? G[t].f(a) : G[t].f(a, b);
+let symStyle = store.get('style') || 'ansi';
+
+/* gate in a 75x40 box: inputs at x=0 (y=10,30 or 20), output at (75,20). st = [in0,(in1),out] colours */
+function gateShape(t, style, st, schmitt) {
+  const one = G[t].n === 1, inv = ['NOT', 'NAND', 'NOR', 'XNOR'].includes(t);
+  const base = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', XNOR: 'xor', NOT: 'not' }[t];
+  const c = v => v == null ? 'var(--wire)' : col(v);
+  const ys = one ? [20] : [10, 30];
+  let body, end, stubTo, extra = '';
+  if (style === 'iec') {
+    end = 56; stubTo = 10;
+    const lab = { and: '&amp;', or: '≥1', xor: '=1', not: '1' }[base];
+    body = `<rect x="10" y="0" width="46" height="40" rx="1.5"/>`;
+    extra = `<text x="${schmitt ? 26 : 33}" y="25" text-anchor="middle" class="glabel">${lab}</text>`;
+  } else if (base === 'and') { end = 55; stubTo = 10; body = `<path d="M10,0 H35 A20,20 0 0 1 35,40 H10 Z"/>`; }
+  else if (base === 'or') { end = 58; stubTo = 18; body = `<path d="M8,0 Q24,20 8,40 Q42,40 58,20 Q42,0 8,0 Z"/>`; }
+  else if (base === 'xor') { end = 60; stubTo = 12; body = `<path d="M13,0 Q29,20 13,40 Q45,40 60,20 Q45,0 13,0 Z"/>`; extra = `<path class="garc" d="M6,0 Q22,20 6,40"/>`; }
+  else { end = 50; stubTo = 10; body = `<path d="M10,1 L50,20 L10,39 Z"/>`; }
+  if (schmitt) { const sx = style === 'iec' ? 42 : (base === 'not' ? 18 : 22); extra += `<path d="M${sx},25 h7 v-10 h7 M${sx + 3},25 v-10 h7 v10" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`; }
+  let s = '';
+  ys.forEach((y, i) => { s += `<line x1="0" y1="${y}" x2="${stubTo}" y2="${y}" stroke="${c(st && st[i])}" stroke-width="2.5"/>`; });
+  s += `<g class="gbody">${body}</g>${extra}`;
+  let os = end;
+  if (inv) { s += `<circle class="bub" cx="${end + 4}" cy="20" r="4"/>`; os = end + 8; }
+  s += `<line x1="${os}" y1="20" x2="75" y2="20" stroke="${c(st && st[ys.length])}" stroke-width="2.5"/>`;
+  return s;
+}
+const symSVG = (t, style, cls = '') => `<svg class="${cls}" viewBox="-4 -4 83 48" aria-hidden="true">${gateShape(t, style || symStyle)}</svg>`;
+
+$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t)); document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view); });
+
+/* ================= parser ================= */
+function parse(src) {
+  const s = String(src).toUpperCase().replace(/\s+/g, '').replace(/[’`´]/g, "'").replace(/[·×∙•]/g, '.').replace(/[¬]/g, '!').replace(/[⊕]/g, '^').replace(/^X=/, '').replace(/^F=/, '');
+  let i = 0;
+  const fail = m => { throw new Error(m); };
+  const peek = () => s[i];
+  function expr() { let a = xor(); while (peek() === '+' || peek() === '|') { i++; a = { t: 'or', a, b: xor() }; } return a; }
+  function xor() { let a = term(); while (peek() === '^') { i++; a = { t: 'xor', a, b: term() }; } return a; }
+  const startsFactor = c => c && (/[A-D01(!~\/]/.test(c));
+  function term() { let a = factor(); for (;;) { if (peek() === '.' || peek() === '*' || peek() === '&') { i++; a = { t: 'and', a, b: factor() }; } else if (startsFactor(peek())) a = { t: 'and', a, b: factor() }; else break; } return a; }
+  function factor() { const c = peek(); if (c === '!' || c === '~' || c === '/') { i++; return post({ t: 'not', a: factor() }); } return post(primary()); }
+  function post(a) { while (peek() === "'") { i++; a = { t: 'not', a }; } return a; }
+  function primary() {
+    const c = peek();
+    if (c === undefined) fail('The expression ends too early.');
+    if (/[A-D]/.test(c)) { i++; return { t: 'var', v: c }; }
+    if (c === '0' || c === '1') { i++; return { t: 'const', v: +c }; }
+    if (c === '(') { i++; const e = expr(); if (peek() !== ')') fail('A bracket is not closed.'); i++; return e; }
+    if (/[E-Z]/.test(c)) fail(`Use only the variables A, B, C and D (found ${c}).`);
+    fail(`Unexpected "${c}".`);
+  }
+  if (!s) fail('Type an expression.');
+  const e = expr(); if (i < s.length) fail(s[i] === ')' ? 'There is a ) without a matching (.' : `Unexpected "${s[i]}".`);
+  return e;
+}
+const ev = (n, env) => n.t === 'var' ? env[n.v] : n.t === 'const' ? n.v : n.t === 'not' ? 1 - ev(n.a, env) : n.t === 'and' ? ev(n.a, env) & ev(n.b, env) : n.t === 'or' ? ev(n.a, env) | ev(n.b, env) : ev(n.a, env) ^ ev(n.b, env);
+const varsOf = (n, set = new Set()) => { if (n.t === 'var') set.add(n.v); else if (n.a) { varsOf(n.a, set); if (n.b) varsOf(n.b, set); } return set; };
+const lits = n => n.t === 'var' ? 1 : n.t === 'const' ? 0 : lits(n.a) + (n.b ? lits(n.b) : 0);
+const PREC = { or: 1, xor: 2, and: 3 };
+function html(n, parent = 0) {
+  if (n.t === 'var') return n.v; if (n.t === 'const') return String(n.v);
+  if (n.t === 'not') return `<span class="ov">${html(n.a, 0)}</span>`;
+  const p = PREC[n.t], sym = n.t === 'and' ? '·' : n.t === 'or' ? ' + ' : ' ⊕ ';
+  const inner = html(n.a, p) + sym + html(n.b, p);
+  return parent > p ? `(${inner})` : inner;
+}
+const H = s => { try { return html(parse(s)); } catch (e) { return esc(s); } };
+const VARS = ['A', 'B', 'C', 'D'];
+function table(n, vs) { const out = []; for (let m = 0; m < 1 << vs.length; m++) { const env = {}; vs.forEach((v, k) => env[v] = (m >> (vs.length - 1 - k)) & 1); out.push(ev(n, env)); } return out; }
+function equiv(a, b) { const vs = VARS.filter(v => varsOf(a).has(v) || varsOf(b).has(v)); const ta = table(a, vs), tb = table(b, vs); const d = ta.findIndex((x, k) => x !== tb[k]); return { ok: d < 0, vs, row: d }; }
+
+/* ================= minimisation (Quine-McCluskey + exact cover) ================= */
+function minSOP(ones, n) {
+  if (!ones.length) return { terms: [], text: '0' };
+  if (ones.length === 1 << n) return { terms: [], text: '1' };
+  const bits = m => m.toString(2).padStart(n, '0');
+  let cur = [...new Set(ones.map(bits))], primes = new Set();
+  while (cur.length) {
+    const next = new Set(), used = new Set();
+    for (let i = 0; i < cur.length; i++) for (let j = i + 1; j < cur.length; j++) {
+      const a = cur[i], b = cur[j]; let diff = -1, cnt = 0;
+      for (let k = 0; k < n; k++) if (a[k] !== b[k]) { cnt++; diff = k; }
+      if (cnt === 1 && a[diff] !== '-' && b[diff] !== '-') { next.add(a.slice(0, diff) + '-' + a.slice(diff + 1)); used.add(a); used.add(b); }
+    }
+    cur.forEach(t => { if (!used.has(t)) primes.add(t); });
+    cur = [...next];
+  }
+  primes = [...primes];
+  const covers = (p, m) => [...bits(m)].every((c, k) => p[k] === '-' || p[k] === c);
+  const cost = sel => sel.length * 100 + sel.reduce((s, p) => s + [...p].filter(c => c !== '-').length, 0);
+  let best = null;
+  const N = primes.length;
+  for (let mask = 1; mask < 1 << N; mask++) {
+    const sel = primes.filter((_, k) => (mask >> k) & 1);
+    if (best && cost(sel) >= cost(best)) continue;
+    if (ones.every(m => sel.some(p => covers(p, m)))) best = sel;
+  }
+  return { terms: best, text: best.map(p => termText(p)).join(' + '), lits: best.reduce((s, p) => s + [...p].filter(c => c !== '-').length, 0) };
+}
+const termText = p => { const parts = [...p].map((c, k) => c === '-' ? '' : c === '1' ? VARS[k] : VARS[k] + "'").filter(Boolean); return parts.length ? parts.join('') : '1'; };
+function minOf(node, vs) { const n = vs.length, t = table(node, vs), ones = t.map((v, k) => v ? k : -1).filter(k => k >= 0); return minSOP(ones, n); }
+
+/* ================= circuit drawing from an expression tree ================= */
+function lay(n) {
+  if (n.t === 'var' || n.t === 'const') { const l = n.t === 'var' ? n.v : n.v; return { w: 34, h: 30, oy: 15, svg: `<text x="0" y="20" class="lbl">${l}</text><line x1="14" y1="15" x2="34" y2="15" stroke="var(--wire)" stroke-width="2"/>` }; }
+  let gate, kids;
+  if (n.t === 'not' && ['and', 'or', 'xor'].includes(n.a.t)) { gate = { and: 'NAND', or: 'NOR', xor: 'XNOR' }[n.a.t]; kids = [n.a.a, n.a.b]; }
+  else if (n.t === 'not') { gate = 'NOT'; kids = [n.a]; }
+  else { gate = { and: 'AND', or: 'OR', xor: 'XOR' }[n.t]; kids = [n.a, n.b]; }
+  const L = kids.map(lay), gap = 10, stackH = L.reduce((s, k) => s + k.h, 0) + gap * (L.length - 1), kw = Math.max(...L.map(k => k.w));
+  const h = Math.max(stackH, 44), stackTop = (h - stackH) / 2, gx = kw + 26 + (L.length - 1) * 8, gy = h / 2 - 20;
+  let svg = '', y = stackTop;
+  const pins = gate === 'NOT' ? [20] : [10, 30];
+  L.forEach((k, i) => {
+    svg += `<g transform="translate(0,${y})">${k.svg}</g>`;
+    const oy = y + k.oy, py = gy + pins[i], cx = kw + 10 + i * 8;
+    svg += `<path d="M${k.w},${oy} H${cx} V${py} H${gx}" fill="none" stroke="var(--wire)" stroke-width="2"/>`;
+    y += k.h + gap;
+  });
+  svg += `<g transform="translate(${gx},${gy})">${gateShape(gate, symStyle)}</g>`;
+  return { w: gx + 75, h, oy: gy + 20, svg };
+}
+function circuitSVG(node, label = 'X') { const L = lay(node); return `<svg viewBox="-4 -6 ${L.w + 44} ${L.h + 12}" style="width:${Math.min(620, (L.w + 44) * 1.15)}px;max-width:100%;height:auto;display:block">${L.svg}<line x1="${L.w}" y1="${L.oy}" x2="${L.w + 18}" y2="${L.oy}" stroke="var(--wire)" stroke-width="2"/><text x="${L.w + 22}" y="${L.oy + 5}" class="lbl">${label}</text></svg>`; }
+function ttHTML(node, vs, extra) {
+  const t = table(node, vs);
+  return `<table class="tt"><thead><tr>${vs.map(v => `<th>${v}</th>`).join('')}<th class="o">X</th>${extra ? `<th>${extra.h}</th>` : ''}</tr></thead><tbody>${t.map((x, m) => `<tr>${vs.map((_, k) => `<td>${(m >> (vs.length - 1 - k)) & 1}</td>`).join('')}<td class="o ${x ? 'v1' : 'v0'}">${x}</td>${extra ? `<td class="${extra.t[m] ? 'v1' : 'v0'}">${extra.t[m]}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+}
+
+/* ================= answer rows (shared) ================= */
+const answers = store.get('ans') || {};
+function exRow(id, label, qHTML, check, workHTML) {
+  const a = answers[id] || {};
+  return `<div class="qrow" data-id="${id}"><span class="ql">${label}</span><span class="qq">${qHTML}</span><span class="qa"><input type="text" class="mono" value="${esc(a.v || '')}" autocomplete="off"><button class="btn sm pri qc">Check</button><span class="qr">${a.v == null ? '' : a.ok ? '<b class="ok-t">✓</b>' : '<b class="no">✗</b>'}</span></span><div class="qw"></div></div>`;
+}
+const CHECKERS = {};
+function bindRows(boxId) {
+  const box = $(boxId);
+  const go = row => {
+    const id = row.dataset.id, inp = row.querySelector('input'), v = inp.value; if (!v.trim()) return;
+    const r = CHECKERS[id](v); answers[id] = { v, ok: r.ok }; store.set('ans', answers);
+    row.querySelector('.qr').innerHTML = r.ok ? '<b class="ok-t">✓</b>' : '<b class="no">✗</b>';
+    row.querySelector('.qw').innerHTML = r.msg;
+  };
+  box.addEventListener('click', e => { const b = e.target.closest('.qc'); if (b) go(b.closest('.qrow')); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) go(e.target.closest('.qrow')); });
+}
+function exprCheck(target, opts = {}) {
+  return v => {
+    let n; try { n = parse(v); } catch (e) { return { ok: false, msg: `<p class="no">${esc(e.message)}</p>` }; }
+    const T = parse(target), q = equiv(n, T);
+    if (!q.ok) { const env = q.vs.map((x, k) => `${x} = ${(q.row >> (q.vs.length - 1 - k)) & 1}`).join(', '); return { ok: false, msg: `<div class="msg no" style="margin:6px 0">Not equivalent. Try ${env}: yours gives <b>${ev(n, Object.fromEntries(q.vs.map((x, k) => [x, (q.row >> (q.vs.length - 1 - k)) & 1])))}</b> but it should be <b>${1 - ev(n, Object.fromEntries(q.vs.map((x, k) => [x, (q.row >> (q.vs.length - 1 - k)) & 1])))}</b>.</div>${opts.work ? `<details><summary>I'm stuck: show me</summary>${opts.work}</details>` : ''}` }; }
+    if (opts.minimal) { const vs = q.vs, m = minOf(T, vs); if (lits(n) > m.lits && !(m.text === '0' || m.text === '1')) return { ok: false, msg: `<div class="msg no" style="margin:6px 0"><b>Equivalent, but not fully simplified.</b> Your answer uses ${lits(n)} letters; it can be done with ${m.lits}.</div>${opts.work ? `<details><summary>Show the working</summary>${opts.work}</details>` : ''}` }; if ((m.text === '0' || m.text === '1') && lits(n) > 0) return { ok: false, msg: `<div class="msg no" style="margin:6px 0"><b>Equivalent, but it simplifies all the way to ${m.text}.</b></div>${opts.work ? `<details><summary>Show the working</summary>${opts.work}</details>` : ''}` }; }
+    return { ok: true, msg: `<div class="msg ok" style="margin:6px 0"><b>Correct.</b> X = ${html(n)}${opts.minimal ? ' is fully simplified.' : ''}</div>${opts.work ? `<details><summary>Show the working</summary>${opts.work}</details>` : ''}` };
+  };
+}
+
+/* ================= tab 1 ================= */
+const GT = [['AND', 'A·B', 'A AND B'], ['OR', 'A + B', 'A OR B'], ['NOT', '<span class="ov">A</span>', 'NOT A'], ['NAND', '<span class="ov">A·B</span>', 'NOT (A AND B)'], ['NOR', '<span class="ov">A + B</span>', 'NOT (A OR B)'], ['XOR', 'A ⊕ B', 'A exclusive-OR B'], ['XNOR', '<span class="ov">A ⊕ B</span>', 'NOT (A XOR B)']];
+const GEXP = { AND: 'AB', OR: 'A+B', NOT: "A'", NAND: "(AB)'", NOR: "(A+B)'", XOR: 'A^B', XNOR: "(A^B)'" };
+function renderExp() {
+  $('gateTab').innerHTML = `<table class="tt" style="font-family:inherit;width:100%"><thead><tr><th>Gate</th><th>Symbol</th><th>Expression</th><th>Say it</th></tr></thead><tbody>${GT.map(([g, e, s]) => `<tr><td><b>${g}</b></td><td><svg viewBox="-4 -4 83 48" style="width:64px;height:36px">${gateShape(g, symStyle)}</svg></td><td class="mono" style="font-size:17px">X = ${e}</td><td style="text-align:left">${s}</td></tr>`).join('')}</tbody></table>`;
+  const e1 = ['AND', 'NOR', 'NOT', 'NAND', 'OR', 'XOR'];
+  $('ex1').innerHTML = e1.map((g, i) => { const id = 'e1' + i; CHECKERS[id] = exprCheck(GEXP[g]); return exRow(id, `1${'abcdef'[i]})`, `<svg viewBox="-12 -4 110 48" style="width:120px;height:52px">${G[g].n === 1 ? '<text x="-12" y="25" class="lbls">A</text>' : '<text x="-12" y="15" class="lbls">A</text><text x="-12" y="35" class="lbls">B</text>'}${gateShape(g, symStyle)}<text x="80" y="25" class="lbls">X</text></svg>`); }).join('');
+  const e2 = ['AB+C', '(A+B)C', "(AB)'+C", "A'B+AB'", "((A+B)(B+C))'", "(AB+BC)'"];
+  $('ex2').innerHTML = e2.map((x, i) => { const id = 'e2' + i; CHECKERS[id] = exprCheck(x, { work: `<p>X = ${H(x)}</p>` }); return exRow(id, `2${'abcdef'[i]})`, circuitSVG(parse(x))); }).join('');
+  const e3 = [["(A+B)C'", { A: 1, B: 0, C: 1 }], ["A'B + AC", { A: 0, B: 1, C: 0 }], ["(AB)' + C'", { A: 1, B: 1, C: 1 }], ["(A + B')(B + C)", { A: 0, B: 0, C: 1 }], ["A ^ (B + C')", { A: 1, B: 0, C: 0 }], ["((A+B)' + C)'", { A: 0, B: 0, C: 0 }]];
+  $('ex3').innerHTML = e3.map(([x, env], i) => { const id = 'e3' + i, want = ev(parse(x), env); CHECKERS[id] = v => { const ok = v.trim() === String(want); return { ok, msg: ok ? '<div class="msg ok" style="margin:6px 0">Correct.</div>' : `<div class="msg no" style="margin:6px 0">Not quite. Substitute the values carefully, work out the brackets first, then NOT, then AND, then OR.</div>` }; }; return exRow(id, `3${'abcdef'[i]})`, `X = <span class="mono">${H(x)}</span> when ${Object.entries(env).map(([k, v]) => `${k} = ${v}`).join(', ')}`); }).join('');
+}
+['ex1', 'ex2', 'ex3'].forEach(bindRows);
+
+/* ================= tab 2 ================= */
+const LAWS = [
+  ['Identity', ['A·1', 'A'], ['A + 0', 'A']], ['Null (dominance)', ['A·0', '0'], ['A + 1', '1']], ['Idempotent', ['A·A', 'A'], ['A + A', 'A']],
+  ['Complement', ["A·A'", '0'], ["A + A'", '1']], ['Double negation', ["(A')'", 'A']], ['Commutative', ['A·B', 'B·A'], ['A + B', 'B + A']],
+  ['Associative', ['(AB)C', 'A(BC)'], ['(A+B)+C', 'A+(B+C)']], ['Distributive', ['A(B+C)', 'AB + AC'], ['A + BC', '(A+B)(A+C)']],
+  ['Absorption', ['A + AB', 'A'], ['A(A+B)', 'A']], ['Redundancy', ["A + A'B", 'A + B'], ["A(A' + B)", 'AB']],
+  ['De Morgan', ["(AB)'", "A' + B'"], ["(A+B)'", "A'B'"]]];
+function renderLaws() {
+  $('laws').innerHTML = `<table class="tt" style="font-family:inherit;width:100%"><tbody>${LAWS.map(([n, ...pairs], li) => `<tr><td style="text-align:left"><b>${n}</b></td><td style="text-align:left">${pairs.map(([l, r], pi) => `<div class="row" style="gap:6px;margin:2px 0"><span class="mono" style="min-width:170px">${H(l)} = ${H(r)}</span><button class="btn sm prove" data-l="${li}" data-p="${pi}">Prove it</button></div>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+}
+$('laws').addEventListener('click', e => {
+  const b = e.target.closest('.prove'); if (!b) return; const [n, ...pairs] = LAWS[+b.dataset.l], [l, r] = pairs[+b.dataset.p];
+  const L = parse(l), R = parse(r), vs = VARS.filter(v => varsOf(L).has(v) || varsOf(R).has(v));
+  const tl = table(L, vs), tr = table(R, vs);
+  $('proof').innerHTML = `<p><b>${n}:</b> <span class="mono">${H(l)} = ${H(r)}</span></p><table class="tt"><thead><tr>${vs.map(v => `<th>${v}</th>`).join('')}<th class="o">${H(l)}</th><th>${H(r)}</th></tr></thead><tbody>${tl.map((x, m) => `<tr>${vs.map((_, k) => `<td>${(m >> (vs.length - 1 - k)) & 1}</td>`).join('')}<td class="o ${x ? 'v1' : 'v0'}">${x}</td><td class="${tr[m] ? 'v1' : 'v0'}">${tr[m]}</td></tr>`).join('')}</tbody></table><div class="msg ok">The two columns match on every row, so the law is true.</div>`;
+  if (window.innerWidth < 1100) $('proof').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+let dm = 1;
+function renderDM() {
+  document.querySelectorAll('#dmSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === dm));
+  const left = dm === 1 ? 'NAND' : 'NOR', ex = dm === 1 ? ["(AB)'", "A'+B'"] : ["(A+B)'", "A'B'"];
+  const neg = (g) => `<svg viewBox="-14 -4 100 48" style="width:130px;height:62px"><circle cx="-4" cy="10" r="4" class="bub"/><circle cx="-4" cy="30" r="4" class="bub"/>${gateShape(g, symStyle)}</svg>`;
+  $('dmOut').innerHTML = `<div class="row" style="align-items:center;gap:14px"><figure style="margin:0;text-align:center"><svg viewBox="-4 -4 83 48" style="width:120px;height:62px">${gateShape(left, symStyle)}</svg><figcaption class="hint">${left}: ${H(ex[0])}</figcaption></figure><span style="font-size:26px">=</span><figure style="margin:0;text-align:center">${neg(dm === 1 ? 'OR' : 'AND')}<figcaption class="hint">${dm === 1 ? 'OR' : 'AND'} with inverted inputs: ${H(ex[1])}</figcaption></figure></div>${ttHTML(parse(ex[0]), ['A', 'B'], { h: H(ex[1]), t: table(parse(ex[1]), ['A', 'B']) })}<p class="hint">"Bubble pushing": moving the bubble from the output to the inputs changes the gate from ${dm === 1 ? 'AND to OR' : 'OR to AND'}.</p>`;
+}
+$('dmSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dm = +b.dataset.d; renderDM(); } });
+
+/* ================= tab 3 ================= */
+const SIMP = [
+  ["AB + AB'", ['Take out the common factor A: {A(B + B\')}', 'B + B̄ = 1 (complement law): {A·1}', 'A·1 = A (identity law): {A}']],
+  ['A + AB', ['Take out the common factor A: {A(1 + B)}', '1 + B = 1 (null law): {A·1}', 'A·1 = A: {A}']],
+  ["(A + B)(A + B')", ['Multiply out the brackets: {AA + AB\' + AB + BB\'}', 'A·A = A and B·B̄ = 0: {A + AB\' + AB}', 'Take out A: {A(1 + B\' + B)}', 'Anything + 1 = 1: {A}']],
+  ['AB + ABC', ['Take out the common factor AB: {AB(1 + C)}', '1 + C = 1: {AB}']],
+  ["A'B + AB + AB'", ['Use AB twice (A·B = A·B + A·B): {(A\'B + AB) + (AB + AB\')}', 'Take out the common factors: {B(A\' + A) + A(B + B\')}', 'Each bracket = 1: {B + A}']],
+  ["(A + B)'A", ['De Morgan on the bar: {A\'B\'A}', 'Re-order (commutative): {(AA\')B\'}', 'A·Ā = 0: {0·B\'}', 'Anything AND 0 = 0: {0}']],
+  ["ABC + ABC' + AB'C", ['Use ABC twice: {(ABC + ABC\') + (ABC + AB\'C)}', 'Take out common factors: {AB(C + C\') + AC(B + B\')}', 'Each bracket = 1: {AB + AC}', 'This can also be written {A(B + C)}']],
+  ["(A'B')'", ['De Morgan: break the bar and change the sign: {A\'\' + B\'\'}', 'Double negation (NOT NOT A = A): {A + B}']]
+];
+const stepsHTML = st => `<ol class="steps">${st.map(x => `<li>${x.replace(/\{([^}]+)\}/g, (_, e) => `<span class="mono">= ${H(e)}</span>`)}</li>`).join('')}</ol>`;
+function renderSim() {
+  $('ex4').innerHTML = SIMP.map(([x, st], i) => { const id = 's' + i; CHECKERS[id] = exprCheck(x, { minimal: true, work: stepsHTML(st) }); return exRow(id, `4${'abcdefgh'[i]})`, `X = <span class="mono">${H(x)}</span>`); }).join('');
+}
+bindRows('ex4');
+let simQ = null;
+function newSim() {
+  // random 3-variable SOP with 3-4 minterms
+  let n; do { const ms = [...new Set([...Array(rint(3, 5))].map(() => rint(0, 7)))]; n = ms.map(m => [0, 1, 2].map(k => ((m >> (2 - k)) & 1) ? VARS[k] : VARS[k] + "'").join('')).join(' + '); simQ = n; } while (minOf(parse(simQ), ['A', 'B', 'C']).lits >= lits(parse(simQ)) || ['0', '1'].includes(minOf(parse(simQ), ['A', 'B', 'C']).text));
+  CHECKERS.sm = exprCheck(simQ, { minimal: true });
+  $('simMore').innerHTML = `<div id="smBox">${exRow('sm', '', `X = <span class="mono">${H(simQ)}</span>`)}</div><div class="row" style="margin-top:6px"><button class="btn sm" id="smNew">New expression</button><button class="btn sm" id="smShow">Show the simplest form</button></div><div id="smSol"></div>`;
+  delete answers.sm; bindRows('smBox');
+  $('smNew').onclick = newSim; $('smShow').onclick = () => { const m = minOf(parse(simQ), ['A', 'B', 'C']); $('smSol').innerHTML = `<p>Simplest form: <b class="mono">X = ${H(m.text)}</b> (${m.lits} letters). Use the K-map tab to see the groups.</p>`; };
+}
+
+/* ================= tab 4: K-maps ================= */
+const G2 = [0, 1, 3, 2];
+const KM = [
+  { id: 'K1', n: 2, ms: [1, 2, 3] }, { id: 'K2', n: 3, ms: [2, 3, 6, 7] }, { id: 'K3', n: 3, ms: [0, 2, 4, 6] }, { id: 'K4', n: 3, ms: [1, 3, 4, 5, 7] },
+  { id: 'K5', n: 3, ms: [0, 1, 2, 5] }, { id: 'K6', n: 4, ms: [0, 2, 8, 10] }, { id: 'K7', n: 4, ms: [4, 5, 6, 7, 12, 13, 14, 15] }, { id: 'K8', n: 4, ms: [0, 1, 4, 5, 10, 11, 14, 15] },
+  { id: 'K9', n: 4, ms: [1, 3, 5, 7, 9, 11, 12, 13] }, { id: 'K10', n: 4, ms: [0, 2, 5, 7, 8, 10, 13, 15] }];
+let km = null, kmCells = [], kmSel = store.get('km') || 'K1', kmDone = store.get('kmDone') || {};
+const cellM = (n, r, c) => n === 2 ? r * 2 + c : n === 3 ? r * 4 + G2[c] : G2[r] * 4 + G2[c];
+const kmDims = n => n === 2 ? [2, 2] : n === 3 ? [2, 4] : [4, 4];
+const GCOL = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2'];
+function kmGrid(n, vals, groups, clickable) {
+  const [R, C] = kmDims(n), cs = 54, x0 = 70, y0 = 56, rl = n === 2 ? ['0', '1'] : n === 3 ? ['0', '1'] : ['00', '01', '11', '10'], cl = n === 2 ? ['0', '1'] : ['00', '01', '11', '10'];
+  const rv = n === 4 ? 'AB' : 'A', cv = n === 2 ? 'B' : n === 3 ? 'BC' : 'CD';
+  let s = `<line x1="${x0 - 8}" y1="${y0 - 8}" x2="${x0 - 40}" y2="${y0 - 40}" stroke="var(--ink)"/><text x="${x0 - 30}" y="${y0 - 12}" class="lbl" text-anchor="end" style="font-size:13px">${rv}</text><text x="${x0 - 16}" y="${y0 - 34}" class="lbl" style="font-size:13px">${cv}</text>`;
+  cl.forEach((l, c) => s += `<text x="${x0 + c * cs + cs / 2}" y="${y0 - 10}" text-anchor="middle" class="mono" style="font-size:13px;fill:var(--mute)">${l}</text>`);
+  rl.forEach((l, r) => s += `<text x="${x0 - 10}" y="${y0 + r * cs + cs / 2 + 5}" text-anchor="end" class="mono" style="font-size:13px;fill:var(--mute)">${l}</text>`);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const m = cellM(n, r, c), v = vals[m]; s += `<g class="${clickable ? 'kcell' : ''}" data-m="${m}"><rect x="${x0 + c * cs}" y="${y0 + r * cs}" width="${cs}" height="${cs}" style="fill:${v ? 'light-dark(#dcfce7,#12351f)' : 'var(--panel)'}" stroke="var(--ink)"/><text x="${x0 + c * cs + cs / 2}" y="${y0 + r * cs + cs / 2 + 7}" text-anchor="middle" style="font:600 20px 'IBM Plex Mono',monospace;fill:${v ? 'var(--hi)' : 'var(--mute)'}">${v == null ? '' : v}</text><text x="${x0 + c * cs + 4}" y="${y0 + r * cs + 12}" style="font:500 9px 'IBM Plex Mono',monospace;fill:var(--mute)">m${m}</text></g>`; }
+  (groups || []).forEach((p, gi) => {
+    const colr = GCOL[gi % GCOL.length], ins = 4 + gi * 3;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const m = cellM(n, r, c), b = m.toString(2).padStart(n, '0'); if ([...b].every((ch, k) => p[k] === '-' || p[k] === ch)) s += `<rect x="${x0 + c * cs + ins}" y="${y0 + r * cs + ins}" width="${cs - 2 * ins}" height="${cs - 2 * ins}" rx="8" fill="${colr}" fill-opacity=".12" stroke="${colr}" stroke-width="2.5" style="pointer-events:none"/>`; }
+  });
+  return `<svg viewBox="0 0 ${x0 + C * cs + 10} ${y0 + R * cs + 10}" style="width:${(x0 + C * cs + 10) * 1.1}px;max-width:100%;height:auto;display:block">${s}</svg>`;
+}
+function openKm() {
+  km = KM.find(k => k.id === kmSel) || KM[0]; const N = 1 << km.n; kmCells = Array(N).fill(0);
+  $('kmList').innerHTML = KM.map(k => `<button class="ci ${kmDone[k.id] ? 'done' : ''}" data-k="${k.id}" aria-pressed="${k.id === km.id}"><span class="id">${k.id}</span>${k.n} variables</button>`).join('') + `<button class="ci" data-k="rand"><span class="id">★</span>Random map</button>`;
+  const vs = VARS.slice(0, km.n), fn = m => km.ms.includes(m) ? 1 : 0;
+  $('kmBrief').innerHTML = `<h2>${km.id} · ${km.n}-variable map</h2><p>X = Σm(${km.ms.join(', ')}). In other words X = 1 for these rows of the truth table:</p><div style="overflow-x:auto"><table class="tt"><thead><tr><th>m</th>${vs.map(v => `<th>${v}</th>`).join('')}<th class="o">X</th></tr></thead><tbody>${[...Array(N)].map((_, m) => `<tr><td class="hint">${m}</td>${vs.map((_, k) => `<td>${(m >> (km.n - 1 - k)) & 1}</td>`).join('')}<td class="o ${fn(m) ? 'v1' : 'v0'}">${fn(m)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('kmAns').value = ''; $('kmFb').innerHTML = ''; $('kmSolOut').innerHTML = ''; $('kmMapFb').innerHTML = '';
+  drawKm();
+}
+function drawKm() { $('kmMap').innerHTML = kmGrid(km.n, kmCells, null, true); }
+$('kmMap').addEventListener('click', e => { const g = e.target.closest('.kcell'); if (!g) return; kmCells[+g.dataset.m] ^= 1; drawKm(); $('kmMapFb').innerHTML = ''; });
+$('kmChkMap').onclick = () => { const wrong = kmCells.map((v, m) => v !== (km.ms.includes(m) ? 1 : 0) ? m : -1).filter(m => m >= 0); $('kmMapFb').innerHTML = wrong.length ? `<div class="msg no">${wrong.length} cell${wrong.length > 1 ? 's are' : ' is'} wrong (${wrong.map(m => 'm' + m).join(', ')}). Remember the columns go 00, 01, <b>11</b>, 10.</div>` : '<div class="msg ok">Your map is correct. Now find the groups.</div>'; };
+$('kmFill').onclick = () => { kmCells = kmCells.map((_, m) => km.ms.includes(m) ? 1 : 0); drawKm(); $('kmMapFb').innerHTML = ''; };
+$('kmList').addEventListener('click', e => { const b = e.target.closest('.ci'); if (!b) return; if (b.dataset.k === 'rand') { const n = pick([3, 4]); let ms; do { ms = [...Array(1 << n)].map((_, m) => m).filter(() => Math.random() < .45); } while (ms.length < 2 || ms.length > (1 << n) - 2); KM.push({ id: 'R' + Date.now() % 1000, n, ms }); kmSel = KM[KM.length - 1].id; } else kmSel = b.dataset.k; store.set('km', kmSel); openKm(); });
+function kmCheck() {
+  const v = $('kmAns').value; let n; try { n = parse(v); } catch (e) { $('kmFb').innerHTML = `<p class="no">${esc(e.message)}</p>`; return; }
+  const vs = VARS.slice(0, km.n), bad = [...varsOf(n)].filter(x => !vs.includes(x));
+  if (bad.length) { $('kmFb').innerHTML = `<p class="no">This map only uses ${vs.join(', ')}.</p>`; return; }
+  const t = table(n, vs), wrong = t.map((x, m) => x !== (km.ms.includes(m) ? 1 : 0) ? m : -1).filter(m => m >= 0), best = minSOP(km.ms, km.n);
+  if (wrong.length) { $('kmFb').innerHTML = `<div class="msg no">Not equivalent: your expression is wrong for ${wrong.map(m => 'm' + m).join(', ')}. Check that every 1 is in a group and that no group includes a 0.</div>`; return; }
+  if (lits(n) > best.lits) { $('kmFb').innerHTML = `<div class="msg no"><b>Equivalent, but not the simplest.</b> You used ${lits(n)} letters; the simplest uses ${best.lits}. Make each group as large as possible, and check for wrap-round groups.</div>`; return; }
+  kmDone[km.id] = true; store.set('kmDone', kmDone);
+  $('kmFb').innerHTML = `<div class="msg ok"><b>Correct and fully simplified.</b> X = ${html(n)}</div>`;
+  document.querySelector(`#kmList [data-k="${km.id}"]`)?.classList.add('done');
+}
+$('kmChk').onclick = kmCheck; $('kmAns').addEventListener('keydown', e => { if (e.key === 'Enter') kmCheck(); });
+$('kmSol').onclick = () => {
+  const best = minSOP(km.ms, km.n), vals = [...Array(1 << km.n)].map((_, m) => km.ms.includes(m) ? 1 : 0), vs = VARS.slice(0, km.n);
+  $('kmSolOut').innerHTML = kmGrid(km.n, vals, best.terms) + `<ul class="how">${best.terms.map((p, i) => { const keep = [...p].map((c, k) => c === '-' ? null : `${vs[k]} = ${c}`).filter(Boolean); return `<li><span style="color:${GCOL[i % GCOL.length]};font-weight:700">Group ${i + 1}</span> (${2 ** [...p].filter(c => c === '-').length} cells): only ${keep.join(' and ')} stay${keep.length === 1 ? 's' : ''} the same → <b class="mono">${H(termText(p))}</b></li>`; }).join('')}</ul><p>X = <b class="mono">${H(best.text)}</b></p>` + circuitSVG(parse(best.text));
+};
+
+/* ================= tab 5: explorer ================= */
+function explore() {
+  let n; try { n = parse($('xpIn').value); } catch (e) { $('xpErr').innerHTML = `<p class="no">${esc(e.message)}</p>`; return; }
+  $('xpErr').innerHTML = '';
+  let vs = VARS.filter(v => varsOf(n).has(v)); if (!vs.length) vs = ['A'];
+  const nv = Math.max(2, vs.length), vv = VARS.slice(0, nv).filter(v => true), useVs = nv > vs.length ? VARS.slice(0, nv) : vs;
+  const m = minOf(n, useVs), t = table(n, useVs);
+  $('xpOut').innerHTML = `<p style="font-size:17px">X = <span class="mono">${html(n)}</span></p><div class="g2" style="gap:12px"><div style="overflow-x:auto">${ttHTML(n, useVs)}</div><div>${useVs.length <= 4 && useVs.length >= 2 && useVs.every((v, k) => v === VARS[k]) ? kmGrid(useVs.length, t, m.terms) : '<p class="hint">K-map shown when the variables are A, B (C, D).</p>'}<p>Simplest sum of products:<br><b class="mono" style="font-size:17px">X = ${H(m.text)}</b></p><p class="hint">Letters: ${lits(n)} as typed → ${m.lits ?? 0} simplified.</p></div></div>`;
+  $('xpCirc').innerHTML = circuitSVG(n);
+  $('xpCirc2').innerHTML = m.text === '0' || m.text === '1' ? `<p>The output is always <b>${m.text}</b>: no gates needed.</p>` : circuitSVG(parse(m.text));
+}
+$('xpGo').onclick = explore; $('xpIn').addEventListener('keydown', e => { if (e.key === 'Enter') explore(); });
+$('eqGo').onclick = () => { let a, b; try { a = parse($('eqA').value); b = parse($('eqB').value); } catch (e) { $('eqOut').innerHTML = `<p class="no">${esc(e.message)}</p>`; return; } const q = equiv(a, b), vs = q.vs.length ? q.vs : ['A']; $('eqOut').innerHTML = `<div class="msg ${q.ok ? 'ok' : 'no'}">${q.ok ? '<b>Yes, equivalent:</b> the same output for every input.' : '<b>Not equivalent.</b> The rows that differ are marked.'}</div>${ttHTML(a, vs, { h: 'second', t: table(b, vs) })}`; };
+
+/* symbols */
+function setStyle(s) { symStyle = s; store.set('style', s); document.querySelectorAll('#symSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s)); renderExp(); renderDM(); if ($('kmSolOut').innerHTML) $('kmSol').click(); explore(); }
+$('symSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStyle(b.dataset.s); });
+document.querySelectorAll('#symSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === symStyle));
+renderExp(); renderLaws(); renderDM(); renderSim(); newSim(); openKm(); explore(); $('eqGo').click();
+const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>
