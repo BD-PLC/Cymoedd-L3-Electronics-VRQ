@@ -25,7 +25,7 @@ h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;margin:6px 0 12px;text-wrap
 .unit .soon{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;background:var(--line);color:var(--mute);border-radius:999px;padding:1px 8px;vertical-align:2px}
 .unithead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin:0 0 18px}
 .unithead h2{margin:0;font-size:26px}.unithead p{margin:0;color:var(--mute)}
-.start{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.start{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 20px}
 .start a{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none;color:inherit;flex:1 1 260px}
 .start a:hover{border-color:var(--teal);background:var(--tealbg)}
 .start .ic{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;background:var(--tealbg);color:var(--teal);font:700 14px "IBM Plex Mono",monospace;flex:none}
@@ -79,39 +79,39 @@ const L = (t, href, part) => ({ t, href, part });
 const SOON = t => ({ t, soon: true });
 const UNITS = [
   { id: 'q13', code: 'QET3-013', name: 'Digital Electronics', sub: 'Logic gates, number systems, flip-flops, counters',
-    start: [{ ic: '&', t: 'New to logic gates?', d: 'Start with the logic gate trainer', href: 'logic-gates.html' }, { ic: 'BB', t: 'Practical ET3-013F', d: 'Step-by-step breadboard build', href: 'qet3-013-build.html' }, { ic: 'P8', t: 'Simulating in Proteus', d: 'Proteus guide for the practice circuits', href: 'proteus-guide.html' }],
+    start: [{ ic: '&', t: 'New to logic gates?', d: 'Start with the logic gate trainer', href: 'logic-gates.html' }, { ic: 'D', t: 'Practice practical D', d: 'Transistor switch and propagation delay', href: 'practical-d.html' }, { ic: 'E', t: 'Practice practical E', d: 'Build and test logic on screen and on breadboard', href: 'practical-e.html' }, { ic: 'F', t: 'Practical ET3-013F', d: 'Step-by-step breadboard build', href: 'qet3-013-build.html' }, { ic: 'P8', t: 'Simulating in Proteus', d: 'Proteus guide for the practice circuits', href: 'proteus-guide.html' }],
     los: [
       { n: 1, t: 'Understand digital quantities, standard logic gates and logic technologies', acs: [
         ['1.1', 'Develop truth tables for standard logic gates and apply appropriate logic symbols with their Boolean expressions', [L('Learn the gates', 'logic-gates.html#vEx'), L('Circuit lab', 'logic-gates.html#vLab'), L('Gates quiz', 'logic-gates.html#vQuiz')]],
         ['1.2', 'Apply binary to denary and denary to binary conversions', [L('Binary', 'number-systems.html#bin'), L('Answer checker', 'number-systems.html#chk'), L('Hex and octal (extension)', 'number-systems.html#hex', true)]],
-        ['1.3', 'Apply Boolean algebra to define the function of a logic gate', [L('Boolean expressions', 'logic-gates.html#vEx', true), SOON('Boolean algebra exercises')]],
+        ['1.3', 'Apply Boolean algebra to define the function of a logic gate', [L('Boolean expressions', 'boolean.html#vExp'), L('Laws and De Morgan', 'boolean.html#vLaw'), L('Gate expressions', 'logic-gates.html#vEx')]],
         ['1.4', 'Compare the characteristics of TTL and CMOS logic families', [L('Logic levels', 'logic-families.html#vLvl'), L('Compare families', 'logic-families.html#vCmp'), L('Mixing families', 'logic-families.html#vMix'), L('Reading ICs', 'logic-families.html#vPart'), L('Good practice', 'logic-families.html#vHand')]],
-        ['1.5', 'Describe the advantages of open-collector outputs', [SOON('Open-collector outputs')]],
-        ['1.6', 'Use a range of test equipment to record DC quantities and observe the characteristics of a digital voltage waveform', [L('Analogue or digital?', 'signals.html#vAD'), L('Spot the signal', 'signals.html#vSort'), L('Parts of a pulse', 'signals.html#vPulse'), L('Scope and transistor switch', 'qet3-013.html#vScope')]]
+        ['1.5', 'Describe the advantages of open-collector outputs', [L('Open-collector outputs', 'logic-families.html#vOC')]],
+        ['1.6', 'Use a range of test equipment to record DC quantities and observe the characteristics of a digital voltage waveform', [L('Analogue or digital?', 'signals.html#vAD'), L('Spot the signal', 'signals.html#vSort'), L('Parts of a pulse', 'signals.html#vPulse'), L('Scope and transistor switch', 'qet3-013.html#vScope'), L('Practice practical D: DC readings', 'practical-d.html#vSw')]]
       ] },
       { n: 2, t: 'Understand combinational logic circuits', acs: [
-        ['2.1', 'Determine truth tables for combinational logic circuits', [L('Truth-table worksheets', 'qet3-013.html#vComb'), L('Circuit lab', 'logic-gates.html#vLab')]],
+        ['2.1', 'Determine truth tables for combinational logic circuits', [L('Truth-table worksheets', 'qet3-013.html#vComb'), L('Circuit lab', 'logic-gates.html#vLab'), L('Practice practical E: results tables', 'practical-e.html#vRes')]],
         ['2.2', 'Develop NAND or NOR only solutions for combinational logic circuits', [L('NAND-only lab', 'qet3-013.html#vComb'), L('NAND tasks in the circuit lab', 'logic-gates.html#vLab')]],
-        ['2.3', 'Apply minimisation techniques to develop solutions to combinational logic circuits', [SOON('Boolean algebra, De Morgan and Karnaugh maps')]],
-        ['2.4', 'Investigate the function of a combinational logic circuit and determine its truth tables', [L('Worksheets with logic probe', 'qet3-013.html#vComb'), L('Proteus: practice circuits', 'proteus-guide.html#comb')]],
-        ['2.5', 'Test NAND or NOR only equivalent solutions for combinational logic circuits', [L('NAND-only lab', 'qet3-013.html#vComb'), L('Proteus: NAND-only check', 'proteus-guide.html#nand')]]
+        ['2.3', 'Apply minimisation techniques to develop solutions to combinational logic circuits', [L('Simplify with algebra', 'boolean.html#vSim'), L('Karnaugh maps', 'boolean.html#vKm'), L('De Morgan', 'boolean.html#vLaw'), L('Expression explorer', 'boolean.html#vXp')]],
+        ['2.4', 'Investigate the function of a combinational logic circuit and determine its truth tables', [L('Worksheets with logic probe', 'qet3-013.html#vComb'), L('Proteus: practice circuits', 'proteus-guide.html#comb'), L('Practice practical E: build on screen', 'practical-e.html#vSim'), L('Practice practical E: breadboard', 'practical-e.html#vBB')]],
+        ['2.5', 'Test NAND or NOR only equivalent solutions for combinational logic circuits', [L('NAND-only lab', 'qet3-013.html#vComb'), L('Proteus: NAND-only check', 'proteus-guide.html#nand'), L('Practice practical E: task E3', 'practical-e.html#vSim')]]
       ] },
       { n: 3, t: 'Understand latches, flip-flops, tri-state devices and Schmitt triggers', acs: [
-        ['3.1', 'Demonstrate an understanding of latches and flip-flop circuits', [L('Latches and flip-flops', 'qet3-013.html#vFF'), SOON('Master-slave JK, clocked RS')]],
-        ['3.2', 'Explain the operation and application for switch de-bouncer circuits in logic systems', [L('S̄R̄ latch (NAND)', 'qet3-013.html#vFF', true), SOON('Switch debouncing')]],
-        ['3.3', 'Explain the sequence of operations for asynchronous and synchronous digital counters', [L('Ripple (asynchronous) counter', 'qet3-013.html#vCnt'), SOON('Synchronous counters, shift registers')]],
+        ['3.1', 'Demonstrate an understanding of latches and flip-flop circuits', [L('Latches and flip-flops (incl. clocked SR, master-slave JK, edge triggering)', 'qet3-013.html#vFF')]],
+        ['3.2', 'Explain the operation and application for switch de-bouncer circuits in logic systems', [L('Switch debouncing', 'sequential.html#vDb'), L('S̄R̄ latch', 'qet3-013.html#vFF')]],
+        ['3.3', 'Explain the sequence of operations for asynchronous and synchronous digital counters', [L('Async vs sync counters', 'sequential.html#vCnt'), L('Shift registers', 'sequential.html#vSr'), L('Ripple mod-N counter', 'qet3-013.html#vCnt')]],
         ['3.4', 'Demonstrate an understanding of the function and application of Schmitt triggers and tri-state devices', [L('Tri-state and Schmitt', 'qet3-013.html#vTS')]]
       ] },
       { n: 4, t: 'Be able to demonstrate a systems approach to the application of logic circuits and counters', acs: [
-        ['4.1', 'Explain the function of BCD 7-segment decoders and counters', [L('4510 / 4511 simulator', 'qet3-013.html#vCnt')]],
+        ['4.1', 'Explain the function of BCD 7-segment decoders and counters', [L('4510 / 4511 simulator', 'qet3-013.html#vCnt'), L('Shift registers in systems', 'sequential.html#vSr', true)]],
         ['4.2', 'Describe the connection and operation of a seven segment display', [L('4510 / 4511 simulator', 'qet3-013.html#vCnt'), L('Breadboard build', 'qet3-013-build.html')]],
         ['4.3', 'Demonstrate BCD to denary and denary to BCD conversions', [L('BCD', 'number-systems.html#bcd')]],
-        ['4.4', 'Calculate amplitude, pulse width and frequency from waveforms produced on oscilloscopes', [L('Reading a scope', 'signals.html#vScope'), L('Propagation delay cursors', 'qet3-013.html#vScope')]],
+        ['4.4', 'Calculate amplitude, pulse width and frequency from waveforms produced on oscilloscopes', [L('Reading a scope', 'signals.html#vScope'), L('Propagation delay cursors', 'qet3-013.html#vScope'), L('Practice practical D: propagation delay', 'practical-d.html#vPd')]],
         ['4.5', 'Verify the correct operation of a digital circuit design', [L('Breadboard build checks', 'qet3-013-build.html'), L('Proteus: counter', 'proteus-guide.html#cnt')]],
-        ['4.6', 'Appropriately use a range of test equipment', [L('Breadboard build', 'qet3-013-build.html'), L('Scope practice', 'signals.html#vScope'), L('Logic probe worksheets', 'qet3-013.html#vComb')]]
+        ['4.6', 'Appropriately use a range of test equipment', [L('Breadboard build', 'qet3-013-build.html'), L('Scope practice', 'signals.html#vScope'), L('Logic probe worksheets', 'qet3-013.html#vComb'), L('Practice practicals D and E', 'practical-d.html')]]
       ] }
     ],
-    revision: [L('Digital quiz (A · B · C topics)', 'qet3-013.html#vQuiz'), L('Signals questions', 'signals.html#vQuiz'), L('Logic families questions', 'logic-families.html#vQz'), L('Number systems mixed test', 'number-systems.html#mix'), L('Logic gates quiz', 'logic-gates.html#vQuiz')] },
+    revision: [L('Digital quiz (A · B · C topics)', 'qet3-013.html#vQuiz'), L('Signals questions', 'signals.html#vQuiz'), L('Logic families questions', 'logic-families.html#vQz'), L('Flip-flops, counters and registers questions', 'sequential.html#vQz'), L('Number systems mixed test', 'number-systems.html#mix'), L('Logic gates quiz', 'logic-gates.html#vQuiz')] },
   { id: 'q12', code: 'QET3-012', name: 'Analogue Electronics', sub: 'Coming soon', soon: true }
 ];
 let cur = get('ix-unit') || 'q13'; if (!UNITS.find(u => u.id === cur && !u.soon)) cur = 'q13';

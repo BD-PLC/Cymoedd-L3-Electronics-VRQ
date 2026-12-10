@@ -249,7 +249,7 @@ const STAGES = [
     <tr><td>Display completely dark</td><td>Common-anode display fitted? COM to 0 V? B̅I̅ HIGH?</td></tr>
     <tr><td>Display shows 8 all the time</td><td>L̅T̅ (pin 3) is LOW or floating</td></tr>
     <tr><td>Display freezes</td><td>LE (pin 5) is HIGH or floating</td></tr></table>
-    <div class="tip">Use the 4510/4511 simulator in the Digital trainer (tab 5) to predict what each fault should look like.</div>`, checks: [] }
+    <div class="tip">Use the 4510/4511 simulator in the Digital trainer (tab 4) to predict what each fault should look like.</div>`, checks: [] }
 ];
 let cur = Math.min(store.get('cur') ?? 0, STAGES.length - 1), view = 'step', power = true, ticks = store.get('ticks') || {};
 let count = 0, clk = 0, phase = 0;
