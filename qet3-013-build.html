@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ET3-013F Breadboard Build · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);--good:light-dark(#15803d,#4ade80);--bad:light-dark(#c0262d,#ff6b6b);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;line-height:1.15;flex:1}header h1 span{color:var(--teal);display:block;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.st:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;padding:14px max(2vw,12px);align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+h2{font-size:20px;margin:0 0 6px;line-height:1.2}h3{font-size:15px;margin:14px 0 6px}p{margin:6px 0}
+.hint{color:var(--mute);font-size:13.5px}
+.steps{display:grid;gap:5px}
+.st{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;width:100%;font-size:14px;min-height:40px}
+.st .n{font-family:"IBM Plex Mono",monospace;font-size:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sub);flex:none}
+.st[aria-current=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.st.done .n{background:var(--good);color:#fff}
+.boardwrap{overflow-x:auto;background:light-dark(#dfe6e8,#0b1416);border-radius:10px;padding:6px}
+#bb{display:block;width:100%;min-width:820px;height:auto}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.tools .sp{flex:1}
+.seg{display:flex;gap:4px}.seg button{border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:4px 10px;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+table.pl{width:100%;border-collapse:collapse;font-size:14px}
+.pl td,.pl th{border-top:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}.pl th{font-size:12px;color:var(--mute);font-weight:500;border-top:none}
+.pl td.k{white-space:nowrap}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid rgb(0 0 0 / .3)}
+.pl tr:hover td{background:var(--tealbg)}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.chk label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.chk input{width:18px;height:18px;margin-top:2px;accent-color:var(--teal);flex:none}
+.chk label:has(input:checked){border-color:var(--good);background:light-dark(#ecfdf3,#10291b)}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:14px}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:14px}
+.bom{width:100%;border-collapse:collapse;font-size:14px}.bom td,.bom th{border-top:1px solid var(--line);padding:4px 6px;text-align:left}.bom th{color:var(--mute);font-weight:500;font-size:12px;border-top:none}
+.bands{display:inline-flex;gap:2px;vertical-align:-2px}.bands i{width:7px;height:14px;border-radius:1px;border:1px solid rgb(0 0 0 / .25)}
+#tip{position:fixed;pointer-events:none;background:#0b2530;color:#fff;font:500 12px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;display:none;z-index:9}
+footer{color:var(--mute);font-size:12.5px;padding:4px max(2vw,12px) 20px}
+@media (max-width:1000px){main,.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html">← All units</a>
+  <h1>ET3-013F breadboard build <span>4093 clock → 4510 BCD counter → 4511 decoder → 7-segment display</span></h1>
+  <a class="btn sm" href="qet3-013.html">Digital trainer →</a>
+  <a class="btn sm" href="proteus-guide.html">Proteus guide →</a>
+</header>
+<main>
+  <div class="col">
+    <div class="card"><h2>Build stages</h2><div class="steps" id="steps"></div>
+      <p class="hint" style="margin-top:10px">Build one stage, test it, tick the checks, then move on. This is the systems approach the assessment asks for.</p></div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <div class="tools">
+        <button class="btn sm" id="prev">← Previous</button><button class="btn pri sm" id="next">Next stage →</button>
+        <span class="sp"></span>
+        <div class="seg" id="viewSeg"><button data-v="step" aria-pressed="true">Up to this stage</button><button data-v="all" aria-pressed="false">Finished board</button></div>
+        <button class="btn sm" id="powBtn">⏻ Power</button>
+      </div>
+      <div class="boardwrap"><svg id="bb" viewBox="0 0 950 640"></svg></div>
+      <p class="hint" style="margin:6px 0 0">New parts for this stage glow teal. Hover over a hole to see which holes it is connected to; hover over an IC pin to see its name. Display shown straddling the centre channel; if your display's pin rows are 0.6 in apart, use rows c and g in the same columns.</p>
+    </div>
+    <div class="g2">
+      <div class="card" id="stepText"></div>
+      <div class="col">
+        <div class="card"><h3 style="margin-top:0">Place these parts</h3><div id="parts"></div></div>
+        <div class="card"><h3 style="margin-top:0">Check before moving on</h3><ul class="chk" id="checks"></ul></div>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="tip"></div>
+<footer>Coleg y Cymoedd · Engineering. Practice guide for EAL QET3-013 ET3-013F. Layout drawn for a standard 830-point breadboard ×2; any working layout is acceptable. Ticks are saved in this browser only.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q13b-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q13b-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+
+/* ---------- breadboard geometry ---------- */
+const P = 14, X0 = 40, ROWS = { 'T+': 20, 'T-': 34, a: 62, b: 76, c: 90, d: 104, e: 118, f: 160, g: 174, h: 188, i: 202, j: 216, 'B-': 244, 'B+': 258 };
+const BOFF = b => (b - 1) * 320 + 12;
+const railCol = c => (c % 6 === 0 ? c - 1 : c);
+const H = (b, r, c) => { if (r.length === 2) c = railCol(c); return [X0 + (c - 1) * P, ROWS[r] + BOFF(b)]; };
+const parseH = s => { const m = s.match(/^(\d)([a-j]|T\+|T-|B\+|B-)(\d+)$/); return { b: +m[1], r: m[2], c: +m[3] }; };
+const hp = s => { const h = parseH(s); return H(h.b, h.r, h.c); };
+const holeName = s => { const h = parseH(s); const rn = { 'T+': 'top + rail', 'T-': 'top − rail', 'B+': 'bottom + rail', 'B-': 'bottom − rail' }[h.r]; return rn ? `${rn}` : `${h.r}${h.c}`; };
+const boardOf = s => parseH(s).b;
+
+/* ---------- resistor colours ---------- */
+const BAND = ['#111', '#7a4a1d', '#d22', '#f07a00', '#f3d000', '#1a9b3a', '#1f5fd1', '#7b3fbf', '#888', '#fff'];
+const BNAME = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white'];
+function bands(ohms) { const e = Math.floor(Math.log10(ohms)) - 1, d = Math.round(ohms / 10 ** e); return [Math.floor(d / 10), d % 10, e]; }
+const fmtR = o => o >= 1e6 ? o / 1e6 + ' MΩ' : o >= 1e3 ? o / 1e3 + ' kΩ' : o + ' Ω';
+const bandHTML = o => `<span class="bands">${bands(o).map(i => `<i style="background:${BAND[i]}"></i>`).join('')}<i style="background:#c9a227"></i></span> ${bands(o).map(i => BNAME[i]).join(', ')}, gold`;
+
+/* ---------- parts (s = stage) ---------- */
+const W = (s, a, b, colr, note) => ({ s, t: 'w', a, b, col: colr, note });
+const R = (s, a, b, v, note) => ({ s, t: 'r', a, b, v, note });
+const PART = [];
+const add = p => PART.push(p);
+// stage 1: power
+add(W(1, '1T+2', '1B+2', 'red', 'link the + rails'));
+add(W(1, '1T-3', '1B-3', 'black', 'link the − rails'));
+add({ s: 1, t: 'ce', a: '1T+8', b: '1T-8', v: '47 µF', note: 'supply decoupling: stripe (−) to the − rail' });
+// stage 2: 4093 astable
+const IC4093 = ['1A', '1B', '1Y', '2Y', '2A', '2B', 'VSS', '3A', '3B', '3Y', '4Y', '4A', '4B', 'VDD'];
+add({ s: 2, t: 'ic', b: 1, c: 5, name: '4093', pins: IC4093, note: 'notch to the left, pin 1 at f5' });
+add(W(2, '1a5', '1T+5', 'red', 'pin 14 (VDD) to +9 V'));
+add(W(2, '1j11', '1B-11', 'black', 'pin 7 (VSS) to 0 V'));
+add(W(2, '1i5', '1i6', 'white', 'join pins 1 and 2'));
+add(R(2, '1h5', '1h7', 1e6, 'feedback resistor, pin 1/2 to pin 3'));
+add({ s: 2, t: 'ce', a: '1j6', b: '1B-7', v: '1 µF', note: 'timing capacitor: + to pin 2 column, stripe to 0 V' });
+add(W(2, '1i9', '1i10', 'white', 'join pins 5 and 6'));
+add(W(2, '1g7', '1g9', 'yellow', 'pin 3 to pins 5/6 (second gate inverts the clock)'));
+add(W(2, '1a6', '1T-6', 'black', 'unused input pin 13 to 0 V'));
+add(W(2, '1a7', '1T-7', 'black', 'unused input pin 12 to 0 V'));
+add(W(2, '1a10', '1T-10', 'black', 'unused input pin 9 to 0 V'));
+add(W(2, '1a11', '1T-11', 'black', 'unused input pin 8 to 0 V'));
+// stage 3: clock LED
+add(W(3, '1h8', '1h13', 'green', 'pin 4 to the LED cathode column'));
+add({ s: 3, t: 'led', a: '1g14', k: '1g13', note: 'clock LED: long leg (anode) in g14, flat side (cathode) in g13' });
+add(R(3, '1j14', '1B+14', 680, 'LED current limit, to +9 V'));
+// stage 4: 4510
+const IC4510 = ['PE', 'Q4', 'P4', 'P1', 'C̅I̅', 'Q1', 'C̅O̅', 'VSS', 'RESET', 'U/D̅', 'Q2', 'P2', 'P3', 'Q3', 'CLK', 'VDD'];
+add({ s: 4, t: 'ic', b: 1, c: 22, name: '4510', pins: IC4510, note: 'notch to the left, pin 1 at f22' });
+add(W(4, '1a22', '1T+22', 'red', 'pin 16 (VDD) to +9 V'));
+add(W(4, '1j29', '1B-29', 'black', 'pin 8 (VSS) to 0 V'));
+add(W(4, '1j22', '1B-22', 'black', 'pin 1 PE (load) held LOW'));
+add(W(4, '1j24', '1B-23', 'black', 'pin 3 P4 LOW'));
+add(W(4, '1j25', '1B-25', 'black', 'pin 4 P1 LOW'));
+add(W(4, '1j26', '1B-26', 'black', 'pin 5 C̅I̅ (carry in) LOW = count enabled'));
+add(W(4, '1a25', '1T+25', 'red', 'pin 13 P3 HIGH'));
+add(W(4, '1a26', '1T+26', 'red', 'pin 12 P2 HIGH'));
+add(W(4, '1a28', '1T+28', 'red', 'pin 10 U/D̅ HIGH = count up'));
+add(R(4, '1a29', '1T-29', 1e4, 'RESET pull-down: holds pin 9 LOW'));
+add({ s: 4, t: 'sw', a: '1c29', b: '1c31', note: 'RESET push switch between pin 9 column and c31' });
+add(W(4, '1a31', '1T+31', 'red', 'other side of the switch to +9 V'));
+add(W(4, '1j7', '1d23', 'yellow', 'clock: 4093 pin 3 to 4510 pin 15 (CLK)'));
+// stage 5: LED drivers D C B A
+const DRV = [['D', 36, '1j23', 'Q4 pin 2'], ['C', 43, '1b24', 'Q3 pin 14'], ['B', 50, '1b27', 'Q2 pin 11'], ['A', 57, '1j27', 'Q1 pin 6']];
+const DCOL = { A: 'orange', B: 'blue', C: 'green', D: 'purple' };
+DRV.forEach(([n, x, src, pn]) => {
+  add({ s: 5, t: 'q', b: 1, r: 'h', c: x, name: 'BC547', note: `${n} driver: flat face towards you, C-B-E = h${x}, h${x + 1}, h${x + 2}` });
+  add(W(5, `1j${x + 2}`, `1B-${x + 2}`, 'black', `${n} emitter to 0 V`));
+  add(R(5, `1g${x + 1}`, `1g${x + 4}`, 47e3, `${n} base resistor`));
+  add({ s: 5, t: 'led', a: `1e${x}`, k: `1f${x}`, note: `${n} LED across the centre channel: anode (long leg) e${x}, cathode f${x}` });
+  add(R(5, `1a${x}`, `1T+${x}`, 680, `${n} LED resistor to +9 V`));
+  add(W(5, src, `1j${x + 4}`, DCOL[n], `output ${n} (${pn}) to its base resistor`));
+});
+// stage 7: board 2 power + 4511
+add(W(7, '1B+62', '2T+62', 'red', 'board 1 + rail to board 2 + rail'));
+add(W(7, '1B-61', '2T-61', 'black', 'board 1 − rail to board 2 − rail'));
+add(W(7, '2T+2', '2B+2', 'red', 'link board 2 + rails'));
+add(W(7, '2T-3', '2B-3', 'black', 'link board 2 − rails'));
+add({ s: 7, t: 'ce', a: '2T+8', b: '2T-8', v: '47 µF', note: 'decoupling for board 2' });
+const IC4511 = ['B', 'C', 'L̅T̅', 'B̅I̅', 'LE', 'D', 'A', 'VSS', 'e', 'd', 'c', 'b', 'a', 'g', 'f', 'VDD'];
+add({ s: 7, t: 'ic', b: 2, c: 10, name: '4511', pins: IC4511, note: 'notch to the left, pin 1 at f10' });
+add(W(7, '2a10', '2T+10', 'red', 'pin 16 (VDD) to +9 V'));
+add(W(7, '2j17', '2B-17', 'black', 'pin 8 (VSS) to 0 V'));
+add(W(7, '2j12', '2B+12', 'red', 'pin 3 L̅T̅ (lamp test) HIGH'));
+add(W(7, '2j13', '2B+13', 'red', 'pin 4 B̅I̅ (blanking) HIGH'));
+add(W(7, '2j14', '2B-14', 'black', 'pin 5 LE (latch enable) LOW'));
+// stage 8: BCD links
+add(W(8, '1i27', '2i16', 'orange', 'A: 4510 pin 6 to 4511 pin 7'));
+add(W(8, '1c27', '2j10', 'blue', 'B: 4510 pin 11 to 4511 pin 1'));
+add(W(8, '1c24', '2j11', 'green', 'C: 4510 pin 14 to 4511 pin 2'));
+add(W(8, '1i23', '2j15', 'purple', 'D: 4510 pin 2 to 4511 pin 6'));
+// stage 9: segment resistors + display
+add({ s: 9, t: 'disp', b: 2, c: 44, note: 'common-cathode display, decimal point bottom right: top pins g f COM a b in e44–e48, bottom pins e d COM c DP in f44–f48' });
+const SEGS = [['a', 13, 22, '2a47'], ['b', 14, 24, '2a48'], ['c', 15, 26, '2j47'], ['d', 16, 28, '2j45'], ['e', 17, 30, '2j44'], ['f', 11, 32, '2a45'], ['g', 12, 34, '2a44']];
+const SCOL = { a: 'orange', b: 'yellow', c: 'green', d: 'blue', e: 'purple', f: 'grey', g: 'white' };
+SEGS.forEach(([sg, pc, rc, dst]) => {
+  add(W(9, `2b${pc}`, `2b${rc}`, SCOL[sg], `segment ${sg}: 4511 output to resistor column ${rc}`));
+  add(R(9, `2d${rc}`, `2g${rc}`, 680, `segment ${sg} resistor across the channel`));
+  add(W(9, `2i${rc}`, dst, SCOL[sg], `segment ${sg} to the display`));
+});
+add(W(9, '2b46', '2T-46', 'black', 'display common cathode (top COM) to 0 V'));
+add(W(9, '2i46', '2B-46', 'black', 'display common cathode (bottom COM) to 0 V'));
+
+/* ---------- stages ---------- */
+const STAGES = [
+  { t: 'Prepare', text: `<p>This guide builds the ET3-013F circuit on <b>two</b> breadboards: board 1 has the clock, counter and BCD indicator LEDs; board 2 has the decoder and display.</p>
+    <h3>Component list</h3><table class="bom"><tr><th>Qty</th><th>Part</th><th>Notes</th></tr>
+    <tr><td>1</td><td>4093B quad Schmitt NAND</td><td>clock (astable)</td></tr><tr><td>1</td><td>4510B BCD up/down counter</td><td></td></tr><tr><td>1</td><td>4511B BCD to 7-segment decoder</td><td></td></tr>
+    <tr><td>1</td><td>Common-cathode 7-segment display</td><td>check it is <b>not</b> common anode</td></tr><tr><td>4</td><td>BC547 npn transistor</td><td>LED drivers</td></tr><tr><td>5</td><td>Red LED</td><td>1 clock, 4 BCD</td></tr>
+    <tr><td>12</td><td>680 Ω</td><td>${bandHTML(680)}</td></tr><tr><td>4</td><td>47 kΩ</td><td>${bandHTML(47e3)}</td></tr><tr><td>1</td><td>10 kΩ</td><td>${bandHTML(1e4)}</td></tr><tr><td>1</td><td>1 MΩ</td><td>${bandHTML(1e6)}</td></tr>
+    <tr><td>1</td><td>1 µF electrolytic</td><td>timing</td></tr><tr><td>2</td><td>47 µF electrolytic</td><td>decoupling</td></tr><tr><td>1</td><td>Miniature push switch</td><td>RESET</td></tr><tr><td></td><td>Wire links, 2 breadboards</td><td></td></tr></table>
+    <div class="warn"><b>CMOS ICs are static-sensitive.</b> Use the anti-static mat and wrist strap, keep ICs in their foam until needed, and never insert or remove them with the power on.</div>
+    <p>Set the bench supply to <b>9 V</b> with the current limit at about <b>100 mA</b>, then switch the output <b>off</b> before you connect it.</p>`,
+    checks: ['I have every component on the list', 'I have checked the display is common cathode', 'The supply is set to 9 V, current limited, and switched off'] },
+  { t: 'Power rails', text: `<p>Connect the supply leads: <b>+9 V</b> to the top <b>+</b> rail and <b>0 V</b> to the top <b>−</b> rail of board 1. Link the top rails to the bottom rails so both halves of the board are powered.</p>
+    <p>The 47 µF capacitor smooths the supply and stops the ICs upsetting each other when they switch.</p>
+    <div class="warn">Electrolytic capacitors are polarised. The stripe marks the <b>negative</b> leg; it goes to the − rail. Fitted backwards they can overheat and burst.</div>
+    <div class="tip">On some breadboards the rails are split in the middle. If yours are, add a link across the gap.</div>`,
+    checks: ['Power on: meter reads about 9 V between the top + and − rails', 'Meter reads about 9 V between the bottom + and − rails', 'Supply current is near zero (nothing is fitted yet)'] },
+  { t: '4093 astable (clock)', text: `<p>One Schmitt NAND gate with its inputs joined acts as an inverter. With a 1 MΩ resistor feeding back from output to input and a 1 µF capacitor to 0 V, it oscillates at about <b>1 Hz</b>.</p>
+    <p>The second gate (pins 5 and 6 → pin 4) buffers and inverts the clock to drive the clock LED in the next stage.</p>
+    <div class="warn"><b>Every unused CMOS input must be connected.</b> Gates 3 and 4 are not used, so their inputs (pins 8, 9, 12, 13) are tied to 0 V. A floating CMOS input can make the chip oscillate, get hot or behave randomly.</div>`,
+    checks: ['Power off while fitting the IC; notch to the left', 'Meter: pin 14 to pin 7 reads about 9 V', 'Logic probe on pin 3 shows a pulse about once a second', 'Logic probe on pin 4 pulses in the opposite sense to pin 3'] },
+  { t: 'Clock LED', text: `<p>The LED and its 680 Ω resistor connect from +9 V to pin 4. When pin 4 goes LOW, current flows and the LED lights.</p>
+    <p>Current ≈ (9 V − 2 V) ÷ 680 Ω ≈ 10 mA.</p><div class="tip">LED polarity: the <b>long leg is the anode (+)</b>; the flat on the rim marks the cathode.</div>`,
+    checks: ['The clock LED flashes at about 1 Hz', 'If it does not: LED the right way round? 680 Ω to the + rail?'] },
+  { t: '4510 counter', text: `<p>Every input of the 4510 must be connected for it to work. For basic counting:</p>
+    <ul><li>PE (load) pin 1 LOW, carry-in C̅I̅ pin 5 LOW</li><li>U/D̅ pin 10 HIGH to count up</li><li>Preset inputs P1–P4 tied LOW or HIGH (they are only used when PE is HIGH)</li><li>RESET pin 9 held LOW by the 10 kΩ pull-down; the push switch takes it HIGH</li><li>CLK pin 15 from 4093 pin 3</li></ul>
+    <div class="tip">The 10 kΩ pull-down matters: without it, RESET floats when the switch is released, and the counter may stay reset or reset at random.</div>`,
+    checks: ['Meter: pin 16 to pin 8 reads about 9 V', 'Logic probe on pin 15 (CLK) pulses with the clock LED', 'Logic probe on pin 6 (Q1) changes state on every clock pulse', 'Logic probe on pin 11 (Q2) changes at half the rate of pin 6'] },
+  { t: 'BCD indicator LEDs', text: `<p>A 4000-series output cannot supply enough current to light an LED brightly, so each output drives a BC547 transistor through a 47 kΩ base resistor. The transistor switches the LED and its 680 Ω resistor.</p>
+    <p>The LEDs read <b>D C B A</b> from left to right, so you can read the binary count directly.</p>
+    <div class="tip">BC547 pins: hold it with the flat face towards you and legs down: <b>C B E</b> from left to right. Each LED sits across the centre channel, linking its 680 Ω resistor (top half) to its transistor's collector (bottom half).</div>`,
+    checks: ['The LEDs count in binary 0000 → 1001, then back to 0000', 'Every LED works (watch for 0111 → 1000)', 'If one LED never lights: check its transistor orientation and the wire from the 4510'] },
+  { t: 'Test the counter', text: `<p>Test the counter thoroughly before building the decoder. Answer these in your <b>ET3-013F results table</b>:</p><ol><li>What happens when you press the RESET switch?</li><li>What happens when you connect the U/D̅ input LOW instead of HIGH? (Power off, move the pin 10 link from the + rail to the − rail, power on, then put it back.)</li></ol>
+    <div class="tip">Don't dismantle anything: you need this counter working for the next stage.</div>`,
+    checks: ['I have observed the effect of RESET and recorded it', 'I have observed the effect of U/D̅ LOW and recorded it', 'U/D̅ is back to HIGH and the counter counts up again'] },
+  { t: '4511 decoder power', text: `<p>Board 2 takes its supply from board 1. Fit the 4511 and connect its power and control pins for normal operation:</p>
+    <ul><li>L̅T̅ (lamp test) pin 3 HIGH</li><li>B̅I̅ (blanking) pin 4 HIGH (the EAL pack calls this ripple blanking)</li><li>LE (latch enable / store) pin 5 LOW so the outputs follow the inputs</li></ul>`,
+    checks: ['Meter: 4511 pin 16 to pin 8 reads about 9 V', 'L̅T̅ and B̅I̅ are HIGH and LE is LOW (check with the logic probe)'] },
+  { t: 'BCD links', text: `<p>Connect the four counter outputs to the 4511 inputs. The 4510 and 4511 both call their bits A (1s), B (2s), C (4s) and D (8s), but <b>the pin numbers are different</b> on the two chips.</p>
+    <table class="bom"><tr><th>Bit</th><th>4510 pin</th><th>4511 pin</th></tr><tr><td>A</td><td>6</td><td>7</td></tr><tr><td>B</td><td>11</td><td>1</td></tr><tr><td>C</td><td>14</td><td>2</td></tr><tr><td>D</td><td>2</td><td>6</td></tr></table>
+    <p class="hint">Use a different wire colour for each bit to make checking easier.</p>`,
+    checks: ['Logic probe on 4511 pins 7, 1, 2, 6 matches the A, B, C, D LEDs', 'Logic probe on 4511 pin 13 (segment a) changes as the count changes'] },
+  { t: 'Segments and display', text: `<p>Each 4511 output drives one segment through a 680 Ω resistor. Here the resistors sit across the centre channel, which keeps the layout tidy.</p>
+    <table class="bom"><tr><th>Segment</th><th>4511 pin</th><th>Display pin</th></tr>${[['a', 13, 7], ['b', 12, 6], ['c', 11, 4], ['d', 10, 2], ['e', 9, 1], ['f', 15, 9], ['g', 14, 10]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}<tr><td>COM</td><td>0 V</td><td>3 and 8</td></tr></table>
+    <div class="tip">Display pin numbers vary between makers. Check yours with a meter on diode test (red lead on a segment, black on COM) before wiring, and adjust if needed.</div>`,
+    checks: ['The display counts 0 to 9 in step with the LEDs', 'Every digit looks right (no missing or extra segments)', 'The circuit is complete: show your assessor'] },
+  { t: 'Fault finding', text: `<p>Work from the clock towards the display, checking each block with the logic probe.</p>
+    <table class="bom"><tr><th>Symptom</th><th>Check</th></tr>
+    <tr><td>Nothing works</td><td>Supply on? Rails linked? IC power pins (4093: 14/7, 4510 and 4511: 16/8)?</td></tr>
+    <tr><td>Clock LED does not flash</td><td>1 MΩ between pin 3 and pins 1/2; 1 µF polarity; pins 1 and 2 joined; LED polarity</td></tr>
+    <tr><td>Clock flashes, counter stuck at 0</td><td>RESET pull-down fitted? Switch rotated 90° (always closed)? CLK wire on pin 15?</td></tr>
+    <tr><td>Counter stuck on one value</td><td>C̅I̅ (pin 5) must be LOW; PE (pin 1) must be LOW</td></tr>
+    <tr><td>Counts wrong sequence</td><td>Output wires swapped: check A–D against the pin table</td></tr>
+    <tr><td>Display shows strange shapes</td><td>Segment wires swapped: compare each digit with the 4511 truth table</td></tr>
+    <tr><td>Display completely dark</td><td>Common-anode display fitted? COM to 0 V? B̅I̅ HIGH?</td></tr>
+    <tr><td>Display shows 8 all the time</td><td>L̅T̅ (pin 3) is LOW or floating</td></tr>
+    <tr><td>Display freezes</td><td>LE (pin 5) is HIGH or floating</td></tr></table>
+    <div class="tip">Use the 4510/4511 simulator in the Digital trainer (tab 5) to predict what each fault should look like.</div>`, checks: [] }
+];
+let cur = Math.min(store.get('cur') ?? 0, STAGES.length - 1), view = 'step', power = true, ticks = store.get('ticks') || {};
+let count = 0, clk = 0, phase = 0;
+
+/* ---------- drawing ---------- */
+const WCOL = { red: '#d42020', black: '#222', yellow: '#e8b500', green: '#1d9a3d', white: '#e8e8e8', orange: '#f07a00', blue: '#1f5fd1', purple: '#8b3fd1', grey: '#888' };
+function wirePath(a, b) {
+  const [x1, y1] = hp(a), [x2, y2] = hp(b), dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy);
+  let h = Math.min(60, d * 0.22) + 4; if (d < 20) h = 6;
+  const nx = -dy / d, ny = dx / d, sgn = (ny < 0 || (ny === 0 && nx < 0)) ? 1 : -1;
+  return `M${x1},${y1} Q${(x1 + x2) / 2 + nx * h * sgn},${(y1 + y2) / 2 + ny * h * sgn} ${x2},${y2}`;
+}
+function drawBoard(b) {
+  const oy = BOFF(b); let s = `<rect x="18" y="${oy}" width="914" height="278" rx="8" fill="#f6f4ee" stroke="#cfcac0"/>`;
+  s += `<rect x="18" y="${oy + 132}" width="914" height="14" fill="#e6e2d8"/>`;
+  s += `<text x="926" y="${oy + 140}" text-anchor="end" style="font:600 10px 'IBM Plex Sans',sans-serif;fill:#9a948a">BOARD ${b}</text>`;
+  [['T+', '#d42020'], ['T-', '#1f5fd1'], ['B-', '#1f5fd1'], ['B+', '#d42020']].forEach(([r, c]) => { const y = ROWS[r] + oy; s += `<line x1="30" x2="920" y1="${y + (r.endsWith('+') ? -8 : 8) * (r[0] === 'T' ? 1 : -1)}" y2="${y + (r.endsWith('+') ? -8 : 8) * (r[0] === 'T' ? 1 : -1)}" stroke="${c}" stroke-width="1.2" opacity=".6"/><text x="24" y="${y + 4}" style="font:700 11px 'IBM Plex Mono',monospace;fill:${c}" text-anchor="middle">${r[1] === '+' ? '+' : '−'}</text>`; });
+  for (let c = 1; c <= 63; c++) {
+    const x = X0 + (c - 1) * P;
+    if (c === 1 || c % 5 === 0) { s += `<text x="${x}" y="${oy + 52}" text-anchor="middle" style="font:500 8.5px 'IBM Plex Mono',monospace;fill:#9a948a">${c}</text><text x="${x}" y="${oy + 232}" text-anchor="middle" style="font:500 8.5px 'IBM Plex Mono',monospace;fill:#9a948a">${c}</text>`; }
+    'abcdefghij'.split('').forEach(r => { s += `<rect class="hole" data-h="${b}${r}${c}" x="${x - 3}" y="${ROWS[r] + oy - 3}" width="6" height="6" rx="1" fill="#3d3a36"/>`; });
+    if (c % 6 !== 0) ['T+', 'T-', 'B-', 'B+'].forEach(r => { s += `<rect class="hole" data-h="${b}${r}${c}" x="${x - 3}" y="${ROWS[r] + oy - 3}" width="6" height="6" rx="1" fill="#3d3a36"/>`; });
+  }
+  'abcdefghij'.split('').forEach(r => { s += `<text x="${X0 - 12}" y="${ROWS[r] + oy + 3}" text-anchor="middle" style="font:500 9px 'IBM Plex Mono',monospace;fill:#9a948a">${r}</text>`; });
+  return s;
+}
+function legs(a, b, mid) { return `<line x1="${a[0]}" y1="${a[1]}" x2="${mid[0]}" y2="${mid[1]}" stroke="#9aa3a6" stroke-width="1.6"/><line x1="${b[0]}" y1="${b[1]}" x2="${mid[0]}" y2="${mid[1]}" stroke="#9aa3a6" stroke-width="1.6"/>`; }
+function drawPart(p, st) {
+  const on = power && st !== 'future';
+  const cnt = power ? count : 0;
+  let s = '';
+  if (p.t === 'w') { const c = WCOL[p.col]; s += `<path d="${wirePath(p.a, p.b)}" fill="none" stroke="#0006" stroke-width="5.5" stroke-linecap="round"/><path d="${wirePath(p.a, p.b)}" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>`; [p.a, p.b].forEach(h => { const [x, y] = hp(h); s += `<circle cx="${x}" cy="${y}" r="2.6" fill="#bbb" stroke="#555" stroke-width=".8"/>`; }); }
+  else if (p.t === 'r') {
+    const a = hp(p.a), b = hp(p.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, d = Math.hypot(b[0] - a[0], b[1] - a[1]), L = Math.min(30, Math.max(18, d - 6));
+    s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#9aa3a6" stroke-width="1.6"/><g transform="translate(${mx},${my}) rotate(${ang})"><rect x="${-L / 2}" y="-4.5" width="${L}" height="9" rx="4" fill="#e3c99a" stroke="#a88b5a" stroke-width=".8"/>`;
+    const bd = bands(p.v); [...bd, 'gold'].forEach((v, i) => { const bx = -L / 2 + 4 + i * (L - 8) / 4.2 + (i === 3 ? 2 : 0); s += `<rect x="${bx}" y="-4.5" width="2.6" height="9" fill="${v === 'gold' ? '#c9a227' : BAND[v]}"/>`; });
+    s += `</g>`;
+  }
+  else if (p.t === 'ce') { const a = hp(p.a), b = hp(p.b), m = [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2]; s += legs(a, b, m) + `<circle cx="${m[0]}" cy="${m[1]}" r="${p.v === '1 µF' ? 7 : 9}" fill="#2b4fa8" stroke="#183170"/><path d="M${m[0] - 3},${m[1] - (p.v === '1 µF' ? 6.5 : 8.5)} a${p.v === '1 µF' ? 7 : 9},${p.v === '1 µF' ? 7 : 9} 0 0 0 0,${p.v === '1 µF' ? 13 : 17}" fill="#c9d3ea" opacity=".8" transform="rotate(${Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI + 90} ${m[0]} ${m[1]})"/><text x="${m[0] + 12}" y="${m[1] + 4}" style="font:600 9px 'IBM Plex Mono',monospace;fill:#333">${p.v}</text>`; }
+  else if (p.t === 'led') {
+    const a = hp(p.a), k = hp(p.k), m = [(a[0] + k[0]) / 2, (a[1] + k[1]) / 2 - (a[1] === k[1] ? 9 : 0)];
+    let lit = false;
+    if (on && p.k === '1g13') lit = !clk && cur >= 3;
+    const di = DRV.find(d => p.a === `1e${d[1]}`); if (on && di && cur >= 5) lit = !!((cnt >> 'ABCD'.indexOf(di[0])) & 1);
+    s += legs(a, k, m) + `<circle cx="${m[0]}" cy="${m[1]}" r="7" fill="${lit ? '#ff3b30' : '#a8302b'}" stroke="#6b1512" ${lit ? 'style="filter:drop-shadow(0 0 6px #ff3b30)"' : ''}/><circle cx="${m[0] - 2}" cy="${m[1] - 2}" r="2" fill="#fff" opacity=".5"/>`;
+    if (di) s += `<text x="${m[0] - 14}" y="${m[1] + 4}" style="font:700 11px 'IBM Plex Sans',sans-serif;fill:#333" text-anchor="middle">${di[0]}</text>`;
+  }
+  else if (p.t === 'q') { const pts = [0, 1, 2].map(i => H(p.b, p.r, p.c + i)), cx = pts[1][0], cy = pts[1][1] + 6; pts.forEach(q => s += `<line x1="${q[0]}" y1="${q[1]}" x2="${q[0]}" y2="${cy}" stroke="#9aa3a6" stroke-width="1.6"/>`); s += `<path d="M${cx - 16},${cy - 2} A16,14 0 0 0 ${cx + 16},${cy - 2} Z" fill="#222" stroke="#000"/><text x="${cx}" y="${cy + 7}" text-anchor="middle" style="font:600 6.5px 'IBM Plex Mono',monospace;fill:#ddd">547</text>`; }
+  else if (p.t === 'sw') { const a = hp(p.a), b = hp(p.b), m = [(a[0] + b[0]) / 2, a[1]]; s += `<rect x="${m[0] - 13}" y="${m[1] - 13}" width="26" height="26" rx="3" fill="#333" stroke="#111"/><circle cx="${m[0]}" cy="${m[1]}" r="7" fill="#777" stroke="#222"/><circle cx="${a[0]}" cy="${a[1]}" r="2.4" fill="#ccc"/><circle cx="${b[0]}" cy="${b[1]}" r="2.4" fill="#ccc"/><text x="${m[0]}" y="${m[1] - 17}" text-anchor="middle" style="font:700 8px 'IBM Plex Sans',sans-serif;fill:#333">RESET</text>`; }
+  else if (p.t === 'ic') {
+    const n = p.pins.length, h = n / 2, x1 = X0 + (p.c - 1) * P - 8, x2 = X0 + (p.c + h - 2) * P + 8, oy = BOFF(p.b);
+    s += `<rect x="${x1}" y="${ROWS.e + oy - 7}" width="${x2 - x1}" height="${ROWS.f - ROWS.e + 14}" rx="3" fill="#24292b" stroke="#000"/><path d="M${x1},${(ROWS.e + ROWS.f) / 2 + oy - 6} a6,6 0 0 1 0,12" fill="#555"/><circle cx="${x1 + 7}" cy="${ROWS.f + oy - 3}" r="2" fill="#666"/>`;
+    s += `<text x="${(x1 + x2) / 2}" y="${(ROWS.e + ROWS.f) / 2 + oy + 4}" text-anchor="middle" style="font:600 11px 'IBM Plex Mono',monospace;fill:#e8ecec">${p.name}</text>`;
+    p.pins.forEach((nm, i) => { const bot = i < h, c = bot ? p.c + i : p.c + (n - 1 - i), [x, y] = H(p.b, bot ? 'f' : 'e', c); s += `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" fill="#c9cfd1" class="pinr" data-t="${p.name} pin ${i + 1}: ${nm}"/><text x="${x}" y="${y + (bot ? -9 : 13)}" text-anchor="middle" style="font:500 6.5px 'IBM Plex Mono',monospace;fill:#aab3b5;pointer-events:none">${i + 1}</text>`; });
+  }
+  else if (p.t === 'disp') {
+    const [xa, ya] = H(p.b, 'e', p.c), [xb, yb] = H(p.b, 'f', p.c + 4);
+    const sg = power && cur >= 9 && st !== 'future' ? ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '0011111', '1110000', '1111111', '1110011'][cnt] : '0000000';
+    const x = xa - 10, y = ya - 34, w = xb - xa + 20, hh = yb - ya + 68;
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="4" fill="#1b2023" stroke="#000"/>`;
+    const ox = x + 16, oy2 = y + 12, sw = w - 34, sh = hh - 26, t = 6, c = i => sg[i] === '1' ? '#ff3b30' : '#3a2423';
+    const Rr = (i, rx, ry, rw, rh) => `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="2.5" fill="${c(i)}" ${sg[i] === '1' ? 'style="filter:drop-shadow(0 0 3px #ff3b30)"' : ''}/>`;
+    s += Rr(0, ox + t, oy2, sw - 2 * t, t) + Rr(1, ox + sw - t, oy2 + t, t, sh / 2 - 1.5 * t) + Rr(2, ox + sw - t, oy2 + sh / 2 + t / 2, t, sh / 2 - 1.5 * t) + Rr(3, ox + t, oy2 + sh - t, sw - 2 * t, t) + Rr(4, ox, oy2 + sh / 2 + t / 2, t, sh / 2 - 1.5 * t) + Rr(5, ox, oy2 + t, t, sh / 2 - 1.5 * t) + Rr(6, ox + t, oy2 + sh / 2 - t / 2, sw - 2 * t, t);
+    s += `<circle cx="${x + w - 7}" cy="${y + hh - 8}" r="2.5" fill="#3a2423"/>`;
+    ['g', 'f', 'COM', 'a', 'b'].forEach((n, i) => { const [px, py] = H(p.b, 'e', p.c + i); s += `<rect x="${px - 3}" y="${py - 3}" width="6" height="6" fill="#c9cfd1" class="pinr" data-t="display pin ${10 - i}: ${n}"/>`; });
+    ['e', 'd', 'COM', 'c', 'DP'].forEach((n, i) => { const [px, py] = H(p.b, 'f', p.c + i); s += `<rect x="${px - 3}" y="${py - 3}" width="6" height="6" fill="#c9cfd1" class="pinr" data-t="display pin ${i + 1}: ${n}"/>`; });
+  }
+  if (st === 'new') return `<g style="filter:drop-shadow(0 0 4px #2cc3c3) drop-shadow(0 0 2px #2cc3c3)">${s}</g>`;
+  return s;
+}
+const ORDER = { ic: 0, disp: 0, q: 1, sw: 1, r: 2, ce: 2, led: 3, w: 4 };
+function renderBoard() {
+  let s = drawBoard(1) + drawBoard(2);
+  const vis = PART.filter(p => view === 'all' || p.s <= cur).sort((a, b) => ORDER[a.t] - ORDER[b.t] || a.s - b.s);
+  // non-new first, then new on top
+  vis.filter(p => !(view === 'step' && p.s === cur)).forEach(p => s += drawPart(p, 'old'));
+  vis.filter(p => view === 'step' && p.s === cur).forEach(p => s += drawPart(p, 'new'));
+  s += `<g id="hl"></g>`;
+  if (power && cur >= 1) s += `<text x="30" y="8" style="font:600 10px 'IBM Plex Sans',sans-serif;fill:#d42020">● 9 V ON</text>`;
+  $('bb').innerHTML = s;
+}
+function describe(p) {
+  const loc = h => `<span class="mono">${boardOf(h) === 2 ? 'B2 ' : ''}${holeName(h)}</span>`;
+  const T = { w: 'Wire link', r: `Resistor ${fmtR(p.v)}`, ce: `Capacitor ${p.v}`, led: 'LED', q: 'BC547', sw: 'Push switch', ic: `IC ${p.name}`, disp: '7-segment display' }[p.t];
+  let where = '';
+  if (p.t === 'w' || p.t === 'r' || p.t === 'sw') where = `${loc(p.a)} → ${loc(p.b)}`;
+  if (p.t === 'ce') where = `+ ${loc(p.a)}, − ${loc(p.b)}`;
+  if (p.t === 'led') where = `anode ${loc(p.a)}, cathode ${loc(p.k)}`;
+  if (p.t === 'q') where = `C B E ${p.r}${p.c}–${p.r}${p.c + 2}${p.b === 2 ? ' (board 2)' : ''}`;
+  if (p.t === 'ic') where = `board ${p.b}, pin 1 at f${p.c}`;
+  if (p.t === 'disp') where = `board ${p.b}, cols ${p.c}–${p.c + 4}`;
+  const sw = p.t === 'w' ? `<span class="sw" style="background:${WCOL[p.col]}"></span>` : p.t === 'r' ? `<span class="bands" style="margin-right:6px">${bands(p.v).map(i => `<i style="background:${BAND[i]}"></i>`).join('')}</span>` : '';
+  return `<tr><td class="k">${sw}${T}</td><td>${where}<br><span class="hint">${p.note || ''}</span></td></tr>`;
+}
+function render() {
+  $('steps').innerHTML = STAGES.map((st, i) => { const tk = st.checks.length && st.checks.every((_, k) => ticks[i + ':' + k]); return `<button class="st ${tk ? 'done' : ''}" data-i="${i}" aria-current="${i === cur}"><span class="n">${tk ? '✓' : i}</span>${st.t}</button>`; }).join('');
+  const st = STAGES[cur];
+  $('stepText').innerHTML = `<h2>${cur}. ${st.t}</h2>${st.text}`;
+  const parts = PART.filter(p => p.s === cur);
+  $('parts').innerHTML = parts.length ? `<table class="pl"><tr><th>Part</th><th>Where (board 1 unless marked B2)</th></tr>${parts.map(describe).join('')}</table>` : '<p class="hint">No new parts in this stage.</p>';
+  $('checks').innerHTML = st.checks.length ? st.checks.map((c, k) => `<li><label><input type="checkbox" data-k="${cur}:${k}" ${ticks[cur + ':' + k] ? 'checked' : ''}><span>${c}</span></label></li>`).join('') : '<li class="hint">No checks for this stage.</li>';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === STAGES.length - 1;
+  $('powBtn').textContent = power ? '⏻ Power: on' : '⏻ Power: off';
+  renderBoard();
+}
+$('steps').addEventListener('click', e => { const b = e.target.closest('.st'); if (!b) return; cur = +b.dataset.i; store.set('cur', cur); render(); });
+$('prev').onclick = () => { if (cur > 0) { cur--; store.set('cur', cur); render(); } };
+$('next').onclick = () => { if (cur < STAGES.length - 1) { cur++; store.set('cur', cur); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+$('viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBoard(); });
+$('powBtn').onclick = () => { power = !power; render(); };
+$('checks').addEventListener('change', e => { const c = e.target.closest('input'); if (!c) return; ticks[c.dataset.k] = c.checked; store.set('ticks', ticks); $('steps').innerHTML = ''; render(); });
+// hover: strip highlight + pin names
+const tip = $('tip');
+$('bb').addEventListener('mousemove', e => {
+  const t = e.target, hl = $('hl'); if (!hl) return;
+  if (t.classList.contains('pinr')) { tip.textContent = t.dataset.t; tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px'; hl.innerHTML = ''; return; }
+  if (t.classList.contains('hole')) {
+    const h = parseH(t.dataset.h); let grp, txt;
+    if (h.r.length === 2) { grp = []; for (let c = 1; c <= 63; c++) if (c % 6) grp.push([h.b, h.r, c]); txt = `board ${h.b} ${holeName(t.dataset.h)}: the whole rail is connected`; }
+    else { const top = 'abcde'.includes(h.r); grp = (top ? 'abcde' : 'fghij').split('').map(r => [h.b, r, h.c]); txt = `board ${h.b} ${h.r}${h.c}: connected to ${top ? 'a–e' : 'f–j'} in column ${h.c}`; }
+    hl.innerHTML = grp.map(([b, r, c]) => { const [x, y] = H(b, r, c); return `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" rx="2" fill="none" stroke="#00b3b8" stroke-width="2"/>`; }).join('');
+    tip.textContent = txt; tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px'; return;
+  }
+  hl.innerHTML = ''; tip.style.display = 'none';
+});
+$('bb').addEventListener('mouseleave', () => { tip.style.display = 'none'; const hl = $('hl'); if (hl) hl.innerHTML = ''; });
+// live demo clock (~1 Hz)
+setInterval(() => { if (!power || cur < 2) return; phase++; if (phase % 5 === 0) { clk ^= 1; if (clk && cur >= 4 && cur !== 6) count = (count + 1) % 10; if (clk && cur === 6) count = (count + 1) % 10; renderBoard(); } }, 100);
+render();
+</script>
+</body>
+</html>

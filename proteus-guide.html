@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proteus Guide · QET3-013 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);--bad:light-dark(#c0262d,#ff6b6b);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;line-height:1.15;flex:1}header h1 span{color:var(--teal);display:block;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 11px;min-height:34px;font-size:13px;text-decoration:none;color:inherit;display:inline-flex;align-items:center}.btn:hover{border-color:var(--teal)}
+main{display:grid;grid-template-columns:240px minmax(0,820px);gap:28px;padding:20px max(3vw,14px);justify-content:center;align-items:start}
+nav.toc{position:sticky;top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px}
+nav.toc b{display:block;margin-bottom:6px}nav.toc a{display:block;color:inherit;text-decoration:none;padding:3px 0}nav.toc a:hover{color:var(--teal)}
+article section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:16px;scroll-margin-top:12px}
+h2{font-size:22px;margin:0 0 8px;line-height:1.2}h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}ol,ul{padding-left:22px;margin:8px 0}li{margin:4px 0}
+.k{font-family:"IBM Plex Mono",monospace;font-size:14px;background:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 6px;white-space:nowrap}
+.menu{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0}td,th{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:500;border-top:none}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:9px 13px;border-radius:6px;margin:10px 0;font-size:15px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:9px 13px;border-radius:6px;margin:10px 0;font-size:15px}
+.dots{display:inline-flex;gap:10px;align-items:center}.dots i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px;border:1px solid #0004}
+a{color:var(--teal)}
+footer{color:var(--mute);font-size:12.5px;padding:0 max(3vw,14px) 24px;text-align:center}
+@media (max-width:900px){main{grid-template-columns:1fr}nav.toc{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn" href="index.html">← All units</a>
+  <h1>Proteus guide <span>QET3-013 Digital Electronics · simulating the practice circuits</span></h1>
+  <a class="btn" href="qet3-013.html">Digital trainer →</a>
+  <a class="btn" href="qet3-013-build.html">Breadboard build →</a>
+</header>
+<main>
+  <nav class="toc"><b>Contents</b>
+    <a href="#start">1. Getting started</a><a href="#parts">2. Parts to search for</a><a href="#comb">3. Practice circuits P1–P3</a><a href="#nand">4. NAND-only conversions</a><a href="#cnt">5. 4510/4511 counter</a><a href="#tr">6. Transistor switch and scope</a><a href="#fix">7. Problems and fixes</a>
+  </nav>
+  <article>
+    <section id="start">
+      <h2>1. Getting started</h2>
+      <p>The EAL pack says circuits can be "created and tested on software packages such as Multisim". The college uses <b>Proteus 8</b> instead. Menu names may differ slightly between versions.</p>
+      <h3>Make a new project</h3>
+      <ol>
+        <li><span class="menu">File → New Project</span>. Give it a name (for example <span class="k">P1 practice</span>) and choose your own folder on your drive.</li>
+        <li>Choose <b>Create a schematic from the selected template</b> (DEFAULT is fine).</li>
+        <li>Choose <b>Do not create a PCB layout</b>, then <b>No firmware project</b>, then <b>Finish</b>.</li>
+        <li>The <b>Schematic Capture</b> tab opens. This is where you draw and simulate.</li>
+      </ol>
+      <h3>The tools you will use</h3>
+      <table>
+        <tr><th>Tool (left toolbar)</th><th>What it is for</th></tr>
+        <tr><td><b>Component mode</b></td><td>Press <span class="k">P</span> (Pick devices), type a keyword, double-click a result to add it to your device list, then click on the sheet to place it.</td></tr>
+        <tr><td><b>Terminals mode</b></td><td><span class="k">POWER</span> and <span class="k">GROUND</span> symbols.</td></tr>
+        <tr><td><b>Generator mode</b></td><td>Signal sources such as <span class="k">DCLOCK</span> (digital clock) and <span class="k">PULSE</span> (square wave).</td></tr>
+        <tr><td><b>Virtual instruments</b></td><td><span class="k">OSCILLOSCOPE</span>, <span class="k">DC VOLTMETER</span> and others.</td></tr>
+      </table>
+      <ul>
+        <li><b>Wiring:</b> click on a pin, then click on another pin. Start a wire on an existing wire to make a junction.</li>
+        <li><b>Editing a part:</b> double-click it to change its value or label (for example a resistor to 680).</li>
+        <li><b>Running:</b> the ▶ button at the bottom left starts the simulation; ■ stops it.</li>
+      </ul>
+      <div class="warn">While the simulation runs, Proteus shows a small square on each digital pin: <span class="dots"><span><i style="background:#e11d2a"></i>red = 1</span><span><i style="background:#2563eb"></i>blue = 0</span><span><i style="background:#9ca3af"></i>grey = floating</span></span>. The online trainer uses green for 1, so don't mix them up.</div>
+    </section>
+
+    <section id="parts">
+      <h2>2. Parts to search for</h2>
+      <p>Type these into the <b>Keywords</b> box in the Pick Devices window. If a name isn't found, try a shorter keyword (for example <span class="k">4510</span>).</p>
+      <table>
+        <tr><th>Part</th><th>Keyword</th><th>Notes</th></tr>
+        <tr><td>Quad 2-input NAND (7400)</td><td><span class="k">74LS00</span></td><td>Each gate is placed separately and numbered U1:A, U1:B … Four gates share one IC.</td></tr>
+        <tr><td>Quad 2-input NOR (7402)</td><td><span class="k">74LS02</span></td><td></td></tr>
+        <tr><td>Quad 2-input OR (7432)</td><td><span class="k">74LS32</span></td><td></td></tr>
+        <tr><td>AND (7408), NOT (7404)</td><td><span class="k">74LS08</span>, <span class="k">74LS04</span></td><td></td></tr>
+        <tr><td>Input switch</td><td><span class="k">LOGICSTATE</span></td><td>Click it while the simulation runs to change between 0 and 1.</td></tr>
+        <tr><td>Output indicator</td><td><span class="k">LOGICPROBE (BIG)</span></td><td>Shows 1 or 0 on a node, like a logic probe.</td></tr>
+        <tr><td>Schmitt NAND, counter, decoder</td><td><span class="k">4093</span>, <span class="k">4510</span>, <span class="k">4511</span></td><td>CMOS 4000 series.</td></tr>
+        <tr><td>7-segment display</td><td><span class="k">7SEG-COM-CATHODE</span></td><td>Make sure it says COM-<b>CATHODE</b>.</td></tr>
+        <tr><td>Resistor, LED, capacitor</td><td><span class="k">RES</span>, <span class="k">LED-RED</span>, <span class="k">CAP-ELEC</span></td><td>Double-click to set the value.</td></tr>
+        <tr><td>npn transistor</td><td><span class="k">BC547</span></td><td>If your library doesn't have it, use <span class="k">2N2222</span>.</td></tr>
+        <tr><td>Push switch, battery</td><td><span class="k">BUTTON</span>, <span class="k">BATTERY</span></td><td>Set the battery to 9 V for the discrete circuits.</td></tr>
+      </table>
+    </section>
+
+    <section id="comb">
+      <h2>3. Practice circuits P1–P3 (ET3-013E Tasks 1 and 2)</h2>
+      <p>Use this to check your worksheet answers from the <a href="qet3-013.html">Digital trainer</a>, tab 2. Work out the table yourself first, then use Proteus to check it, as you would on the bench.</p>
+      <ol>
+        <li>Place three <span class="k">LOGICSTATE</span> parts on the left. Label them <b>A</b>, <b>B</b> and <b>C</b> (double-click a wire or use the label tool).</li>
+        <li>Place the gates from the practice circuit (for P1: <span class="k">74LS00</span> NAND and <span class="k">74LS32</span> OR) and wire them exactly as drawn in the trainer.</li>
+        <li>Put a <span class="k">LOGICPROBE (BIG)</span> on every labelled node: L, M, N, P, Q and R.</li>
+        <li>Press ▶. Set A B C to 000, read every probe, and compare with row 1 of your table.</li>
+        <li>Step through 001, 010 … 111 in order. Correct any wrong cells in the trainer and press <b>Check my table</b>.</li>
+      </ol>
+      <div class="tip">You don't need to connect VCC and GND to the gates: their power pins are hidden and joined to the power rails automatically. On the real breadboard you <b>must</b> connect pin 14 (VCC) and pin 7 (GND) on every IC.</div>
+      <h3>Measured voltages</h3>
+      <p>The ET3-013E results tables also ask for measured voltages. In Proteus you can connect a <span class="k">DC VOLTMETER</span> from a node to ground, but simulated voltages are idealised. On the bench a 74LS output typically reads about <b>3.4 V</b> for a 1 and <b>0.2 V</b> for a 0. Record what you actually measure.</p>
+      <h3>How many ICs?</h3>
+      <p>Proteus gives every gate a reference such as <span class="k">U1:A</span>. Gates with the same U number share one package, so counting the different U numbers tells you how many ICs your circuit needs.</p>
+    </section>
+
+    <section id="nand">
+      <h2>4. NAND-only conversions (ET3-013E Task 3)</h2>
+      <ol>
+        <li>Draw your converted circuit using only <span class="k">74LS00</span> gates.</li>
+        <li>Wire the <b>same</b> A, B, C LOGICSTATE switches to both the original circuit and your NAND version.</li>
+        <li>Put a probe on each output and step through all 8 input combinations. The two outputs must match on every row.</li>
+      </ol>
+      <div class="tip">Quick check: feed both outputs into one extra <span class="k">74LS86</span> XOR gate with a probe on its output. It shows <b>0</b> whenever the two circuits agree. If it ever shows 1, that row is wrong. (Use this for checking only, not in your NAND design.)</div>
+      <p>You can also build these in the trainer's <b>NAND-only lab</b> (N1–N7), which checks your circuit for you.</p>
+    </section>
+
+    <section id="cnt">
+      <h2>5. 4510/4511 counter (ET3-013F)</h2>
+      <p>Simulate it before you build it, so you know what a working circuit looks like. Build it up in the same stages as the <a href="qet3-013-build.html">breadboard build</a>.</p>
+      <h3>Power</h3>
+      <p>The CMOS ICs have hidden VDD and VSS pins. Open <span class="menu">Design → Configure Power Rails</span>, find the supply the VDD net is connected to, and set it to <b>9 V</b>, the same as the bench circuit.</p>
+      <h3>Stage 1: clock and counter</h3>
+      <ol>
+        <li>To start, use a <span class="k">DCLOCK</span> generator (Generator mode) set to <b>1 Hz</b> as the clock instead of the 4093. It is quicker to simulate.</li>
+        <li>Place a <span class="k">4510</span>. Connect CLK (pin 15) to the clock.</li>
+        <li>Connect PE (pin 1) and C̅I̅ (pin 5) to <span class="k">GROUND</span>. Connect P1–P4 to POWER or GROUND as on the breadboard.</li>
+        <li>Connect RESET (pin 9) and U/D̅ (pin 10) to <span class="k">LOGICSTATE</span> switches so you can change them while it runs. Start with RESET = 0, U/D̅ = 1.</li>
+        <li>Put <span class="k">LOGICPROBE (BIG)</span> parts on Q1 (pin 6), Q2 (11), Q3 (14) and Q4 (2). They replace the transistor LED drivers in the simulation.</li>
+        <li>Run it. The probes should count in BCD from 0000 to 1001.</li>
+      </ol>
+      <h3>Stage 2: decoder and display</h3>
+      <ol>
+        <li>Place a <span class="k">4511</span>. Connect A (pin 7), B (1), C (2) and D (6) to the 4510 outputs. Check each pin against the table in the breadboard guide: the pin numbers are different on the two chips.</li>
+        <li>Connect L̅T̅ (pin 3) and B̅I̅ (pin 4) to POWER, and LE (pin 5) to GROUND.</li>
+        <li>Connect each output a–g to the matching segment of a <span class="k">7SEG-COM-CATHODE</span> through a <span class="k">RES</span> set to 680. If the display has a COM pin, connect it to GROUND.</li>
+        <li>Run it. The display should count 0 to 9.</li>
+      </ol>
+      <h3>Stage 3: the real clock</h3>
+      <p>Replace the DCLOCK with the <span class="k">4093</span> astable: pins 1 and 2 joined, 1 MΩ from pin 3 back to pins 1/2, 1 µF from pins 1/2 to ground. The capacitor and resistor are analogue parts, so the simulation may run slower than real time. Watch the time counter on the status bar.</p>
+      <div class="tip">Try the "Investigate" questions from the trainer here too, using LOGICSTATE switches on LE, L̅T̅ and B̅I̅.</div>
+    </section>
+
+    <section id="tr">
+      <h2>6. Transistor switch and scope (ET3-013D)</h2>
+      <h3>DC readings</h3>
+      <ol>
+        <li>Place a <span class="k">BATTERY</span> (set to 9 V), a <span class="k">BC547</span>, and two <span class="k">RES</span> parts for the base and collector resistors.</li>
+        <li>Connect the base resistor to either the battery + or ground to simulate the switch positions (re-run after each change), or use a <span class="k">BUTTON</span>.</li>
+        <li>Add <span class="k">DC VOLTMETER</span>s from the base to 0 V and from the collector to 0 V, and record both switch positions.</li>
+      </ol>
+      <h3>Propagation delay with the scope</h3>
+      <ol>
+        <li>In Generator mode place a <span class="k">PULSE</span> source. Double-click it and set: initial voltage 0 V, pulsed voltage 5 V, frequency 1 kHz, pulse width 50%.</li>
+        <li>Place an <span class="k">OSCILLOSCOPE</span>. Connect channel A to the input (V<sub>in</sub>) and channel B to the output (V<sub>out</sub>).</li>
+        <li>Run the simulation. The scope opens in its own window: set the timebase so one or two cycles fill the screen.</li>
+        <li>Change the frequency to 10 kHz, 20 kHz and 40 kHz. Shorten the timebase each time and look closely at the edges to see the delay.</li>
+      </ol>
+      <div class="tip">Practise reading delays with the cursors in the trainer's <b>Waveforms</b> tab first. Remember that simulated delays depend on the transistor model, so they won't match your bench readings exactly.</div>
+    </section>
+
+    <section id="fix">
+      <h2>7. Problems and fixes</h2>
+      <table>
+        <tr><th>Problem</th><th>Try this</th></tr>
+        <tr><td>"No power supply specified for net …"</td><td>A power terminal has a label Proteus doesn't recognise. Use the plain POWER and GROUND terminals, or set that net up in <span class="menu">Design → Configure Power Rails</span>.</td></tr>
+        <tr><td>Nothing changes when I click a switch</td><td>Is the simulation running (▶)? LOGICSTATE only changes while it runs.</td></tr>
+        <tr><td>Grey squares on IC pins</td><td>That input is floating. Connect every input, just like on the real board.</td></tr>
+        <tr><td>Simulation is very slow or the display flickers</td><td>Analogue parts (the RC astable) and the 7-segment model slow it down. Use DCLOCK as the clock while testing.</td></tr>
+        <tr><td>Display shows nothing</td><td>Is it a COM-CATHODE display? Are L̅T̅ and B̅I̅ HIGH, and is COM connected to ground?</td></tr>
+        <tr><td>Can't find a part</td><td>Try a shorter keyword, or browse by category (for example CMOS 4000 series or TTL 74LS series).</td></tr>
+      </table>
+    </section>
+  </article>
+</main>
+<footer>Coleg y Cymoedd · Engineering. Practice guide to support EAL QET3-013. Proteus is a product of Labcenter Electronics.</footer>
+</body>
+</html>

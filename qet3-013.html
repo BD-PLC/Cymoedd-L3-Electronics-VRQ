@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QET3-013 Digital Electronics Trainer · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Digital Electronics <span>QET3-013 · Coleg y Cymoedd trainer</span></h1>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vNum" aria-selected="true"><b>1 · Numbers &amp; levels</b><small>LO1 · binary, BCD, TTL/CMOS</small></button>
+    <button class="tab" role="tab" data-view="vComb" aria-selected="false"><b>2 · Combinational</b><small>LO2 · worksheets, NAND lab</small></button>
+    <button class="tab" role="tab" data-view="vFF" aria-selected="false"><b>3 · Latches &amp; flip-flops</b><small>LO3 · SR, D, JK, T</small></button>
+    <button class="tab" role="tab" data-view="vTS" aria-selected="false"><b>4 · Tri-state &amp; Schmitt</b><small>LO3 · buses, hysteresis</small></button>
+    <button class="tab" role="tab" data-view="vCnt" aria-selected="false"><b>5 · Counters &amp; display</b><small>LO4 · 4510, 4511</small></button>
+    <button class="tab" role="tab" data-view="vScope" aria-selected="false"><b>6 · Waveforms</b><small>Scope, transistor switch</small></button>
+    <button class="tab" role="tab" data-view="vQuiz" aria-selected="false"><b>7 · Quiz</b><small>A · B · C practice</small></button>
+  </nav>
+  <a class="btn sm" href="qet3-013-build.html" style="text-decoration:none">Breadboard build</a><a class="btn sm" href="proteus-guide.html" style="text-decoration:none">Proteus guide</a>
+  <div class="symsel">Symbols
+    <div class="seg" id="symSeg"><button data-s="ansi">ANSI</button><button data-s="iec">BS EN 60617</button></div>
+  </div>
+</header>
+
+<!-- 1 NUMBERS -->
+<section class="view" id="vNum">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Number systems</h2>
+        <p class="hint">Click the bits, or type a decimal or hex value (0–255).</p>
+        <div class="bits" id="bits"></div>
+        <div class="row">
+          <label class="f">Decimal<input type="number" id="cDec" min="0" max="255" style="width:110px"></label>
+          <label class="f">Hexadecimal<input type="text" id="cHex" maxlength="2" style="width:90px;text-transform:uppercase"></label>
+          <label class="f">Binary<span class="mono" id="cBin" style="font-size:18px;padding-top:6px"></span></label>
+        </div>
+        <h3>Binary Coded Decimal (BCD)</h3>
+        <div id="cBcd"></div>
+        <p class="hint">BCD codes each decimal digit separately in 4 bits. Codes 1010 to 1111 are not used. This is how the 4510 counter and 4511 decoder in ET3-013F work.</p>
+      </div>
+      <div class="card"><h2>Practise conversions</h2><div id="prac"></div></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Logic levels and noise margins</h2>
+        <div class="row" style="margin-bottom:8px"><div class="seg" id="famSeg"></div></div>
+        <div class="row" id="vddRow" style="margin-bottom:6px"><label class="f" style="flex:1">Supply V<sub>DD</sub>: <b id="vddLbl"></b><input type="range" id="vddR" min="3" max="15" step="1"></label></div>
+        <label class="f">Input voltage to the receiving gate: <b id="vinLbl"></b><input type="range" id="vinR" min="0" max="100" step="1"></label>
+        <div id="lvlSvg" style="margin-top:8px"></div>
+        <dl class="facts" id="famFacts"></dl>
+        <p class="hint">Typical datasheet figures for teaching. Always check the datasheet for the exact device.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 COMBINATIONAL -->
+<section class="view" id="vComb" hidden>
+  <div class="side">
+    <div class="col">
+      <div class="card"><h2>Tasks</h2><div class="clist" id="combList"></div></div>
+      <div class="card" id="combBrief"></div>
+    </div>
+    <div class="col" id="combMain"></div>
+  </div>
+</section>
+
+<!-- 3 FLIP-FLOPS -->
+<section class="view" id="vFF" hidden>
+  <div class="side">
+    <div class="col">
+      <div class="card"><h2>Devices</h2><div class="clist" id="ffList"></div></div>
+      <div class="card" id="ffInfo"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2 id="ffTitle"></h2>
+        <div class="row" id="ffCtl" style="margin-bottom:8px"></div>
+        <div id="ffDiag"></div>
+      </div>
+      <div class="col">
+        <div class="card"><h3 style="margin-top:0">Function table</h3><div id="ffTable"></div></div>
+        <div class="card"><h3 style="margin-top:0">Timing diagram <button class="btn sm" id="ffClr" style="float:right">Clear</button></h3><div id="ffTD"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 TRI-STATE & SCHMITT -->
+<section class="view" id="vTS" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Tri-state buffer</h2>
+        <p>A tri-state output has three states: <b class="v1">1</b>, <b class="v0">0</b> and <b class="vz">Z</b> (high impedance, effectively disconnected). When the enable input is inactive the output lets go of the line.</p>
+        <div class="row" id="tsCtl"></div>
+        <div id="tsDiag"></div>
+        <div id="tsTable"></div>
+      </div>
+      <div class="card">
+        <h2>Sharing a data bus</h2>
+        <p>Several tri-state outputs can share one wire. Only one may be enabled at a time.</p>
+        <div class="row" id="busCtl"></div>
+        <div id="busDiag"></div>
+        <div id="busMsg"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Schmitt trigger</h2>
+        <p>A slow, noisy signal (green) feeds two buffers. The ordinary buffer switches at one threshold; the Schmitt trigger has two (V<sub>T+</sub> rising, V<sub>T−</sub> falling). The gap is the <b>hysteresis</b>.</p>
+        <div class="row">
+          <label class="f" style="flex:1">Noise: <b id="nzL"></b><input type="range" id="nzR" min="0" max="20" value="8"></label>
+          <label class="f" style="flex:1">Hysteresis: <b id="hyL"></b><input type="range" id="hyR" min="0" max="40" value="20"></label>
+          <button class="btn sm" id="nzNew">New noise</button>
+        </div>
+        <div id="stPlot"></div>
+        <div class="row" style="align-items:flex-start;gap:18px"><div id="stSym"></div><div id="stTf" style="flex:1;min-width:220px"></div></div>
+      </div>
+      <div class="card">
+        <h2>4093 Schmitt NAND astable</h2>
+        <p>One Schmitt NAND gate, a resistor and a capacitor make a clock. The capacitor charges and discharges between V<sub>T−</sub> and V<sub>T+</sub>. This is the clock source for the 4510 counter in ET3-013F.</p>
+        <div class="row">
+          <label class="f">R<select id="asR"></select></label>
+          <label class="f">C<select id="asC"></select></label>
+          <span id="asF" class="mono" style="font-size:15px"></span>
+        </div>
+        <div id="asPlot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 COUNTERS -->
+<section class="view" id="vCnt" hidden>
+  <div class="card" style="margin-bottom:14px">
+    <h2>4510 BCD counter → 4511 decoder → common-cathode display</h2>
+    <div id="cntDiag"></div>
+  </div>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h3 style="margin-top:0">Clock (4093 astable)</h3>
+        <div class="row"><button class="btn pri" id="ckPulse">Single pulse</button><button class="sw" id="ckRun"></button>
+          <label class="f" style="flex:1;min-width:150px">Speed: <b id="ckFL"></b><input type="range" id="ckF" min="1" max="8" value="2"></label></div>
+        <h3>4510 inputs</h3><div class="row" id="c10"></div>
+        <h3>Preset (load) inputs</h3><div class="row" id="cP"></div>
+        <h3>4511 inputs</h3><div class="row" id="c11"></div>
+        <h3>Investigate</h3>
+        <ol class="inv">
+          <li>Clock the counter from 0. What happens on the pulse after 9?</li>
+          <li>Make <b>RESET</b> HIGH. What happens, and does the clock still have any effect?</li>
+          <li>Set <b>U/D̅</b> LOW and clock it. What changes?</li>
+          <li>Make <b>C̅I̅</b> HIGH. Why might this pin be called "carry in"?</li>
+          <li>Watch <b>C̅O̅</b> as the counter passes 9 → 0. How could you use it to cascade two 4510s for 00–99?</li>
+          <li>Hold <b>LE</b> HIGH while counting, then return it LOW. What does the display do?</li>
+          <li>Make <b>LT̅</b> LOW, then <b>BI̅</b> LOW. When would each be useful?</li>
+          <li>Set the presets to 1100 and pulse <b>PE</b>. What does the 4511 show for a code above 9?</li>
+        </ol>
+      </div>
+      <div class="card"><h3 style="margin-top:0">Timing diagram <button class="btn sm" id="cntClr" style="float:right">Clear</button></h3><div id="cntTD"></div></div>
+    </div>
+    <div class="col">
+      <div class="card"><h3 style="margin-top:0">4511 truth table</h3><div id="segTT" style="overflow-x:auto"></div></div>
+      <div class="card">
+        <h3 style="margin-top:0">Counters from flip-flops</h3>
+        <p class="hint">Four T flip-flops in a chain make an asynchronous (ripple) counter. Each stage halves the frequency. To make a mod-N counter, a NAND gate detects N and resets every flip-flop.</p>
+        <div class="row"><label class="f">Count modulus<select id="rcMod"></select></label><button class="btn sm" id="rcPulse">Clock pulse</button><button class="sw" id="rcRun"></button></div>
+        <div id="rcDiag"></div><div id="rcTD"></div>
+      </div>
+      <div class="card"><h3 style="margin-top:0">Pinouts</h3><div class="seg" id="pinSegC"></div><div id="pinC"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 SCOPE -->
+<section class="view" id="vScope" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Oscilloscope practice: propagation delay</h2>
+        <p class="hint">CH1 (yellow) is the square-wave input, CH2 (cyan) is the output of the device. Drag the two cursors (dashed lines) to measure time, just as you would on a digital scope.</p>
+        <div class="row">
+          <label class="f">Device<select id="scDev"></select></label>
+          <label class="f">Input frequency<select id="scFreq"></select></label>
+          <label class="f">Timebase<select id="scTb"></select></label>
+        </div>
+        <div class="scope" style="margin-top:10px"><svg id="scSvg" viewBox="0 0 600 400"></svg></div>
+        <div class="readout" id="scRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Measuring waveforms</h2>
+        <dl class="facts">
+          <dt>Period T</dt><dd>Time for one complete cycle. f = 1 / T.</dd>
+          <dt>Mark : space</dt><dd>Time high : time low. Duty cycle = mark ÷ T × 100%.</dd>
+          <dt>Rise time t<sub>r</sub></dt><dd>Time to go from 10% to 90% of the full swing (fall time t<sub>f</sub>: 90% to 10%).</dd>
+          <dt>Propagation delay</dt><dd>Time from the 50% point of the input edge to the 50% point of the output edge. t<sub>PHL</sub> is for the output going high→low, t<sub>PLH</sub> low→high.</dd>
+        </dl>
+        <p class="hint">Device timings here are illustrative typical values so you know what size of number to expect. Your bench readings will differ.</p>
+      </div>
+      <div class="card">
+        <h2>Transistor as a switch (DC readings)</h2>
+        <p class="hint">An npn transistor used as an inverter. Change the values and see what a multimeter would read. A saturated transistor has V<sub>CE</sub> of only about 0.1–0.2 V.</p>
+        <div class="row">
+          <label class="f">Supply<select id="tsV"><option>5</option><option>9</option><option>12</option></select></label>
+          <label class="f">R<sub>B</sub><select id="tsRb"></select></label>
+          <label class="f">R<sub>C</sub><select id="tsRc"></select></label>
+          <label class="f">h<sub>FE</sub><select id="tsB"><option>110</option><option selected>200</option><option>400</option></select></label>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="sw" id="tsSw"></button></div>
+        <div id="trSvg"></div>
+        <div class="row" id="trMeters"></div>
+        <p id="trNote" style="font-size:14px"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 QUIZ -->
+<section class="view" id="vQuiz" hidden><div class="card quiz" id="quiz"></div></section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 Digital Electronics (practice material only; not the assessment). Logic 1 shown green, logic 0 blue. Work is saved in this browser only.</footer>
+<script>
+'use strict';
+/* ================= shared ================= */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('q13-cyc.' + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('q13-cyc.' + k, JSON.stringify(v)); } catch (e) { } }
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const ovl = s => [...s].map(c => c + '̅').join('');
+const col = v => v === 'z' ? 'var(--zz)' : v ? 'var(--hi)' : 'var(--lo)';
+
+const G = {
+  AND: { n: 2, f: (a, b) => a & b }, OR: { n: 2, f: (a, b) => a | b }, NOT: { n: 1, f: a => a ^ 1 },
+  NAND: { n: 2, f: (a, b) => (a & b) ^ 1 }, NOR: { n: 2, f: (a, b) => (a | b) ^ 1 },
+  XOR: { n: 2, f: (a, b) => a ^ b }, XNOR: { n: 2, f: (a, b) => (a ^ b) ^ 1 }
+};
+const GATES = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR'];
+const evalGate = (t, a, b) => G[t].n === 1 ? G[t].f(a) : G[t].f(a, b);
+let symStyle = store.get('style') || 'ansi';
+
+/* gate in a 75x40 box: inputs at x=0 (y=10,30 or 20), output at (75,20). st = [in0,(in1),out] colours */
+function gateShape(t, style, st, schmitt) {
+  const one = G[t].n === 1, inv = ['NOT', 'NAND', 'NOR', 'XNOR'].includes(t);
+  const base = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', XNOR: 'xor', NOT: 'not' }[t];
+  const c = v => v == null ? 'var(--wire)' : col(v);
+  const ys = one ? [20] : [10, 30];
+  let body, end, stubTo, extra = '';
+  if (style === 'iec') {
+    end = 56; stubTo = 10;
+    const lab = { and: '&amp;', or: '≥1', xor: '=1', not: '1' }[base];
+    body = `<rect x="10" y="0" width="46" height="40" rx="1.5"/>`;
+    extra = `<text x="${schmitt ? 26 : 33}" y="25" text-anchor="middle" class="glabel">${lab}</text>`;
+  } else if (base === 'and') { end = 55; stubTo = 10; body = `<path d="M10,0 H35 A20,20 0 0 1 35,40 H10 Z"/>`; }
+  else if (base === 'or') { end = 58; stubTo = 18; body = `<path d="M8,0 Q24,20 8,40 Q42,40 58,20 Q42,0 8,0 Z"/>`; }
+  else if (base === 'xor') { end = 60; stubTo = 12; body = `<path d="M13,0 Q29,20 13,40 Q45,40 60,20 Q45,0 13,0 Z"/>`; extra = `<path class="garc" d="M6,0 Q22,20 6,40"/>`; }
+  else { end = 50; stubTo = 10; body = `<path d="M10,1 L50,20 L10,39 Z"/>`; }
+  if (schmitt) { const sx = style === 'iec' ? 42 : (base === 'not' ? 18 : 22); extra += `<path d="M${sx},25 h7 v-10 h7 M${sx + 3},25 v-10 h7 v10" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`; }
+  let s = '';
+  ys.forEach((y, i) => { s += `<line x1="0" y1="${y}" x2="${stubTo}" y2="${y}" stroke="${c(st && st[i])}" stroke-width="2.5"/>`; });
+  s += `<g class="gbody">${body}</g>${extra}`;
+  let os = end;
+  if (inv) { s += `<circle class="bub" cx="${end + 4}" cy="20" r="4"/>`; os = end + 8; }
+  s += `<line x1="${os}" y1="20" x2="75" y2="20" stroke="${c(st && st[ys.length])}" stroke-width="2.5"/>`;
+  return s;
+}
+const symSVG = (t, style, cls = '') => `<svg class="${cls}" viewBox="-4 -4 83 48" aria-hidden="true">${gateShape(t, style || symStyle)}</svg>`;
+const swHTML = (k, label, v, sub) => `<button class="sw ${v ? 'on' : ''}" data-k="${k}" aria-pressed="${!!v}">${label}${sub ? ` <small>${sub}</small>` : ''}<b>${v}</b></button>`;
+
+/* scrolling timing diagram */
+function timingSVG(rows, n, w = 640) {
+  const lab = 62, rh = 32, H = rows.length * rh + 6, dx = (w - lab - 6) / n;
+  let s = '';
+  rows.forEach((r, i) => {
+    const top = i * rh + 4, hi = top + 5, lo = top + 25, mid = (hi + lo) / 2;
+    s += `<text x="2" y="${top + 20}" class="td-l">${r.name}</text><line x1="${lab}" y1="${lo}" x2="${w - 4}" y2="${lo}" class="td-base"/>`;
+    const d = r.data; if (!d.length) return;
+    const off = n - d.length; let p = '', prev = null;
+    d.forEach((v, k) => { const x = (lab + (off + k) * dx).toFixed(1), y = v === 'z' ? mid : v ? hi : lo; if (prev === null) p += `M${x},${y}`; else if (y !== prev) p += `H${x}V${y}`; prev = y; });
+    p += `H${(lab + n * dx).toFixed(1)}`;
+    s += `<path d="${p}" class="td-w" style="stroke:${r.color || 'var(--teal)'}"/>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${H}" class="td">${s}</svg>`;
+}
+class Rec {
+  constructor(names, max = 200) { this.max = max; this.names = names; this.clear(); }
+  clear() { this.h = {}; this.names.forEach(n => this.h[n] = []); }
+  push(o) { for (const k of this.names) { const a = this.h[k]; a.push(o[k]); if (a.length > this.max) a.shift(); } }
+}
+
+/* DIP pinout */
+const CHIPS = {
+  '7400': { t: '7400 / 74HC00 · quad 2-input NAND', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '7402': { t: '7402 / 74HC02 · quad 2-input NOR', p: ['1Y', '1A', '1B', '2Y', '2A', '2B', 'GND', '3A', '3B', '3Y', '4A', '4B', '4Y', 'VCC'] },
+  '7404': { t: '7404 / 74HC04 · hex inverter', p: ['1A', '1Y', '2A', '2Y', '3A', '3Y', 'GND', '4Y', '4A', '5Y', '5A', '6Y', '6A', 'VCC'] },
+  '7408': { t: '7408 / 74HC08 · quad 2-input AND', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '7432': { t: '7432 / 74HC32 · quad 2-input OR', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '7486': { t: '7486 / 74HC86 · quad 2-input XOR', p: ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'] },
+  '4093': { t: '4093B · quad 2-input Schmitt NAND', p: ['1A', '1B', '1Y', '2Y', '2A', '2B', 'VSS', '3A', '3B', '3Y', '4Y', '4A', '4B', 'VDD'] },
+  '4510': { t: '4510B · BCD up/down counter', p: ['PE (load)', 'Q4 (D)', 'P4', 'P1', ovl('CI'), 'Q1 (A)', ovl('CO'), 'VSS', 'RESET', 'U/' + ovl('D'), 'Q2 (B)', 'P2', 'P3', 'Q3 (C)', 'CLK', 'VDD'] },
+  '4511': { t: '4511B · BCD to 7-segment latch/decoder/driver', p: ['B', 'C', ovl('LT'), ovl('BI'), 'LE', 'D', 'A', 'VSS', 'e', 'd', 'c', 'b', 'a', 'g', 'f', 'VDD'] }
+};
+function dipSVG(id) {
+  const c = CHIPS[id], n = c.p.length, h = n / 2, sp = 26, top = 30, H = top + h * sp + 14;
+  let s = `<rect x="110" y="${top - 12}" width="80" height="${h * sp + 8}" rx="4" fill="#222b2e" stroke="var(--ink)"/><path d="M140,${top - 12} a10,10 0 0 0 20,0" fill="var(--panel)" stroke="var(--ink)"/>`;
+  s += `<text x="150" y="${top + h * sp / 2}" text-anchor="middle" transform="rotate(-90 150 ${top + h * sp / 2})" style="font:600 14px 'IBM Plex Mono',monospace;fill:#e3eef0">${id}</text>`;
+  c.p.forEach((name, i) => {
+    const left = i < h, k = left ? i : n - 1 - i, y = top + k * sp + 4, pw = /^(VCC|VDD|GND|VSS)$/.test(name);
+    const fill = pw ? (name === 'VCC' || name === 'VDD' ? '#c0262d' : '#22343a') : 'var(--teal)';
+    if (left) s += `<rect x="96" y="${y - 6}" width="14" height="12" fill="#b9c4c7"/><text x="104" y="${y + 4}" text-anchor="middle" class="lbls" style="fill:#0b2530;font-size:9.5px">${i + 1}</text><text x="90" y="${y + 5}" text-anchor="end" style="font:600 13px 'IBM Plex Mono',monospace;fill:${fill}">${name}</text>`;
+    else s += `<rect x="190" y="${y - 6}" width="14" height="12" fill="#b9c4c7"/><text x="197" y="${y + 4}" text-anchor="middle" class="lbls" style="fill:#0b2530;font-size:9.5px">${i + 1}</text><text x="210" y="${y + 5}" style="font:600 13px 'IBM Plex Mono',monospace;fill:${fill}">${name}</text>`;
+  });
+  return `<p style="font-weight:600;margin:8px 0 0">${esc(c.t)}</p><svg viewBox="0 0 300 ${H}" style="width:100%;max-width:340px;height:auto;display:block">${s}</svg>`;
+}
+function pinoutCard(segId, outId, ids, key) {
+  let cur = store.get(key) || ids[0]; if (!ids.includes(cur)) cur = ids[0];
+  const draw = () => { $(segId).innerHTML = ids.map(i => `<button data-c="${i}" aria-pressed="${i === cur}">${i}</button>`).join(''); $(outId).innerHTML = dipSVG(cur); };
+  $(segId).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.c; store.set(key, cur); draw(); });
+  draw();
+}
+
+/* tabs + ticker */
+const tickers = {};
+let activeView = 'vNum';
+$('tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view);
+  activeView = t.dataset.view; store.set('view', activeView);
+  if (activeView === 'vQuiz' && !quiz.cur) renderQuizStart();
+});
+setInterval(() => { const f = tickers[activeView]; if (f) f(); }, 50);
+const restyle = [];
+$('symSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; symStyle = b.dataset.s; store.set('style', symStyle);
+  document.querySelectorAll('#symSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === symStyle));
+  restyle.forEach(f => f());
+});
+
+/* ================= 1. NUMBERS ================= */
+let num = store.get('num') ?? 37;
+const hex2 = n => n.toString(16).toUpperCase().padStart(2, '0');
+const bin8 = n => n.toString(2).padStart(8, '0');
+const bcdOf = n => String(n).split('').map(d => (+d).toString(2).padStart(4, '0'));
+function renderNum() {
+  $('bits').innerHTML = [...Array(8)].map((_, i) => { const p = 7 - i, on = (num >> p) & 1; return `<button class="bit ${on ? 'on' : ''}" data-p="${p}">${on}<small>${1 << p}</small></button>`; }).join('');
+  if (document.activeElement !== $('cDec')) $('cDec').value = num;
+  if (document.activeElement !== $('cHex')) $('cHex').value = hex2(num);
+  $('cBin').textContent = bin8(num).replace(/(\d{4})(\d{4})/, '$1 $2');
+  const ds = String(num).split(''), names = ['hundreds', 'tens', 'units'].slice(3 - ds.length);
+  $('cBcd').innerHTML = `<span class="mono" style="font-size:18px;margin-right:8px">${num} =</span>` + ds.map((d, i) => `<span class="nib"><b style="font-size:16px">${(+d).toString(2).padStart(4, '0')}</b><small>${d} (${names[i]})</small></span>`).join('');
+  store.set('num', num);
+}
+$('bits').addEventListener('click', e => { const b = e.target.closest('.bit'); if (!b) return; num ^= 1 << +b.dataset.p; renderNum(); });
+$('cDec').addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 0 && v <= 255) { num = v; renderNum(); } });
+$('cHex').addEventListener('input', e => { const v = parseInt(e.target.value, 16); if (/^[0-9a-f]{1,2}$/i.test(e.target.value) && v >= 0) { num = v; renderNum(); } });
+
+/* conversion practice */
+let prac = null, pracScore = store.get('pracScore') || { r: 0, n: 0 };
+function newPrac() {
+  const k = pick(['b2d', 'd2b', 'd2h', 'h2d', 'd2bcd', 'bcd2d', 'h2b', 'b2h']);
+  const n = rint(1, 255), d2 = rint(10, 99);
+  const Q = {
+    b2d: [`Convert <b class="mono">${bin8(n)}</b><sub>2</sub> to decimal.`, String(n), 'dec'],
+    d2b: [`Convert <b class="mono">${n}</b><sub>10</sub> to binary.`, n.toString(2), 'bin'],
+    d2h: [`Convert <b class="mono">${n}</b><sub>10</sub> to hexadecimal.`, n.toString(16).toUpperCase(), 'hex'],
+    h2d: [`Convert <b class="mono">${hex2(n)}</b><sub>16</sub> to decimal.`, String(n), 'dec'],
+    d2bcd: [`Write <b class="mono">${d2}</b><sub>10</sub> in BCD (8 bits).`, bcdOf(d2).join(''), 'bin'],
+    bcd2d: [`This is a BCD number: <b class="mono">${bcdOf(d2).join(' ')}</b>. What is it in decimal?`, String(d2), 'dec'],
+    h2b: [`Convert <b class="mono">${hex2(n)}</b><sub>16</sub> to binary.`, n.toString(2), 'bin'],
+    b2h: [`Convert <b class="mono">${bin8(n)}</b><sub>2</sub> to hexadecimal.`, n.toString(16).toUpperCase(), 'hex']
+  }[k];
+  prac = { q: Q[0], a: Q[1], t: Q[2], k, done: false };
+  renderPrac();
+}
+function normAns(s, t) {
+  s = String(s).trim().replace(/\s+/g, '').replace(/^0x/i, '').toUpperCase();
+  if (t === 'bin') return s.replace(/^0+(?=.)/, '');
+  if (t === 'hex') return s.replace(/^0+(?=.)/, '');
+  return String(parseInt(s, 10));
+}
+function renderPrac(fb) {
+  $('prac').innerHTML = `<p style="font-size:16px">${prac.q}</p><div class="row"><input type="text" id="pAns" autocomplete="off" style="width:180px" class="mono"><button class="btn pri" id="pChk">Check</button><button class="btn" id="pNew">New question</button><span class="hint">Score: ${pracScore.r} / ${pracScore.n}</span></div><div id="pFb">${fb || ''}</div>`;
+  $('pChk').onclick = checkPrac; $('pNew').onclick = newPrac;
+  $('pAns').addEventListener('keydown', e => { if (e.key === 'Enter') checkPrac(); });
+}
+function checkPrac() {
+  if (prac.done) return newPrac();
+  const v = $('pAns').value; if (!v.trim()) return;
+  let ok = normAns(v, prac.t) === normAns(prac.a, prac.t);
+  if (prac.k === 'd2bcd') ok = v.replace(/\s/g, '').padStart(8, '0') === prac.a.padStart(8, '0');
+  prac.done = true; pracScore.n++; if (ok) pracScore.r++; store.set('pracScore', pracScore);
+  const shown = prac.k === 'd2bcd' ? prac.a.replace(/(\d{4})(\d{4})/, '$1 $2') : prac.a;
+  const keep = v;
+  renderPrac(`<div class="msg ${ok ? 'ok' : 'no'}">${ok ? 'Correct.' : `Not quite. The answer is <b class="mono">${shown}</b>.`} Press Enter or <b>New question</b> for another.</div>`);
+  $('pAns').value = keep; $('pAns').focus();
+}
+
+/* logic levels */
+const FAM = [
+  { id: 'TTL', n: '74 TTL', vdd: 5, vih: 2.0, vil: 0.8, voh: 2.4, vol: 0.4, sup: '5 V ± 5% (4.75–5.25 V)', tpd: '≈ 10 ns', fan: '10 standard TTL inputs', pw: '≈ 10 mW per gate', note: 'Bipolar transistors. A floating TTL input usually acts as logic 1, but unused inputs should still be tied. The 7400, 7402 and 7432 in ET3-013E are this family.' },
+  { id: 'LS', n: '74LS', vdd: 5, vih: 2.0, vil: 0.8, voh: 2.7, vol: 0.5, sup: '5 V ± 5%', tpd: '≈ 10 ns', fan: '20 LS inputs', pw: '≈ 2 mW per gate', note: 'Low-power Schottky TTL: the most common TTL family in college kits.' },
+  { id: 'HC', n: '74HC', vdd: 5, vih: 3.5, vil: 1.5, voh: 4.9, vol: 0.1, sup: '2–6 V', tpd: '≈ 8–10 ns', fan: '≈ 10 LS-TTL loads, or 50+ CMOS inputs', pw: 'Microwatts when static; rises with switching frequency', note: 'High-speed CMOS with TTL pinouts. Never leave CMOS inputs floating. Handle with anti-static precautions.' },
+  { id: 'HCT', n: '74HCT', vdd: 5, vih: 2.0, vil: 0.8, voh: 4.9, vol: 0.1, sup: '4.5–5.5 V', tpd: '≈ 10–15 ns', fan: '≈ 10 LS-TTL loads', pw: 'Microwatts when static', note: 'CMOS with TTL-compatible input thresholds, used to mix TTL and CMOS on one board.' },
+  { id: '4000', n: '4000B CMOS', vdd: 9, sup: '3–15 V (18 V absolute maximum)', tpd: '≈ 50–250 ns (faster at higher V<sub>DD</sub>)', fan: '50+ CMOS inputs', pw: 'Nanowatts when static', note: 'The 4093, 4510 and 4511 in ET3-013F are this family. Thresholds scale with supply: V<sub>IH</sub> ≈ 0.7 V<sub>DD</sub>, V<sub>IL</sub> ≈ 0.3 V<sub>DD</sub>. Tie every unused input.' }
+];
+let famId = store.get('fam') || 'TTL', vdd4k = store.get('vdd4k') || 9, vinPct = 30;
+function famNow() {
+  const f = { ...FAM.find(x => x.id === famId) };
+  if (f.id === '4000') { f.vdd = vdd4k; f.vih = +(0.7 * vdd4k).toFixed(2); f.vil = +(0.3 * vdd4k).toFixed(2); f.voh = +(vdd4k - 0.05).toFixed(2); f.vol = 0.05; }
+  return f;
+}
+function renderLevels() {
+  $('famSeg').innerHTML = FAM.map(f => `<button data-f="${f.id}" aria-pressed="${f.id === famId}">${f.n}</button>`).join('');
+  const f = famNow(), V = f.vdd, vin = +(vinPct / 100 * V).toFixed(2);
+  $('vddRow').hidden = f.id !== '4000'; $('vddR').value = vdd4k; $('vddLbl').textContent = vdd4k + ' V';
+  $('vinLbl').textContent = vin.toFixed(2) + ' V';
+  const Y = v => 300 - v / V * 270, nmh = +(f.voh - f.vih).toFixed(2), nml = +(f.vil - f.vol).toFixed(2);
+  const state = vin >= f.vih ? 1 : vin <= f.vil ? 0 : 'u';
+  let s = `<line x1="60" y1="${Y(0)}" x2="60" y2="${Y(V)}" stroke="var(--ink)"/>`;
+  for (let v = 0; v <= V + 1e-9; v += V > 6 ? 1 : 0.5) s += `<line x1="55" y1="${Y(v)}" x2="60" y2="${Y(v)}" stroke="var(--ink)"/><text x="50" y="${Y(v) + 4}" text-anchor="end" class="lbls">${v}</text>`;
+  s += `<text x="10" y="14" class="lbls">volts</text>`;
+  // output column
+  s += `<text x="140" y="${Y(V) - 10}" text-anchor="middle" class="lbl" style="font-size:12.5px">Driving gate output</text>`;
+  s += `<rect x="85" y="${Y(V)}" width="110" height="${Y(f.voh) - Y(V)}" fill="var(--hi)" opacity=".8"/>` + (Y(f.voh) - Y(V) > 18 ? `<text x="140" y="${(Y(V) + Y(f.voh)) / 2 + 4}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff">1 (≥ ${f.voh} V)</text>` : `<text x="140" y="${Y(f.voh) + 15}" text-anchor="middle" class="lbls" style="fill:var(--hi)">1 (≥ ${f.voh} V)</text>`);
+  s += `<rect x="85" y="${Y(f.vol)}" width="110" height="${Y(0) - Y(f.vol)}" fill="var(--lo)" opacity=".85"/>` + (Y(0) - Y(f.vol) > 18 ? `<text x="140" y="${(Y(0) + Y(f.vol)) / 2 + 4}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff">0 (≤ ${f.vol} V)</text>` : `<text x="140" y="${Y(f.vol) - 6}" text-anchor="middle" class="lbls" style="fill:var(--lo)">0 (≤ ${f.vol} V)</text>`);
+  s += `<rect x="85" y="${Y(f.voh)}" width="110" height="${Y(f.vol) - Y(f.voh)}" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/><text x="140" y="${(Y(f.voh) + Y(f.vol)) / 2 + 4}" text-anchor="middle" class="lbls">not allowed</text>`;
+  // input column
+  s += `<text x="420" y="${Y(V) - 10}" text-anchor="middle" class="lbl" style="font-size:12.5px">Receiving gate input</text>`;
+  s += `<rect x="365" y="${Y(V)}" width="110" height="${Y(f.vih) - Y(V)}" fill="var(--hi)" opacity=".35"/><text x="420" y="${(Y(V) + Y(f.vih)) / 2 + 4}" text-anchor="middle" class="lbls" style="fill:var(--ink)">read as 1 (≥ ${f.vih} V)</text>`;
+  s += `<rect x="365" y="${Y(f.vil)}" width="110" height="${Y(0) - Y(f.vil)}" fill="var(--lo)" opacity=".35"/><text x="420" y="${(Y(f.vil) + Y(0)) / 2 + 4}" text-anchor="middle" class="lbls" style="fill:var(--ink)">read as 0 (≤ ${f.vil} V)</text>`;
+  s += `<rect x="365" y="${Y(f.vih)}" width="110" height="${Y(f.vil) - Y(f.vih)}" fill="var(--sub)" stroke="var(--line)"/><text x="420" y="${(Y(f.vih) + Y(f.vil)) / 2 + 4}" text-anchor="middle" class="lbls">undefined</text>`;
+  // noise margins
+  const arrow = (y1, y2, x, txt) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="var(--teal)" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${x + 8}" y="${(y1 + y2) / 2 + 4}" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--teal)">${txt}</text>`;
+  s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--teal)"/></marker></defs>`;
+  s += `<line x1="195" y1="${Y(f.voh)}" x2="365" y2="${Y(f.voh)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="195" y1="${Y(f.vih)}" x2="365" y2="${Y(f.vih)}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+  s += `<line x1="195" y1="${Y(f.vol)}" x2="365" y2="${Y(f.vol)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="195" y1="${Y(f.vil)}" x2="365" y2="${Y(f.vil)}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+  if (Y(f.vih) - Y(f.voh) > 4) s += arrow(Y(f.voh), Y(f.vih), 250, `NM<tspan dy="3" font-size="9">H</tspan><tspan dy="-3"> = ${nmh} V</tspan>`);
+  if (Y(f.vol) - Y(f.vil) > 4) s += arrow(Y(f.vil), Y(f.vol), 250, `NM<tspan dy="3" font-size="9">L</tspan><tspan dy="-3"> = ${nml} V</tspan>`);
+  // marker
+  const sc = state === 'u' ? 'var(--bad)' : col(state);
+  s += `<line x1="360" y1="${Y(vin)}" x2="482" y2="${Y(vin)}" stroke="${sc}" stroke-width="3"/><circle cx="482" cy="${Y(vin)}" r="5" fill="${sc}"/>`;
+  s += `<text x="490" y="${Y(vin) + 5}" style="font:700 13px 'IBM Plex Sans',sans-serif;fill:${sc}">${state === 'u' ? '?' : state}</text>`;
+  $('lvlSvg').innerHTML = `<svg viewBox="0 0 520 320" class="fit">${s}</svg><p style="margin:4px 0 0;font-weight:600;color:${sc}">${vin.toFixed(2)} V at the input is ${state === 'u' ? 'in the undefined region: the gate might read it as 0 or 1' : 'read as logic ' + state}.</p>`;
+  $('famFacts').innerHTML = `<dt>Supply</dt><dd>${f.sup}</dd><dt>V<sub>IH</sub> / V<sub>IL</sub></dt><dd>${f.vih} V / ${f.vil} V</dd><dt>V<sub>OH</sub> / V<sub>OL</sub></dt><dd>${f.voh} V / ${f.vol} V</dd><dt>Noise margins</dt><dd>NM<sub>H</sub> = V<sub>OH</sub> − V<sub>IH</sub> = ${nmh} V, NM<sub>L</sub> = V<sub>IL</sub> − V<sub>OL</sub> = ${nml} V</dd><dt>Propagation delay</dt><dd>${f.tpd}</dd><dt>Fan-out</dt><dd>${f.fan}</dd><dt>Power</dt><dd>${f.pw}</dd><dt>Notes</dt><dd>${f.note}</dd>`;
+}
+$('famSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; famId = b.dataset.f; store.set('fam', famId); renderLevels(); });
+$('vddR').addEventListener('input', e => { vdd4k = +e.target.value; store.set('vdd4k', vdd4k); renderLevels(); });
+$('vinR').addEventListener('input', e => { vinPct = +e.target.value; renderLevels(); });
+/* ================= 2. COMBINATIONAL ================= */
+/* Practice circuits in the style of the ET3-013E figures (deliberately different circuits). gates listed in evaluation order */
+const PCIRC = [
+  { id: 'P1', title: 'Practice circuit 1', ics: ['7400', '7432'], h: 200,
+    gates: [{ n: 'L', t: 'NAND', i: ['A', 'C'], c: 0, y: 40 }, { n: 'M', t: 'OR', i: ['A', 'B'], c: 0, y: 110 }, { n: 'N', t: 'NAND', i: ['L', 'M'], c: 1, y: 80 },
+            { n: 'P', t: 'OR', i: ['B', 'N'], c: 2, y: 0 }, { n: 'Q', t: 'NAND', i: ['N', 'C'], c: 2, y: 140 }, { n: 'R', t: 'NAND', i: ['P', 'Q'], c: 3, y: 70 }] },
+  { id: 'P2', title: 'Practice circuit 2', ics: ['7402', '7400', '7432'], h: 200,
+    gates: [{ n: 'L', t: 'NOR', i: ['A', 'B'], c: 0, y: 20 }, { n: 'M', t: 'NAND', i: ['B', 'C'], c: 0, y: 110 }, { n: 'N', t: 'OR', i: ['L', 'M'], c: 1, y: 70 },
+            { n: 'P', t: 'NOR', i: ['N', 'C'], c: 2, y: 140 }, { n: 'Q', t: 'NAND', i: ['A', 'N'], c: 2, y: 0 }, { n: 'R', t: 'OR', i: ['Q', 'P'], c: 3, y: 75 }] },
+  { id: 'P3', title: 'Practice circuit 3', ics: ['7400', '7402'], h: 200,
+    gates: [{ n: 'L', t: 'NOR', i: ['A', 'C'], c: 0, y: 20 }, { n: 'M', t: 'NAND', i: ['A', 'B'], c: 0, y: 100 }, { n: 'N', t: 'NOR', i: ['L', 'M'], c: 1, y: 60 },
+            { n: 'P', t: 'NAND', i: ['B', 'C'], c: 1, y: 140 }, { n: 'R', t: 'NAND', i: ['N', 'P'], c: 2, y: 90 }] }
+];
+function pcEval(pc, v) { const val = { ...v }; pc.gates.forEach(g => { val[g.n] = evalGate(g.t, val[g.i[0]], val[g.i[1]]); }); return val; }
+const ROWS3 = [...Array(8)].map((_, r) => ({ A: (r >> 2) & 1, B: (r >> 1) & 1, C: r & 1 }));
+
+const NTASK = [
+  { id: 'N1', title: 'NOT from NAND', inputs: ['A'], f: v => ({ X: v.A ^ 1 }), max: 1, hint: 'Join both inputs of one NAND gate together.' },
+  { id: 'N2', title: 'AND from NAND', inputs: ['A', 'B'], f: v => ({ X: v.A & v.B }), max: 2, hint: 'A NAND followed by a NAND wired as a NOT.' },
+  { id: 'N3', title: 'OR from NAND', inputs: ['A', 'B'], f: v => ({ X: v.A | v.B }), max: 3, hint: 'De Morgan: A + B = NOT( NOT A · NOT B ). Invert each input first.' },
+  { id: 'N4', title: 'NOR from NAND', inputs: ['A', 'B'], f: v => ({ X: (v.A | v.B) ^ 1 }), max: 4, hint: 'Build the OR (3 gates) then invert it.' },
+  { id: 'N5', title: 'XOR from NAND', inputs: ['A', 'B'], f: v => ({ X: v.A ^ v.B }), max: 4, hint: 'First NAND A with B. Then NAND that result with A, and separately with B. A fourth NAND combines them.' },
+  { id: 'N6', title: 'Convert practice circuit 1 to NAND only', inputs: ['A', 'B', 'C'], f: v => ({ X: pcEval(PCIRC[0], v).R }), hint: 'Replace each OR gate with its 3-NAND equivalent. Then look for pairs of NOTs in a row (two inversions cancel) and remove them. How many 7400 ICs do you need?' },
+  { id: 'N7', title: 'Convert practice circuit 2 to NAND only', inputs: ['A', 'B', 'C'], f: v => ({ X: pcEval(PCIRC[1], v).R }), hint: 'NOR = OR followed by NOT. Convert every gate, then cancel double inversions.' }
+];
+let combSel = store.get('combSel') || 'P1';
+let nbDone = store.get('nbDone') || {}, wsDone = store.get('wsDone') || {};
+let wsIn = { A: 0, B: 0, C: 0 }, wsProbe = false, wsFam = 'TTL', wsMarked = false;
+
+function renderCombList() {
+  $('combList').innerHTML = `<div class="grp">Truth-table worksheets</div>` + PCIRC.map(p => `<button class="ci ${wsDone[p.id] ? 'done' : ''}" data-s="${p.id}" aria-pressed="${p.id === combSel}"><span class="id">${p.id}</span>${p.title}</button>`).join('') +
+    `<div class="grp">NAND-only lab</div>` + NTASK.map(t => `<button class="ci ${nbDone[t.id] ? 'done' : ''}" data-s="${t.id}" aria-pressed="${t.id === combSel}"><span class="id">${t.id}</span>${t.title}</button>`).join('');
+}
+$('combList').addEventListener('click', e => { const b = e.target.closest('.ci'); if (!b) return; combSel = b.dataset.s; store.set('combSel', combSel); openComb(); });
+function openComb() {
+  renderCombList();
+  const pc = PCIRC.find(p => p.id === combSel);
+  if (pc) openWorksheet(pc); else openNand(NTASK.find(t => t.id === combSel));
+}
+
+/* ---------- worksheet ---------- */
+const BUSX = { A: 26, B: 50, C: 74 }, COLX = c => 130 + c * 165;
+function schematicSVG(pc, val, probe) {
+  const gmap = {}; pc.gates.forEach(g => gmap[g.n] = g);
+  const ncol = Math.max(...pc.gates.map(g => g.c)) + 1, W = COLX(ncol) + 10, H = pc.h + 20;
+  const pinY = (g, k) => g.y + 10 + (k ? 20 : 0) + 20;
+  const wc = v => probe ? col(v) : 'var(--wire)';
+  let s = '';
+  ['A', 'B', 'C'].forEach(n => { s += `<text x="${BUSX[n]}" y="12" text-anchor="middle" class="lbl">${n}</text><line x1="${BUSX[n]}" y1="20" x2="${BUSX[n]}" y2="${H - 4}" stroke="${wc(val[n])}" stroke-width="2.5"/>`; });
+  // channel slots per column
+  const slots = {};
+  pc.gates.forEach(g => g.i.forEach((src, k) => {
+    const py = pinY(g, k), px = COLX(g.c);
+    if (BUSX[src]) { s += `<line x1="${BUSX[src]}" y1="${py}" x2="${px}" y2="${py}" stroke="${wc(val[src])}" stroke-width="2"/><circle cx="${BUSX[src]}" cy="${py}" r="3.5" fill="${wc(val[src])}"/>`; }
+    else {
+      const sg = gmap[src], oy = sg.y + 40, ox = COLX(sg.c) + 75;
+      slots[g.c] = (slots[g.c] || 0) + 1;
+      const cx = px - 14 - (slots[g.c] - 1) * 10;
+      s += `<path d="M${ox},${oy} H${cx} V${py} H${px}" fill="none" stroke="${wc(val[src])}" stroke-width="2"/>`;
+      const fan = pc.gates.filter(x => x.i.includes(src)).length;
+      if (fan > 1) s += `<circle cx="${cx}" cy="${oy}" r="3.5" fill="${wc(val[src])}"/>`;
+    }
+  }));
+  pc.gates.forEach(g => {
+    const x = COLX(g.c), y = g.y + 20, v = val[g.n];
+    s += `<g transform="translate(${x},${y})">${gateShape(g.t, symStyle, probe ? [val[g.i[0]], val[g.i[1]], v] : null)}</g>`;
+    const last = g.n === pc.gates[pc.gates.length - 1].n;
+    if (last) s += `<line x1="${x + 75}" y1="${y + 20}" x2="${x + 110}" y2="${y + 20}" stroke="${wc(v)}" stroke-width="2.5"/>`;
+    s += `<text x="${x + (last ? 112 : 66)}" y="${y + (last ? 25 : 12)}" class="lbl">${g.n}${probe ? `<tspan style="font:600 12px 'IBM Plex Mono',monospace;fill:${col(v)}"> ${v}</tspan>` : ''}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W + 40} ${H}" class="fit" style="max-width:${(W + 40) * 1.25}px">${s}</svg>`;
+}
+const volts = (v, fam) => fam === 'TTL' ? (v ? '≈ 3.4 V' : '≈ 0.2 V') : (v ? '≈ 4.95 V' : '≈ 0.02 V');
+function openWorksheet(pc) {
+  wsMarked = false;
+  const nodes = pc.gates.map(g => g.n);
+  $('combBrief').innerHTML = `<h2>${pc.id} · ${pc.title}</h2><p>Work out the <b>theoretical</b> truth table, column by column, for every node. Each gate's output depends only on the columns to its left.</p>
+    <p class="hint">ICs: ${pc.ics.map(i => `<b class="mono">${i}</b>`).join(', ')}. This is the same layout as the ET3-013E results tables, so it's practice for Task 1 and Task 2.</p>
+    <p class="hint">Use the <b>logic probe</b> to check individual rows on the circuit, as you would on the bench.</p>`;
+  $('combMain').innerHTML = `<div class="card"><div class="row" style="margin-bottom:8px" id="wsCtl"></div><div id="wsSch" style="overflow-x:auto"></div><div id="wsProbeTxt" class="hint"></div></div>
+    <div class="card"><h3 style="margin-top:0">Truth table (theoretical solution)</h3><p class="hint">Click a cell to enter 0 or 1 (click again to change). Keys: type 0 or 1 on a focused cell.</p>
+      <div style="overflow-x:auto" id="wsTab"></div><div class="row" style="margin-top:10px"><button class="btn pri" id="wsChk">Check my table</button><button class="btn" id="wsClr">Clear</button></div><div id="wsRes"></div></div>
+    <div class="card"><h3 style="margin-top:0">IC pinouts</h3><div class="seg" id="pinSegW"></div><div id="pinW"></div></div>`;
+  const ans = store.get('ws.' + pc.id) || {};
+  const drawCtl = () => {
+    $('wsCtl').innerHTML = ['A', 'B', 'C'].map(k => swHTML(k, k, wsIn[k])).join('') + `<span style="flex:1"></span><button class="sw ${wsProbe ? 'on' : ''}" id="wsPrb">Logic probe <b>${wsProbe ? 'ON' : 'OFF'}</b></button>` +
+      `<div class="seg" id="wsFamS"><button data-f="TTL" aria-pressed="${wsFam === 'TTL'}">74 TTL</button><button data-f="HC" aria-pressed="${wsFam === 'HC'}">74HC</button></div>`;
+  };
+  const drawSch = () => {
+    const val = pcEval(pc, wsIn);
+    $('wsSch').innerHTML = schematicSVG(pc, val, wsProbe);
+    $('wsProbeTxt').innerHTML = wsProbe ? 'Probe readings (5 V supply, typical): ' + nodes.map(n => `<span class="mono"><b>${n}</b> = <span class="${val[n] ? 'v1' : 'v0'}">${val[n]}</span> (${volts(val[n], wsFam)})</span>`).join(' · ') : 'Probe is off: wires are not coloured.';
+  };
+  const drawTab = (marks) => {
+    let h = `<table class="tt"><thead><tr><th>A</th><th>B</th><th>C</th>${nodes.map((n, i) => `<th class="${i ? '' : 'o'}">${n}</th>`).join('')}</tr></thead><tbody>`;
+    ROWS3.forEach((r, ri) => {
+      const cur = r.A === wsIn.A && r.B === wsIn.B && r.C === wsIn.C && wsProbe;
+      h += `<tr class="${cur ? 'cur' : ''}"><td>${r.A}</td><td>${r.B}</td><td>${r.C}</td>` + nodes.map((n, i) => {
+        const k = ri + n, m = marks && (ans[k] ?? '') !== '' ? (marks[k] ? 'ok' : 'bad') : '';
+        return `<td class="${i ? '' : 'o'} ${m}"><button class="cell" data-c="${k}">${ans[k] ?? ''}</button></td>`;
+      }).join('') + '</tr>';
+    });
+    $('wsTab').innerHTML = h + '</tbody></table>';
+  };
+  drawCtl(); drawSch(); drawTab();
+  $('wsCtl').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.k) wsIn[b.dataset.k] ^= 1; else if (b.id === 'wsPrb') wsProbe = !wsProbe; else if (b.dataset.f) wsFam = b.dataset.f;
+    drawCtl(); drawSch(); drawTab(wsMarked ? marksNow() : null);
+  });
+  const setCell = (k, v) => { if (v === '') delete ans[k]; else ans[k] = v; store.set('ws.' + pc.id, ans); wsMarked = false; $('wsRes').innerHTML = ''; drawTab(); const n = $('wsTab').querySelector(`[data-c="${k}"]`); n && n.focus(); };
+  $('wsTab').addEventListener('click', e => { const b = e.target.closest('.cell'); if (!b) return; const k = b.dataset.c, cur = ans[k] ?? ''; setCell(k, cur === '' ? '0' : cur === '0' ? '1' : ''); });
+  $('wsTab').addEventListener('keydown', e => { const b = e.target.closest('.cell'); if (!b) return; if (e.key === '0' || e.key === '1') { e.preventDefault(); setCell(b.dataset.c, e.key); } else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); setCell(b.dataset.c, ''); } });
+  const marksNow = () => { const m = {}; ROWS3.forEach((r, ri) => { const v = pcEval(pc, r); nodes.forEach(n => m[ri + n] = ans[ri + n] === String(v[n])); }); return m; };
+  $('wsChk').onclick = () => {
+    const m = marksNow(), tot = Object.keys(m).length, right = Object.values(m).filter(Boolean).length, blank = tot - Object.keys(ans).filter(k => ans[k] !== '').length;
+    wsMarked = true; drawTab(m);
+    const pass = right === tot; if (pass) { wsDone[pc.id] = true; store.set('wsDone', wsDone); renderCombList(); }
+    // per column feedback
+    const colWrong = nodes.filter(n => ROWS3.some((r, ri) => !m[ri + n]));
+    $('wsRes').innerHTML = `<div class="msg ${pass ? 'ok' : 'no'}"><b>${right} / ${tot} correct.</b> ${pass ? 'Every node is right.' : `Check column${colWrong.length > 1 ? 's' : ''} ${colWrong.join(', ')}.${blank ? ` ${blank} cell${blank > 1 ? 's are' : ' is'} empty.` : ''} Tip: an error in an early column carries through to later ones, so fix the leftmost column first.`}</div>`;
+  };
+  $('wsClr').onclick = () => { Object.keys(ans).forEach(k => delete ans[k]); store.set('ws.' + pc.id, ans); wsMarked = false; $('wsRes').innerHTML = ''; drawTab(); };
+  pinoutCard('pinSegW', 'pinW', ['7400', '7402', '7432', '7408', '7404', '7486'], 'pinW');
+  restyleComb = drawSch;
+}
+let restyleComb = null;
+restyle.push(() => { if (restyleComb) restyleComb(); nbRenderPalette && nbRenderPalette(); nbRender && nbRender(); });
+
+/* ---------- NAND builder ---------- */
+let nb = null, nbTask = null, nbNext = 1, nbSel = null, nbDrag = null, nbWiring = null, nbLast = {}, nbSrc = {};
+const nbPinLocal = (c, p) => c.t === 'IN' ? [70, 20] : c.t === 'OUT' ? [0, 20] : p === 'out' ? [75, 20] : p === 'in0' ? [0, 10] : [0, 30];
+const nbPinAbs = (c, p) => { const [x, y] = nbPinLocal(c, p); return [c.x + x, c.y + y]; };
+const nbInPins = c => c.t === 'IN' ? [] : c.t === 'OUT' ? ['in0'] : ['in0', 'in1'];
+const nbById = id => nb.comps.find(c => c.id === id);
+function nbFresh(t) {
+  const c = { comps: [], wires: [] }; nbNext = 1; const ni = t.inputs.length;
+  t.inputs.forEach((l, i) => c.comps.push({ id: nbNext++, t: 'IN', x: 20, y: Math.round(460 / (ni + 1) * (i + 1) - 20), label: l, v: 0, fixed: true }));
+  c.comps.push({ id: nbNext++, t: 'OUT', x: 700, y: 210, label: 'X', fixed: true });
+  return c;
+}
+function nbEval(c, inVals, prev) {
+  const val = {}, src = {};
+  c.wires.forEach(w => src[w.to + ':' + w.pin] = w.from);
+  c.comps.forEach(k => val[k.id] = k.t === 'IN' ? (inVals ? inVals[k.label] | 0 : k.v | 0) : (prev && prev[k.id] != null ? prev[k.id] : 0));
+  const inp = (k, p) => { const s = src[k.id + ':' + p]; return s == null ? 0 : val[s]; };
+  let stable = false;
+  for (let it = 0; it < 60 && !stable; it++) { stable = true; for (const k of c.comps) { if (k.t === 'IN') continue; const v = k.t === 'OUT' ? inp(k, 'in0') : evalGate(k.t, inp(k, 'in0'), inp(k, 'in1')); if (val[k.id] !== v) { val[k.id] = v; stable = false; } } }
+  return { val, stable, src };
+}
+function openNand(t) {
+  nbTask = t; nbSel = null; nbWiring = null; nbLast = {};
+  const saved = store.get('nb.' + t.id);
+  if (saved && saved.comps) { nb = saved; nbNext = Math.max(0, ...nb.comps.map(c => c.id), ...nb.wires.map(w => w.id)) + 1; } else nb = nbFresh(t);
+  $('combBrief').innerHTML = `<h2>${t.id} · ${t.title}</h2>
+    <p>${t.id === 'N6' || t.id === 'N7' ? `Rebuild the whole of ${t.id === 'N6' ? 'practice circuit 1' : 'practice circuit 2'} using <b>only NAND gates</b>, as in ET3-013E Task 3. The output X must match node R for all 8 rows.` : `Build the gate using <b>only NAND gates</b>${t.max ? ` (no more than ${t.max})` : ''}.`}</p>
+    <p class="hint">Why NAND only? One chip type (the 7400) can make any circuit, which cuts stock and board space.</p>
+    <details><summary>Hint</summary><p>${t.hint}</p></details>
+    <div style="margin-top:12px"><button class="btn pri" id="nbChk">Check my circuit</button></div><div id="nbRes"></div>`;
+  $('combMain').innerHTML = `<div><div class="row" style="margin-bottom:10px"><div class="pal" id="nbPal"></div><span style="flex:1"></span><button class="btn sm" id="nbDel" disabled>Delete</button><button class="btn sm" id="nbClr">Clear</button></div>
+    <div class="canvas"><svg id="nb" viewBox="0 0 800 460"></svg><div class="status" id="nbStat"></div></div>
+    <p class="hint">Drag from an output pin to an input pin (or tap one, then the other). You can wire one output to both inputs of a gate. Click a switch to change it. Select a gate or wire and press <b>Delete</b>.</p></div>`;
+  nbRenderPalette(); nbRender(); nbBind();
+  $('nbChk').onclick = nbCheck;
+  restyleComb = null;
+}
+function nbRenderPalette() { if (!$('nbPal')) return; $('nbPal').innerHTML = `<button class="pb" data-add="NAND">${symSVG('NAND')}NAND</button>`; }
+function nbRender() {
+  if (!$('nb') || !nb) return;
+  const r = nbEval(nb, null, nbLast); nbLast = r.val; nbSrc = r.src;
+  let h = `<defs><pattern id="nbg" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--grid)"/></pattern></defs><rect width="800" height="460" fill="url(#nbg)"/>`;
+  const path = (x1, y1, x2, y2) => { const dx = Math.max(30, Math.abs(x2 - x1) / 2); return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`; };
+  nb.wires.forEach(w => { const f = nbById(w.from), t = nbById(w.to); if (!f || !t) return; const [x1, y1] = nbPinAbs(f, 'out'), [x2, y2] = nbPinAbs(t, w.pin), d = path(x1, y1, x2, y2), s = nbSel && nbSel.k === 'w' && nbSel.id === w.id;
+    h += `<path class="wire${s ? ' sel' : ''}" d="${d}" stroke="${col(r.val[f.id])}"${s ? ' style="stroke-dasharray:8 4"' : ''}/><path class="wirehit" data-w="${w.id}" d="${d}"/>`; });
+  nb.comps.forEach(c => {
+    const s = nbSel && nbSel.k === 'c' && nbSel.id === c.id;
+    let g = `<g class="comp${s ? ' sel' : ''}" data-c="${c.id}" transform="translate(${c.x},${c.y})">`;
+    if (c.t === 'IN') { const v = c.v | 0; g += `<rect class="hit" x="-4" y="-4" width="64" height="48" rx="8"/><line x1="56" y1="20" x2="70" y2="20" stroke="${col(v)}" stroke-width="3"/><rect class="swbox" width="56" height="40" rx="7"/><text x="12" y="26" class="swtxt">${c.label}</text><rect x="26" y="12" width="24" height="16" rx="8" fill="${col(v)}"/><circle cx="${v ? 42 : 34}" cy="20" r="6" fill="#fff"/>`; }
+    else if (c.t === 'OUT') { const v = r.val[c.id] | 0; g += `<rect class="hit" x="-4" y="-6" width="86" height="52" rx="8"/><line x1="0" y1="20" x2="16" y2="20" stroke="${col(v)}" stroke-width="3"/>${v ? '<circle cx="34" cy="20" r="24" fill="var(--lamp)" opacity=".25"/>' : ''}<circle class="lampc" cx="34" cy="20" r="17" fill="${v ? 'var(--lamp)' : 'var(--panel)'}"/><text x="62" y="26" class="swtxt">X</text>`; }
+    else { const st = nbInPins(c).map(p => { const q = r.src[c.id + ':' + p]; return q == null ? 0 : r.val[q] | 0; }).concat([r.val[c.id] | 0]); g += `<rect class="hit" x="4" y="-6" width="66" height="52" rx="6"/>${gateShape(c.t, symStyle, st)}`; }
+    (c.t === 'IN' ? ['out'] : c.t === 'OUT' ? ['in0'] : ['in0', 'in1', 'out']).forEach(p => { const [x, y] = nbPinLocal(c, p); g += `<g class="pin" data-c="${c.id}" data-p="${p}"><circle class="ph" cx="${x}" cy="${y}" r="10"/><circle class="pd" cx="${x}" cy="${y}" r="3.5"/></g>`; });
+    h += g + '</g>';
+  });
+  if (nbWiring) { const c = nbById(nbWiring.c), [px, py] = nbPinAbs(c, nbWiring.p); h += `<path class="tmp" d="${nbWiring.p === 'out' ? path(px, py, nbWiring.x, nbWiring.y) : path(nbWiring.x, nbWiring.y, px, py)}"/>`; }
+  $('nb').innerHTML = h;
+  const ng = nb.comps.filter(c => G[c.t]).length;
+  $('nbStat').innerHTML = `<span>NAND gates: <b>${ng}</b>${nbTask.max ? ` / ${nbTask.max} max` : ''}</span><span>7400 ICs needed: <b>${Math.ceil(ng / 4)}</b></span>` + (r.stable ? '' : '<span class="warn">Circuit is oscillating (feedback loop).</span>') + (nbWiring && nbWiring.pending ? '<span style="color:var(--teal)">Now tap the pin to connect to.</span>' : '');
+  $('nbDel').disabled = !(nbSel && (nbSel.k === 'w' || (nbById(nbSel.id) && !nbById(nbSel.id).fixed)));
+}
+const nbSave = () => store.set('nb.' + nbTask.id, nb);
+function nbConnect(a, b) {
+  const o = a.p === 'out' ? a : b.p === 'out' ? b : null, i = o === a ? b : a;
+  if (!o || i.p === 'out') return;
+  nb.wires = nb.wires.filter(w => !(w.to === +i.c && w.pin === i.p));
+  nb.wires.push({ id: nbNext++, from: +o.c, to: +i.c, pin: i.p }); nbSave();
+}
+function nbBind() {
+  const svg = $('nb');
+  const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x, y: q.y }; };
+  svg.addEventListener('pointerdown', e => {
+    const P = pt(e), pin = e.target.closest('.pin'), comp = e.target.closest('.comp'), wire = e.target.closest('.wirehit');
+    if (nbWiring && nbWiring.pending) { if (pin) nbConnect(nbWiring, { c: +pin.dataset.c, p: pin.dataset.p }); nbWiring = null; nbRender(); return; }
+    if (pin) { nbWiring = { c: +pin.dataset.c, p: pin.dataset.p, x: P.x, y: P.y, sx: P.x, sy: P.y }; svg.setPointerCapture(e.pointerId); nbRender(); return; }
+    if (comp) { const c = nbById(+comp.dataset.c); nbSel = { k: 'c', id: c.id }; nbDrag = { id: c.id, ox: P.x - c.x, oy: P.y - c.y, sx: P.x, sy: P.y }; svg.setPointerCapture(e.pointerId); nbRender(); return; }
+    nbSel = wire ? { k: 'w', id: +wire.dataset.w } : null; nbRender();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!nbDrag && !nbWiring) return; const P = pt(e);
+    if (nbDrag) { if (Math.hypot(P.x - nbDrag.sx, P.y - nbDrag.sy) > 4) nbDrag.moved = true; if (!nbDrag.moved) return; const c = nbById(nbDrag.id); c.x = Math.max(0, Math.min(720, Math.round((P.x - nbDrag.ox) / 10) * 10)); c.y = Math.max(0, Math.min(410, Math.round((P.y - nbDrag.oy) / 10) * 10)); }
+    else { nbWiring.x = P.x; nbWiring.y = P.y; if (Math.hypot(P.x - nbWiring.sx, P.y - nbWiring.sy) > 6) nbWiring.moved = true; }
+    nbRender();
+  });
+  svg.addEventListener('pointerup', e => {
+    if (nbDrag) { const c = nbById(nbDrag.id); if (!nbDrag.moved && c.t === 'IN') c.v = (c.v | 0) ^ 1; nbDrag = null; nbSave(); nbRender(); return; }
+    if (nbWiring && !nbWiring.pending) {
+      const el = document.elementFromPoint(e.clientX, e.clientY), p2 = el && el.closest && el.closest('#nb .pin');
+      if (p2 && !(+p2.dataset.c === nbWiring.c && p2.dataset.p === nbWiring.p)) { nbConnect(nbWiring, { c: +p2.dataset.c, p: p2.dataset.p }); nbWiring = null; }
+      else if (!nbWiring.moved) nbWiring.pending = true; else nbWiring = null;
+      nbRender();
+    }
+  });
+  $('nbPal').addEventListener('click', e => { if (!e.target.closest('[data-add]')) return; const k = nb.comps.length; nb.comps.push({ id: nbNext++, t: 'NAND', x: 200 + (k * 47) % 380, y: 30 + (k * 83) % 360 }); nbSel = { k: 'c', id: nbNext - 1 }; nbSave(); nbRender(); });
+  $('nbDel').onclick = nbDelete;
+  let arm = 0;
+  $('nbClr').onclick = () => { if (Date.now() - arm > 2500) { arm = Date.now(); $('nbClr').textContent = 'Click again to clear'; setTimeout(() => { if ($('nbClr')) $('nbClr').textContent = 'Clear'; }, 2500); return; } nb = nbFresh(nbTask); nbSel = null; nbLast = {}; nbSave(); $('nbClr').textContent = 'Clear'; nbRender(); };
+}
+function nbDelete() {
+  if (!nbSel) return;
+  if (nbSel.k === 'w') nb.wires = nb.wires.filter(w => w.id !== nbSel.id);
+  else { const c = nbById(nbSel.id); if (!c || c.fixed) return; nb.comps = nb.comps.filter(x => x.id !== c.id); nb.wires = nb.wires.filter(w => w.from !== c.id && w.to !== c.id); }
+  nbSel = null; nbSave(); nbRender();
+}
+document.addEventListener('keydown', e => {
+  if (activeView !== 'vComb' || !$('nb') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); nbDelete(); }
+  if (e.key === 'Escape') { nbWiring = null; nbSel = null; nbRender(); }
+});
+function nbCheck() {
+  const t = nbTask, n = t.inputs.length, gates = nb.comps.filter(c => G[c.t]);
+  let wrong = 0, unstable = false;
+  let h = `<table class="tt" style="margin-top:8px"><thead><tr>${t.inputs.map(l => `<th>${l}</th>`).join('')}<th class="o">want</th><th>got</th></tr></thead><tbody>`;
+  for (let r = 0; r < 1 << n; r++) {
+    const v = {}; t.inputs.forEach((l, i) => v[l] = (r >> (n - 1 - i)) & 1);
+    const exp = t.f(v).X, res = nbEval(nb, v, null); if (!res.stable) unstable = true;
+    const oc = nb.comps.find(c => c.t === 'OUT'), got = res.val[oc.id] | 0, ok = got === exp; if (!ok) wrong++;
+    h += `<tr>${t.inputs.map(l => `<td>${v[l]}</td>`).join('')}<td class="o">${exp}</td><td class="${ok ? 'ok' : 'bad'}">${got}</td></tr>`;
+  }
+  h += '</tbody></table>';
+  const probs = [];
+  if (t.max && gates.length > t.max) probs.push(`You used ${gates.length} gates; the target is ${t.max} or fewer.`);
+  if (unstable) probs.push('A feedback loop never settles.');
+  const pass = !wrong && !probs.length;
+  if (pass) { nbDone[t.id] = true; store.set('nbDone', nbDone); renderCombList(); }
+  $('nbRes').innerHTML = `<div class="msg ${pass ? 'ok' : 'no'}">${pass ? `<b>Works.</b> ${gates.length} NAND gate${gates.length > 1 ? 's' : ''}, ${Math.ceil(gates.length / 4)} × 7400 IC.` : `<b>Not yet.</b> ${wrong ? `${wrong} row${wrong > 1 ? 's' : ''} wrong. ` : ''}${probs.join(' ')}`}</div><div style="overflow-x:auto">${h}</div>`;
+}
+/* ================= 3. LATCHES & FLIP-FLOPS ================= */
+const FF = {
+  nor: { n: 'SR latch (NOR gates)', ins: [['S', 'S'], ['R', 'R']], def: { S: 0, R: 0 }, clk: false,
+    info: '<p>Two cross-coupled NOR gates. A <b>1</b> on S sets Q to 1; a 1 on R resets Q to 0. With both at 0 the latch <b>remembers</b> its last state: this is the simplest memory cell.</p><p><b>S = R = 1</b> is not allowed: both outputs go to 0, and when the inputs are released together the final state is unpredictable (a race).</p>',
+    table: [['S', 'R', 'Q', 'Action'], ['0', '0', 'Q', 'Hold (no change)'], ['0', '1', '0', 'Reset'], ['1', '0', '1', 'Set'], ['1', '1', '–', 'Invalid']] },
+  nand: { n: 'S̄R̄ latch (NAND gates)', ins: [['Sn', ovl('S')], ['Rn', ovl('R')]], def: { Sn: 1, Rn: 1 }, clk: false,
+    info: '<p>Two cross-coupled NAND gates. The inputs are <b>active-low</b>: a 0 on S̄ sets, a 0 on R̄ resets, both at 1 holds.</p><p>A common use is <b>switch debouncing</b>: a changeover switch feeding S̄ and R̄ gives one clean edge however much the contacts bounce.</p>',
+    table: [[ovl('S'), ovl('R'), 'Q', 'Action'], ['1', '1', 'Q', 'Hold'], ['1', '0', '0', 'Reset'], ['0', '1', '1', 'Set'], ['0', '0', '–', 'Invalid (Q = Q̄ = 1)']] },
+  dl: { n: 'Gated D latch', ins: [['D', 'D'], ['EN', 'EN']], def: { D: 0, EN: 0 }, clk: false,
+    info: '<p>While <b>EN = 1</b> the latch is <b>transparent</b>: Q follows D. When EN goes to 0, Q holds whatever D was at that moment.</p><p>The 4511 decoder has a 4-bit latch like this, controlled by its LE pin.</p>',
+    table: [['EN', 'D', 'Q', 'Action'], ['0', 'X', 'Q', 'Hold'], ['1', '0', '0', 'Q follows D'], ['1', '1', '1', 'Q follows D']] },
+  d: { n: 'D-type flip-flop (4013)', ins: [['D', 'D']], async: true, def: { D: 0, SD: 0, RD: 0 }, clk: true,
+    info: '<p><b>Edge-triggered</b>: Q only changes on the <b>rising edge</b> of the clock, when it copies D. At any other time D can change without effect.</p><p>The CMOS 4013 also has asynchronous <b>SET</b> and <b>RESET</b> pins (active high) which act immediately, ignoring the clock.</p><p>Connect Q̄ back to D and it toggles on every clock: a divide-by-2.</p>',
+    table: [['CLK', 'D', 'Q', 'Action'], ['↑', '0', '0', 'Store 0'], ['↑', '1', '1', 'Store 1'], ['0, 1 or ↓', 'X', 'Q', 'Hold']] },
+  jk: { n: 'JK flip-flop (4027)', ins: [['J', 'J'], ['K', 'K']], async: true, def: { J: 0, K: 0, SD: 0, RD: 0 }, clk: true,
+    info: '<p>The most flexible flip-flop. On the rising clock edge: J = 1 sets, K = 1 resets, both 0 holds, and <b>both 1 toggles</b> (Q changes to the opposite state). There is no invalid state.</p><p>The CMOS 4027 is positive-edge triggered. Many TTL JK devices (74LS73, 74LS76) trigger on the falling edge: check the datasheet.</p>',
+    table: [['CLK', 'J', 'K', 'Q', 'Action'], ['↑', '0', '0', 'Q', 'Hold'], ['↑', '0', '1', '0', 'Reset'], ['↑', '1', '0', '1', 'Set'], ['↑', '1', '1', 'Q̄', 'Toggle']] },
+  t: { n: 'T (toggle) flip-flop', ins: [['T', 'T']], def: { T: 1 }, clk: true,
+    info: '<p>A JK flip-flop with J and K joined. With T = 1, Q changes state on every clock edge, so its output is <b>half the clock frequency</b>. Chain them and you have a binary counter (tab 5).</p>',
+    table: [['CLK', 'T', 'Q', 'Action'], ['↑', '0', 'Q', 'Hold'], ['↑', '1', 'Q̄', 'Toggle']] }
+};
+let ffType = store.get('ffType') || 'nor', ff = { in: { ...FF[ffType].def }, clk: 0, q: 0, qb: 1, mode: 'Hold' }, ffAuto = false, ffT = 0, ffPulseT = 0;
+const ffRec = new Rec(['in0', 'in1', 'CLK', 'Q', 'Qb'], 200);
+function ffEval(edge) {
+  const d = FF[ffType], i = ff.in;
+  const resolve = () => { if (ff.q === ff.qb) { ff.q = Math.random() < .5 ? 1 : 0; ff.qb = ff.q ^ 1; ff.mode = 'Hold (race: unpredictable)'; return; } ff.mode = 'Hold'; };
+  if (ffType === 'nor') { if (i.S && i.R) { ff.q = 0; ff.qb = 0; ff.mode = 'Invalid: Q = Q̄ = 0'; } else if (i.S) { ff.q = 1; ff.qb = 0; ff.mode = 'Set'; } else if (i.R) { ff.q = 0; ff.qb = 1; ff.mode = 'Reset'; } else resolve(); return; }
+  if (ffType === 'nand') { if (!i.Sn && !i.Rn) { ff.q = 1; ff.qb = 1; ff.mode = 'Invalid: Q = Q̄ = 1'; } else if (!i.Sn) { ff.q = 1; ff.qb = 0; ff.mode = 'Set'; } else if (!i.Rn) { ff.q = 0; ff.qb = 1; ff.mode = 'Reset'; } else resolve(); return; }
+  if (ffType === 'dl') { if (i.EN) { ff.q = i.D; ff.mode = 'Transparent: Q follows D'; } else ff.mode = 'Latched (hold)'; ff.qb = ff.q ^ 1; return; }
+  if (d.async && (i.SD || i.RD)) { if (i.SD && i.RD) { ff.q = 1; ff.qb = 1; ff.mode = 'SET and RESET both high: Q = Q̄ = 1'; } else if (i.SD) { ff.q = 1; ff.qb = 0; ff.mode = 'Asynchronous SET'; } else { ff.q = 0; ff.qb = 1; ff.mode = 'Asynchronous RESET'; } return; }
+  if (ff.q === ff.qb) { ff.qb = ff.q ^ 1; }
+  if (!edge) { ff.mode = ff.mode.startsWith('Asynch') || ff.mode.startsWith('SET') ? 'Hold' : ff.mode; return; }
+  if (ffType === 'd') { ff.q = i.D; ff.mode = `Clock ↑: stored ${i.D}`; }
+  if (ffType === 'jk') { if (i.J && i.K) { ff.q ^= 1; ff.mode = 'Clock ↑: toggle'; } else if (i.J) { ff.q = 1; ff.mode = 'Clock ↑: set'; } else if (i.K) { ff.q = 0; ff.mode = 'Clock ↑: reset'; } else ff.mode = 'Clock ↑: hold'; }
+  if (ffType === 't') { if (i.T) { ff.q ^= 1; ff.mode = 'Clock ↑: toggle'; } else ff.mode = 'Clock ↑: hold'; }
+  ff.qb = ff.q ^ 1;
+}
+function setClk(v) { const edge = !ff.clk && v; ff.clk = v; ffEval(edge); renderFF(); }
+function openFF() {
+  const d = FF[ffType];
+  ff = { in: { ...d.def }, clk: 0, q: 0, qb: 1, mode: 'Hold' }; ffEval(false); ffRec.clear(); ffAuto = false;
+  $('ffList').innerHTML = Object.entries(FF).map(([k, v]) => `<button class="ci" data-f="${k}" aria-pressed="${k === ffType}">${v.n}</button>`).join('');
+  $('ffInfo').innerHTML = `<h2>How it works</h2>${d.info}`;
+  $('ffTitle').textContent = d.n;
+  const t = d.table;
+  $('ffTable').innerHTML = `<table class="tt"><thead><tr>${t[0].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  renderFF();
+}
+function renderFF() {
+  const d = FF[ffType], i = ff.in;
+  let ctl = d.ins.map(([k, l]) => swHTML(k, l, i[k])).join('');
+  if (d.async) ctl += swHTML('SD', 'SET', i.SD, 'async') + swHTML('RD', 'RESET', i.RD, 'async');
+  if (d.clk) ctl += `<button class="btn pri" id="ffPulse">Clock pulse ↑</button><button class="sw ${ffAuto ? 'on' : ''}" id="ffAutoB">Auto clock 1 Hz<b>${ffAuto ? 'ON' : 'OFF'}</b></button>`;
+  $('ffCtl').innerHTML = ctl;
+  // diagram
+  let s = '';
+  const lo = (x1, y1, x2, y2, v) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(v)}" stroke-width="2.5"/>`;
+  if (ffType === 'nor' || ffType === 'nand') {
+    const t = ffType === 'nor' ? 'NOR' : 'NAND', top = ffType === 'nor' ? ['R', i.R] : [ovl('R'), i.Rn], bot = ffType === 'nor' ? ['S', i.S] : [ovl('S'), i.Sn];
+    // NOR: top gate fed by R gives Q? (R resets Q): top output = Q. NAND: top fed by S̄ gives Q.
+    const topIn = ffType === 'nor' ? top : bot, botIn = ffType === 'nor' ? bot : top;
+    s += `<text x="40" y="55" class="lbl" text-anchor="end">${topIn[0]}</text>` + lo(48, 50, 170, 50, topIn[1]);
+    s += `<text x="40" y="175" class="lbl" text-anchor="end">${botIn[0]}</text>` + lo(48, 170, 170, 170, botIn[1]);
+    s += `<g transform="translate(170,40)">${gateShape(t, symStyle, [topIn[1], ff.qb, ff.q])}</g><g transform="translate(170,140)">${gateShape(t, symStyle, [ff.q, botIn[1], ff.qb])}</g>`;
+    s += lo(245, 60, 380, 60, ff.q) + lo(245, 160, 380, 160, ff.qb);
+    s += `<path d="M265,160 V102 H150 V70 H170" fill="none" stroke="${col(ff.qb)}" stroke-width="2.5"/><circle cx="265" cy="160" r="3.5" fill="${col(ff.qb)}"/>`;
+    s += `<path d="M285,60 V118 H140 V150 H170" fill="none" stroke="${col(ff.q)}" stroke-width="2.5"/><circle cx="285" cy="60" r="3.5" fill="${col(ff.q)}"/>`;
+    s += `<rect x="141" y="${110 - 1}" width="0" height="0"/>`;
+    s += `<text x="${ffType === 'nor' ? 392 : 392}" y="65" class="lbl">Q</text><text x="392" y="165" class="lbl">${ovl('Q')}</text>`;
+    s += `<circle cx="440" cy="60" r="12" fill="${ff.q ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><circle cx="440" cy="160" r="12" fill="${ff.qb ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  } else {
+    s += `<rect x="160" y="20" width="150" height="180" rx="4" class="swbox"/>`;
+    const ins = d.ins.map(([k, l]) => [l, i[k]]);
+    if (ffType === 'dl') { s += `<text x="40" y="65" class="lbl" text-anchor="end">D</text>${lo(48, 60, 160, 60, i.D)}<text x="170" y="65" class="lbl">D</text><text x="40" y="165" class="lbl" text-anchor="end">EN</text>${lo(48, 160, 160, 160, i.EN)}<text x="170" y="165" class="lbl">EN</text>`; }
+    else {
+      const ys = ins.length === 1 ? [60] : [60, 140];
+      ins.forEach(([l, v], k) => { s += `<text x="40" y="${ys[k] + 5}" class="lbl" text-anchor="end">${l}</text>${lo(48, ys[k], 160, ys[k], v)}<text x="170" y="${ys[k] + 5}" class="lbl">${l}</text>`; });
+      s += `<text x="40" y="${ins.length === 1 ? 145 : 105}" class="lbl" text-anchor="end">CLK</text>${lo(48, ins.length === 1 ? 140 : 100, 160, ins.length === 1 ? 140 : 100, ff.clk)}`;
+      const cy = ins.length === 1 ? 140 : 100; s += `<path d="M160,${cy - 9} L174,${cy} L160,${cy + 9}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      if (d.async) { s += `${lo(235, 0, 235, 20, i.SD)}<text x="242" y="12" class="lbls">SET</text><text x="235" y="36" text-anchor="middle" class="lbls" style="font-size:10px">S</text>${lo(235, 200, 235, 222, i.RD)}<text x="242" y="220" class="lbls">RESET</text><text x="235" y="194" text-anchor="middle" class="lbls" style="font-size:10px">R</text>`; }
+    }
+    s += `<text x="300" y="65" class="lbl" text-anchor="end">Q</text><text x="300" y="165" class="lbl" text-anchor="end">${ovl('Q')}</text>` + lo(310, 60, 420, 60, ff.q) + lo(310, 160, 420, 160, ff.qb);
+    s += `<circle cx="440" cy="60" r="12" fill="${ff.q ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><circle cx="440" cy="160" r="12" fill="${ff.qb ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  }
+  const bad = /Invalid|both high|race/.test(ff.mode);
+  $('ffDiag').innerHTML = `<svg viewBox="0 0 480 225" class="fit" style="max-width:640px">${s}</svg><p style="font-weight:600;color:${bad ? 'var(--bad)' : 'var(--teal)'};margin:4px 0 0">${ff.mode}</p>`;
+}
+$('ffList').addEventListener('click', e => { const b = e.target.closest('.ci'); if (!b) return; ffType = b.dataset.f; store.set('ffType', ffType); openFF(); });
+$('ffCtl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) { ff.in[b.dataset.k] ^= 1; ffEval(false); renderFF(); }
+  else if (b.id === 'ffPulse') { setClk(1); ffPulseT = 6; }
+  else if (b.id === 'ffAutoB') { ffAuto = !ffAuto; ffT = 0; renderFF(); }
+});
+$('ffClr').onclick = () => ffRec.clear();
+tickers.vFF = () => {
+  if (ffPulseT > 0 && --ffPulseT === 0) setClk(0);
+  if (ffAuto) { ffT++; if (ffT % 10 === 0) setClk(ff.clk ? 0 : 1); }
+  const d = FF[ffType], k0 = d.ins[0][0], k1 = d.ins[1] ? d.ins[1][0] : null;
+  ffRec.push({ in0: ff.in[k0], in1: k1 ? ff.in[k1] : 0, CLK: ff.clk, Q: ff.q, Qb: ff.qb });
+  const rows = [{ name: d.ins[0][1], data: ffRec.h.in0, color: 'var(--noflow)' }];
+  if (k1) rows.push({ name: d.ins[1][1], data: ffRec.h.in1, color: 'var(--noflow)' });
+  if (d.clk) rows.push({ name: 'CLK', data: ffRec.h.CLK, color: 'var(--ink)' });
+  rows.push({ name: 'Q', data: ffRec.h.Q, color: 'var(--flow)' }, { name: ovl('Q'), data: ffRec.h.Qb, color: 'var(--teal)' });
+  $('ffTD').innerHTML = timingSVG(rows, 200);
+};
+restyle.push(() => renderFF());
+
+/* ================= 4. TRI-STATE, BUS, SCHMITT, ASTABLE ================= */
+let ts = { A: 1, EN: 1 }, bus = { A: 1, E1: 1, B: 0, E2: 0, PD: 1 };
+function triSym(x, y, en, a, out) {
+  return `<line x1="${x - 40}" y1="${y}" x2="${x}" y2="${y}" stroke="${col(a)}" stroke-width="2.5"/><path d="M${x},${y - 20} L${x + 40},${y} L${x},${y + 20} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+    <line x1="${x + 20}" y1="${y - 40}" x2="${x + 20}" y2="${y - 10}" stroke="${col(en)}" stroke-width="2.5"/><line x1="${x + 40}" y1="${y}" x2="${x + 80}" y2="${y}" stroke="${col(out)}" stroke-width="2.5" ${out === 'z' ? 'stroke-dasharray="4 4"' : ''}/>`;
+}
+function renderTS() {
+  $('tsCtl').innerHTML = swHTML('A', 'A', ts.A, 'data') + swHTML('EN', 'EN', ts.EN, 'enable');
+  const out = ts.EN ? ts.A : 'z';
+  $('tsDiag').innerHTML = `<svg viewBox="0 0 400 110" class="fit" style="max-width:480px">${triSym(140, 70, ts.EN, ts.A, out)}<text x="90" y="64" class="lbl">A</text><text x="166" y="22" class="lbl">EN</text><text x="265" y="76" class="lbl">Y = <tspan style="fill:${col(out)}">${out === 'z' ? 'Z' : out}</tspan></text></svg>`;
+  $('tsTable').innerHTML = `<table class="tt"><thead><tr><th>EN</th><th>A</th><th class="o">Y</th></tr></thead><tbody>${[[0, 'X', 'Z (high impedance)'], [1, 0, '0'], [1, 1, '1']].map(r => `<tr class="${(r[0] === ts.EN && (r[0] === 0 || r[1] === ts.A)) ? 'cur' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td class="o">${r[2]}</td></tr>`).join('')}</tbody></table><p class="hint">Examples: 74HC125 (active-low enable), 74HC126 (active-high), 74HC245 bus transceiver. Many microcontroller and memory data pins are tri-state.</p>`;
+  // bus
+  $('busCtl').innerHTML = swHTML('A', 'Device 1 data', bus.A) + swHTML('E1', 'EN1', bus.E1) + swHTML('B', 'Device 2 data', bus.B) + swHTML('E2', 'EN2', bus.E2) + swHTML('PD', 'Pull-down resistor', bus.PD);
+  const drv = [bus.E1 ? bus.A : null, bus.E2 ? bus.B : null].filter(v => v !== null);
+  let bv, msg, cls = 'ok';
+  if (drv.length === 2 && drv[0] !== drv[1]) { bv = 'x'; msg = '<b>Bus contention!</b> One output drives 1 while the other drives 0. A large current flows between them and the bus level is undefined; this can damage the outputs. Only one device should be enabled at a time.'; cls = 'no'; }
+  else if (drv.length) { bv = drv[0]; msg = `Bus = <b>${bv}</b>, driven by device ${bus.E1 && bus.E2 ? '1 and 2 (same value, but still bad practice)' : bus.E1 ? 1 : 2}.`; }
+  else if (bus.PD) { bv = 0; msg = 'No device is enabled. The pull-down resistor holds the bus at a defined <b>0</b>.'; }
+  else { bv = 'z'; msg = 'No device is enabled and there is no pull resistor: the bus is <b>floating</b>. It may pick up noise and read as either value.'; cls = 'no'; }
+  const bc = bv === 'x' ? 'var(--bad)' : col(bv);
+  let s = triSym(80, 70, bus.E1, bus.A, bus.E1 ? bus.A : 'z') + triSym(80, 160, bus.E2, bus.B, bus.E2 ? bus.B : 'z');
+  s += `<text x="4" y="58" class="lbls">dev 1</text><text x="4" y="148" class="lbls">dev 2</text><line x1="160" y1="40" x2="160" y2="190" stroke="${bc}" stroke-width="5"/><line x1="160" y1="115" x2="330" y2="115" stroke="${bc}" stroke-width="5"/>`;
+  s += `<text x="230" y="105" class="lbl">BUS = <tspan style="fill:${bc}">${bv === 'x' ? '?!' : bv === 'z' ? 'floating' : bv}</tspan></text><circle cx="350" cy="115" r="14" fill="${bv === 1 ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  if (bus.PD) s += `<line x1="200" y1="115" x2="200" y2="140" stroke="var(--wire)" stroke-width="2"/><rect x="193" y="140" width="14" height="34" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><line x1="200" y1="174" x2="200" y2="195" stroke="var(--wire)" stroke-width="2"/><line x1="188" y1="195" x2="212" y2="195" stroke="var(--ink)" stroke-width="2.5"/><text x="214" y="162" class="lbls">10k</text>`;
+  $('busDiag').innerHTML = `<svg viewBox="0 0 380 205" class="fit" style="max-width:480px">${s}</svg>`;
+  $('busMsg').innerHTML = `<div class="msg ${cls}">${msg}</div>`;
+}
+$('tsCtl').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { ts[b.dataset.k] ^= 1; renderTS(); } });
+$('busCtl').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { bus[b.dataset.k] ^= 1; renderTS(); } });
+
+/* Schmitt plot */
+let nzSeed = [];
+const newNoise = () => { nzSeed = [...Array(400)].map(() => Math.random() * 2 - 1); };
+newNoise();
+function renderSchmitt() {
+  const nz = +$('nzR').value / 10, hy = +$('hyR').value / 10, V = 9, mid = 4.5, vp = mid + hy / 2, vn = mid - hy / 2;
+  $('nzL').textContent = '±' + nz.toFixed(1) + ' V'; $('hyL').textContent = hy.toFixed(1) + ' V';
+  const N = 400, vin = nzSeed.map((r, k) => Math.max(0, Math.min(V, mid + 3.6 * Math.sin(2 * Math.PI * 2 * k / N) + nz * r * .5 + nz * .5 * Math.sin(k * 1.7))));
+  let st = vin[0] > mid ? 1 : 0, sc = 0, cc = 0; const so = [], co = [];
+  vin.forEach((v, k) => { const c = v > mid ? 1 : 0; if (k && c !== co[k - 1]) cc++; co.push(c); if (st && v < vn) { st = 0; sc++; } else if (!st && v > vp) { st = 1; sc++; } so.push(st); });
+  const W = 600, X = k => 40 + k / (N - 1) * (W - 50), Y = v => 160 - v / V * 140;
+  let s = `<rect x="40" y="20" width="${W - 50}" height="140" fill="none" stroke="var(--line)"/>`;
+  [0, 4.5, 9].forEach(v => s += `<text x="34" y="${Y(v) + 4}" text-anchor="end" class="lbls">${v}V</text>`);
+  s += `<line x1="40" x2="${W - 10}" y1="${Y(mid)}" y2="${Y(mid)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${W - 12}" y="${Y(mid) - 4}" text-anchor="end" class="lbls">single threshold</text>`;
+  s += `<line x1="40" x2="${W - 10}" y1="${Y(vp)}" y2="${Y(vp)}" stroke="var(--bad)" stroke-dasharray="6 3"/><text x="44" y="${Y(vp) - 4}" class="lbls" style="fill:var(--bad)">V<tspan dy="3" font-size="8">T+</tspan></text>`;
+  s += `<line x1="40" x2="${W - 10}" y1="${Y(vn)}" y2="${Y(vn)}" stroke="var(--noflow)" stroke-dasharray="6 3"/><text x="44" y="${Y(vn) + 12}" class="lbls" style="fill:var(--noflow)">V<tspan dy="3" font-size="8">T−</tspan></text>`;
+  s += `<polyline points="${vin.map((v, k) => X(k).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--flow)" stroke-width="1.6"/>`;
+  const step = (arr, top) => { let p = `M${X(0)},${arr[0] ? top : top + 26}`; for (let k = 1; k < arr.length; k++) if (arr[k] !== arr[k - 1]) p += ` H${X(k).toFixed(1)} V${arr[k] ? top : top + 26}`; return p + ` H${X(N - 1)}`; };
+  s += `<text x="2" y="200" class="lbls">Buffer</text><path d="${step(co, 182)}" fill="none" stroke="var(--teal)" stroke-width="2"/><text x="${W - 8}" y="200" text-anchor="end" class="lbls" style="fill:${cc > 4 ? 'var(--bad)' : 'var(--mute)'}">${cc} transitions</text>`;
+  s += `<text x="2" y="240" class="lbls">Schmitt</text><path d="${step(so, 222)}" fill="none" stroke="var(--teal)" stroke-width="2"/><text x="${W - 8}" y="240" text-anchor="end" class="lbls" style="fill:${sc > 4 ? 'var(--bad)' : 'var(--good)'}">${sc} transitions</text>`;
+  $('stPlot').innerHTML = `<svg viewBox="0 0 ${W} 255" class="fit">${s}</svg><p class="hint" style="margin:2px 0 0">The input crosses the middle twice per cycle (4 times shown), so 4 transitions is a clean output. Extra transitions are false triggering caused by noise. Make the hysteresis bigger than the noise to remove them.</p>`;
+  $('stSym').innerHTML = `<p class="hint" style="margin:0">Symbol (4093 NAND)</p><svg viewBox="-4 -4 83 48" style="width:120px;height:66px">${gateShape('NAND', symStyle, null, true)}</svg>`;
+  const TX = v => 30 + v / V * 180, TY = v => 120 - v / V * 100;
+  $('stTf').innerHTML = `<p class="hint" style="margin:0">Transfer characteristic (non-inverting)</p><svg viewBox="0 0 240 140" class="fit" style="max-width:280px">
+    <line x1="30" y1="120" x2="220" y2="120" stroke="var(--ink)"/><line x1="30" y1="120" x2="30" y2="12" stroke="var(--ink)"/><text x="222" y="134" text-anchor="end" class="lbls">V<tspan dy="3" font-size="8">in</tspan></text><text x="34" y="14" class="lbls">V<tspan dy="3" font-size="8">out</tspan></text>
+    <path d="M30,${TY(0)} H${TX(vp)} V${TY(V)} H215" fill="none" stroke="var(--bad)" stroke-width="2.2"/><path d="M215,${TY(V)} H${TX(vn)} V${TY(0)} H30" fill="none" stroke="var(--noflow)" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <text x="${TX(vp)}" y="134" text-anchor="middle" class="lbls" style="fill:var(--bad)">${vp.toFixed(1)}</text><text x="${TX(vn)}" y="134" text-anchor="middle" class="lbls" style="fill:var(--noflow)">${vn.toFixed(1)}</text></svg>`;
+}
+['nzR', 'hyR'].forEach(i => $(i).addEventListener('input', renderSchmitt));
+$('nzNew').onclick = () => { newNoise(); renderSchmitt(); };
+
+/* astable */
+const AS_R = [['100 kΩ', 1e5], ['220 kΩ', 2.2e5], ['470 kΩ', 4.7e5], ['1 MΩ', 1e6], ['2.2 MΩ', 2.2e6]];
+const AS_C = [['0.1 µF', 1e-7], ['0.47 µF', 4.7e-7], ['1 µF', 1e-6], ['2.2 µF', 2.2e-6], ['4.7 µF', 4.7e-6]];
+$('asR').innerHTML = AS_R.map((r, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${r[0]}</option>`).join('');
+$('asC').innerHTML = AS_C.map((r, i) => `<option value="${i}" ${i === 2 ? 'selected' : ''}>${r[0]}</option>`).join('');
+const AS = { V: 9, vp: 0.59 * 9, vn: 0.39 * 9 };
+let asVc = AS.vn, asOut = 1, asRec = new Rec(['vc', 'o'], 200);
+function asRC() { return AS_R[+$('asR').value][1] * AS_C[+$('asC').value][1]; }
+function asFreq() { const rc = asRC(), th = rc * Math.log((AS.V - AS.vn) / (AS.V - AS.vp)), tl = rc * Math.log(AS.vp / AS.vn); return { f: 1 / (th + tl), th, tl }; }
+function renderAstableInfo() { const { f, th, tl } = asFreq(); $('asF').innerHTML = `RC = ${(asRC()).toPrecision(2)} s → f ≈ <b>${f >= 10 ? f.toFixed(0) : f.toFixed(2)} Hz</b> (high ${(th * 1000).toPrecision(3)} ms, low ${(tl * 1000).toPrecision(3)} ms)`; }
+['asR', 'asC'].forEach(i => $(i).addEventListener('change', () => { asRec.clear(); renderAstableInfo(); }));
+tickers.vTS = () => {
+  const rc = asRC(), dt = 0.05, sub = 20;
+  for (let k = 0; k < sub; k++) { const h = dt / sub, a = 1 - Math.exp(-h / rc); if (asOut) { asVc += (AS.V - asVc) * a; if (asVc >= AS.vp) asOut = 0; } else { asVc -= asVc * a; if (asVc <= AS.vn) asOut = 1; } }
+  asRec.push({ vc: asVc, o: asOut });
+  const { f } = asFreq(), N = 200, W = 600, X = k => 40 + (k + N - asRec.h.vc.length) / (N - 1) * (W - 50), Y = v => 110 - v / AS.V * 95;
+  let s = `<rect x="40" y="15" width="${W - 50}" height="95" fill="none" stroke="var(--line)"/>`;
+  s += `<line x1="40" x2="${W - 10}" y1="${Y(AS.vp)}" y2="${Y(AS.vp)}" stroke="var(--bad)" stroke-dasharray="6 3"/><text x="34" y="${Y(AS.vp) + 4}" text-anchor="end" class="lbls" style="fill:var(--bad)">V<tspan dy="3" font-size="8">T+</tspan></text>`;
+  s += `<line x1="40" x2="${W - 10}" y1="${Y(AS.vn)}" y2="${Y(AS.vn)}" stroke="var(--noflow)" stroke-dasharray="6 3"/><text x="34" y="${Y(AS.vn) + 4}" text-anchor="end" class="lbls" style="fill:var(--noflow)">V<tspan dy="3" font-size="8">T−</tspan></text>`;
+  if (f > 4) s += `<text x="${W / 2}" y="65" text-anchor="middle" class="lbl" style="fill:var(--mute)">Too fast to watch here (≈ ${f.toFixed(0)} Hz): an LED would look permanently lit.</text>`;
+  else {
+    s += `<polyline points="${asRec.h.vc.map((v, k) => X(k).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--flow)" stroke-width="2"/><text x="44" y="28" class="lbls" style="fill:var(--flow)">capacitor voltage</text>`;
+    const o = asRec.h.o; let p = `M${X(0).toFixed(1)},${o[0] ? 128 : 150}`; for (let k = 1; k < o.length; k++) if (o[k] !== o[k - 1]) p += ` H${X(k).toFixed(1)} V${o[k] ? 128 : 150}`; p += ` H${X(o.length - 1).toFixed(1)}`;
+    s += `<path d="${p}" fill="none" stroke="var(--teal)" stroke-width="2"/><text x="2" y="144" class="lbls">output</text>`;
+  }
+  s += `<circle cx="${W - 20}" cy="139" r="9" fill="${asOut && f <= 4 || f > 4 ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  $('asPlot').innerHTML = `<svg viewBox="0 0 ${W} 160" class="fit">${s}</svg><p class="hint" style="margin:2px 0 0">V<sub>T+</sub> ≈ 0.59 V<sub>DD</sub> and V<sub>T−</sub> ≈ 0.39 V<sub>DD</sub> at 9 V (typical). The thresholds vary a lot between individual 4093s, so 1 MΩ and 1 µF give "about 1 Hz" on the bench.</p>`;
+};
+restyle.push(() => renderSchmitt());
+/* ================= 5. COUNTERS ================= */
+const SEG = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '0011111', '1110000', '1111111', '1110011'];
+const cnt = { n: 0, clk: 0, RST: 0, UD: 1, CI: 0, PE: 0, P4: 0, P3: 1, P2: 1, P1: 0, LT: 1, BI: 1, LE: 0, latch: 0, run: false, ph: 0 };
+const CK_F = [0.5, 1, 2, 3, 4, 5, 8, 10];
+const cntRec = new Rec(['CLK', 'A', 'B', 'C', 'D', 'CO'], 200);
+function cntUpdate(edge) {
+  if (cnt.RST) cnt.n = 0;
+  else if (cnt.PE) cnt.n = cnt.P4 * 8 + cnt.P3 * 4 + cnt.P2 * 2 + cnt.P1;
+  else if (edge && !cnt.CI) cnt.n = cnt.UD ? (cnt.n === 9 ? 0 : (cnt.n + 1) & 15) : (cnt.n === 0 ? 9 : cnt.n - 1);
+  if (!cnt.LE) cnt.latch = cnt.n;
+}
+const cntCO = () => (((cnt.UD && cnt.n === 9) || (!cnt.UD && cnt.n === 0)) && !cnt.CI) ? 0 : 1;
+const segsNow = () => !cnt.LT ? '1111111' : !cnt.BI ? '0000000' : cnt.latch > 9 ? '0000000' : SEG[cnt.latch];
+function setCntClk(v) { const e = !cnt.clk && v; cnt.clk = v; cntUpdate(e); renderCnt(); }
+function sevenSeg(x, y, w, h, s, sc = 1) {
+  const on = i => s[i] === '1', c = i => on(i) ? '#ef4444' : '#2f3c40', t = 9 * sc, hh = h / 2;
+  const R = (i, rx, ry, rw, rh) => `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="${t / 2}" style="fill:${c(i)}${on(i) ? ';filter:drop-shadow(0 0 4px #ef4444)' : ''}"/>`;
+  return `<rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="6" fill="#1b2326"/>` +
+    R(0, x + t, y, w - 2 * t, t) + R(1, x + w - t, y + t, t, hh - 1.5 * t) + R(2, x + w - t, y + hh + t / 2, t, hh - 1.5 * t) + R(3, x + t, y + h - t, w - 2 * t, t) +
+    R(4, x, y + hh + t / 2, t, hh - 1.5 * t) + R(5, x, y + t, t, hh - 1.5 * t) + R(6, x + t, y + hh - t / 2, w - 2 * t, t);
+}
+function renderCnt() {
+  const q = [cnt.n & 1, (cnt.n >> 1) & 1, (cnt.n >> 2) & 1, (cnt.n >> 3) & 1], co = cntCO(), sg = segsNow();
+  const L = (x1, y1, x2, y2, v) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(v)}" stroke-width="2.5"/>`;
+  const pin = (x, y, num, v) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${col(v)}"/><text x="${x}" y="${y - 7}" text-anchor="middle" class="lbls" style="font-size:9.5px">${num}</text>`;
+  let s = '';
+  // astable
+  s += `<rect x="10" y="70" width="120" height="80" rx="6" class="swbox"/><text x="70" y="94" text-anchor="middle" class="lbl" style="font-size:12.5px">4093 astable</text><text x="70" y="110" text-anchor="middle" class="lbls">${cnt.run ? CK_F[+$('ckF').value - 1] + ' Hz' : 'manual'}</text>`;
+  s += `<circle cx="70" cy="132" r="9" fill="${cnt.clk ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s += L(130, 110, 175, 110, cnt.clk) + L(175, 110, 175, 70, cnt.clk) + L(175, 70, 230, 70, cnt.clk);
+  // 4510
+  s += `<rect x="230" y="40" width="170" height="220" rx="5" class="swbox"/><text x="315" y="252" text-anchor="middle" class="lbl">4510</text>`;
+  const lp = [['CLK', 70, 15, cnt.clk], ['U/' + ovl('D'), 105, 10, cnt.UD], [ovl('CI'), 140, 5, cnt.CI], ['RESET', 175, 9, cnt.RST], ['PE', 210, 1, cnt.PE]];
+  lp.forEach(([n, y, p, v], i) => { s += `<text x="238" y="${y + 4}" class="lbls" style="fill:var(--ink)">${n}</text>`; if (i) s += L(190, y, 230, y, v) + `<text x="186" y="${y + 4}" text-anchor="end" class="lbls" style="fill:${col(v)};font-weight:600">${v}</text>`; s += pin(230, y, p, v); });
+  const rp = [['Q1 A', 70, 6, q[0]], ['Q2 B', 105, 11, q[1]], ['Q3 C', 140, 14, q[2]], ['Q4 D', 175, 2, q[3]], [ovl('CO'), 225, 7, co]];
+  rp.forEach(([n, y, p, v]) => { s += `<text x="392" y="${y + 4}" text-anchor="end" class="lbls" style="fill:var(--ink)">${n}</text>` + pin(400, y, p, v); });
+  // outputs to LEDs and 4511
+  ['A', 'B', 'C', 'D'].forEach((n, i) => { const y = 70 + i * 35, v = q[i]; s += L(400, y, 600, y, v) + `<circle cx="470" cy="${y}" r="3.5" fill="${col(v)}"/>` + L(470, y, 470, y - 0) + `<circle cx="500" cy="${y - 16}" r="8" fill="${v ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/><text x="514" y="${y - 12}" class="lbls" style="fill:var(--ink)">${n}</text>`; });
+  s += L(400, 225, 450, 225, co) + `<circle cx="462" cy="225" r="8" fill="${!co ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/><text x="462" y="250" text-anchor="middle" class="lbls">${ovl('CO')}</text>`;
+  s += `<text x="500" y="38" text-anchor="middle" class="lbls">BCD = ${q[3]}${q[2]}${q[1]}${q[0]} (${cnt.n})</text>`;
+  // 4511
+  s += `<rect x="600" y="40" width="150" height="230" rx="5" class="swbox"/><text x="675" y="262" text-anchor="middle" class="lbl">4511</text>`;
+  [['A', 70, 7, q[0]], ['B', 105, 1, q[1]], ['C', 140, 2, q[2]], ['D', 175, 6, q[3]]].forEach(([n, y, p, v]) => { s += `<text x="608" y="${y + 4}" class="lbls" style="fill:var(--ink)">${n}</text>` + pin(600, y, p, v); });
+  [[ovl('LT'), 205, 3, cnt.LT], [ovl('BI'), 228, 4, cnt.BI], ['LE', 251, 5, cnt.LE]].forEach(([n, y, p, v]) => { s += L(565, y, 600, y, v) + `<text x="561" y="${y + 4}" text-anchor="end" class="lbls" style="fill:${col(v)};font-weight:600">${v}</text><text x="608" y="${y + 4}" class="lbls" style="fill:var(--ink)">${n}</text>` + pin(600, y, p, v); });
+  'abcdefg'.split('').forEach((n, i) => { const y = 58 + i * 28, v = +sg[i], p = [13, 12, 11, 10, 9, 15, 14][i]; s += `<text x="742" y="${y + 4}" text-anchor="end" class="lbls" style="fill:var(--ink)">${n}</text>` + pin(750, y, p, v) + L(750, y, 800, y, v); });
+  s += sevenSeg(830, 70, 80, 150, sg, 1.3);
+  s += `<text x="870" y="262" text-anchor="middle" class="lbls">common cathode</text>`;
+  $('cntDiag').innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 940 280" style="min-width:760px;width:100%;height:auto;display:block">${s}</svg></div>`;
+  // controls
+  $('ckRun').className = 'sw' + (cnt.run ? ' on' : ''); $('ckRun').innerHTML = `Run clock <b>${cnt.run ? 'ON' : 'OFF'}</b>`;
+  $('ckFL').textContent = CK_F[+$('ckF').value - 1] + ' Hz';
+  $('c10').innerHTML = swHTML('RST', 'RESET', cnt.RST, 'pin 9') + swHTML('UD', 'U/' + ovl('D'), cnt.UD, 'pin 10') + swHTML('CI', ovl('CI'), cnt.CI, 'pin 5') + swHTML('PE', 'PE', cnt.PE, 'pin 1');
+  $('cP').innerHTML = swHTML('P4', 'P4', cnt.P4, 'pin 3') + swHTML('P3', 'P3', cnt.P3, 'pin 13') + swHTML('P2', 'P2', cnt.P2, 'pin 12') + swHTML('P1', 'P1', cnt.P1, 'pin 4');
+  $('c11').innerHTML = swHTML('LT', ovl('LT'), cnt.LT, 'pin 3') + swHTML('BI', ovl('BI'), cnt.BI, 'pin 4') + swHTML('LE', 'LE', cnt.LE, 'pin 5');
+  // table
+  const curRow = !cnt.LT || !cnt.BI ? -2 : cnt.latch;
+  let h = `<table class="tt"><thead><tr><th>D</th><th>C</th><th>B</th><th>A</th>${'abcdefg'.split('').map((c, i) => `<th class="${i ? '' : 'o'}">${c}</th>`).join('')}<th>shows</th></tr></thead><tbody>`;
+  SEG.forEach((sgm, d) => { const b = d.toString(2).padStart(4, '0'); h += `<tr class="${curRow === d ? 'cur' : ''}">${b.split('').map(x => `<td>${x}</td>`).join('')}${sgm.split('').map((x, i) => `<td class="${i ? '' : 'o'} ${x === '1' ? 'v1' : 'v0'}">${x}</td>`).join('')}<td><svg viewBox="-6 -6 34 52" width="20" height="30">${sevenSeg(0, 0, 22, 40, sgm, 0.45)}</svg></td></tr>`; });
+  h += `<tr class="${curRow > 9 ? 'cur' : ''}"><td colspan="4">1010–1111</td><td colspan="7" class="o">0 0 0 0 0 0 0</td><td>blank</td></tr></tbody></table>`;
+  h += `<p class="hint">Overrides: ${ovl('LT')} LOW lights every segment; ${ovl('BI')} LOW blanks the display (the EAL pack calls pin 4 ripple blanking); LE HIGH freezes (latches) the input code.</p>`;
+  $('segTT').innerHTML = h;
+}
+$('ckPulse').onclick = () => { setCntClk(1); cnt.pulseT = 5; };
+$('ckRun').onclick = () => { cnt.run = !cnt.run; cnt.ph = 0; renderCnt(); };
+$('ckF').oninput = () => renderCnt();
+['c10', 'cP', 'c11'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; cnt[b.dataset.k] ^= 1; cntUpdate(false); renderCnt(); }));
+$('cntClr').onclick = () => cntRec.clear();
+
+/* ripple counter */
+const RC_MODS = [16, 10, 12, 8, 6, 5, 3];
+const rc = { n: 0, mod: 10, clk: 0, run: false, ph: 0, flash: 0 };
+const rcRec = new Rec(['CLK', 'Q0', 'Q1', 'Q2', 'Q3'], 160);
+$('rcMod').innerHTML = RC_MODS.map(m => `<option value="${m}" ${m === 10 ? 'selected' : ''}>mod-${m}${m === 16 ? ' (no reset)' : m === 10 ? ' (decade)' : ''}</option>`).join('');
+$('rcMod').onchange = () => { rc.mod = +$('rcMod').value; rc.n = 0; rcRec.clear(); renderRC(); };
+function rcClock(v) { const e = !rc.clk && v; rc.clk = v; if (e) { rc.n = (rc.n + 1) & 15; if (rc.mod < 16 && rc.n === rc.mod) { rc.flash = 4; rc.n = 0; } } renderRC(); }
+function renderRC() {
+  const q = [0, 1, 2, 3].map(i => (rc.n >> i) & 1), nb = Math.ceil(Math.log2(rc.mod)), bits = rc.mod.toString(2).padStart(4, '0');
+  const used = [3, 2, 1, 0].filter(i => (rc.mod >> i) & 1);
+  let s = '';
+  s += `<text x="4" y="64" class="lbls">CLK</text><line x1="30" y1="60" x2="60" y2="60" stroke="${col(rc.clk)}" stroke-width="2.5"/>`;
+  for (let i = 0; i < 4; i++) {
+    const x = 60 + i * 130, dim = i >= nb && rc.mod < 16;
+    s += `<g opacity="${dim ? .35 : 1}"><rect x="${x}" y="30" width="70" height="70" rx="4" class="swbox"/><text x="${x + 35}" y="52" text-anchor="middle" class="lbls" style="fill:var(--ink)">T = 1</text><path d="M${x},${51} L${x + 10},60 L${x},69" fill="none" stroke="var(--ink)" stroke-width="1.5"/><text x="${x + 35}" y="92" text-anchor="middle" class="lbls">CLR</text>`;
+    s += `<line x1="${x + 70}" y1="60" x2="${x + 130}" y2="60" stroke="${col(q[i])}" stroke-width="2.5"/><circle cx="${x + 96}" cy="40" r="8" fill="${q[i] ? '#ef4444' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/><text x="${x + 96}" y="22" text-anchor="middle" class="lbl" style="font-size:12px">Q${i}</text></g>`;
+  }
+  s += `<text x="580" y="54" class="lbl">count</text><text x="580" y="80" class="lbl" style="font-size:22px">${rc.n}</text>`;
+  if (rc.mod < 16) {
+    s += `<g transform="translate(250,118)">${gateShape('NAND', symStyle)}</g><text x="200" y="${150}" text-anchor="end" class="lbls" style="fill:var(--ink)">inputs: ${used.map(i => 'Q' + i).join(' · ')}</text><line x1="325" y1="138" x2="420" y2="138" stroke="${rc.flash ? 'var(--bad)' : 'var(--wire)'}" stroke-width="2"/><text x="430" y="142" class="lbls" style="fill:${rc.flash ? 'var(--bad)' : 'var(--mute)'}">${rc.flash ? 'count reached ' + rc.mod + ': reset!' : 'to all CLR (active low)'}</text>`;
+  }
+  $('rcDiag').innerHTML = `<svg viewBox="0 0 640 ${rc.mod < 16 ? 170 : 112}" class="fit">${s}</svg><p class="hint" style="margin:0">${rc.mod < 16 ? `N = ${rc.mod} = ${bits} in binary, so the NAND gate watches the Q outputs that are 1 in that code. ` : ''}Flip-flops needed: <b>${nb}</b> (2<sup>${nb}</sup> = ${1 << nb} ≥ ${rc.mod}). Q0 runs at f/2, Q1 at f/4, Q2 at f/8, Q3 at f/16.</p>`;
+}
+$('rcPulse').onclick = () => { rcClock(1); rc.pulseT = 4; };
+$('rcRun').onclick = () => { rc.run = !rc.run; $('rcRun').className = 'sw' + (rc.run ? ' on' : ''); $('rcRun').innerHTML = `Auto 2 Hz <b>${rc.run ? 'ON' : 'OFF'}</b>`; };
+tickers.vCnt = () => {
+  if (cnt.pulseT > 0 && --cnt.pulseT === 0) setCntClk(0);
+  if (cnt.run) { cnt.ph += 0.05 * CK_F[+$('ckF').value - 1] * 2; if (cnt.ph >= 1) { cnt.ph -= 1; setCntClk(cnt.clk ? 0 : 1); } }
+  const q = cnt.n; cntRec.push({ CLK: cnt.clk, A: q & 1, B: (q >> 1) & 1, C: (q >> 2) & 1, D: (q >> 3) & 1, CO: cntCO() });
+  $('cntTD').innerHTML = timingSVG([{ name: 'CLK', data: cntRec.h.CLK, color: 'var(--ink)' }, { name: 'A (Q1)', data: cntRec.h.A, color: 'var(--flow)' }, { name: 'B (Q2)', data: cntRec.h.B, color: 'var(--flow)' }, { name: 'C (Q3)', data: cntRec.h.C, color: 'var(--flow)' }, { name: 'D (Q4)', data: cntRec.h.D, color: 'var(--flow)' }, { name: ovl('CO'), data: cntRec.h.CO, color: 'var(--teal)' }], 200);
+  if (rc.pulseT > 0 && --rc.pulseT === 0) rcClock(0);
+  if (rc.run) { rc.ph += 0.2; if (rc.ph >= 1) { rc.ph -= 1; rcClock(rc.clk ? 0 : 1); } }
+  if (rc.flash > 0 && --rc.flash === 0) renderRC();
+  rcRec.push({ CLK: rc.clk, Q0: rc.n & 1, Q1: (rc.n >> 1) & 1, Q2: (rc.n >> 2) & 1, Q3: (rc.n >> 3) & 1 });
+  $('rcTD').innerHTML = timingSVG([{ name: 'CLK', data: rcRec.h.CLK, color: 'var(--ink)' }, ...[0, 1, 2, 3].map(i => ({ name: 'Q' + i, data: rcRec.h['Q' + i], color: 'var(--flow)' }))], 160);
+};
+restyle.push(() => renderRC());
+
+/* ================= 6. SCOPE + TRANSISTOR ================= */
+const DEV = [
+  { n: 'Transistor switch (npn inverter)', hl: 0.4e-6, lh: 2.5e-6, tf: 0.3e-6, tr: 1.5e-6, ti: 20e-9, note: 'Turn-off is slow because charge stored in the saturated base must be removed (storage time), and the collector resistor charges stray capacitance.' },
+  { n: '74LS04 inverter (TTL)', hl: 10e-9, lh: 9e-9, tf: 6e-9, tr: 8e-9, ti: 3e-9 },
+  { n: '74HC04 inverter (CMOS)', hl: 8e-9, lh: 8e-9, tf: 6e-9, tr: 6e-9, ti: 3e-9 },
+  { n: '4069UB inverter, 5 V (CMOS)', hl: 90e-9, lh: 90e-9, tf: 100e-9, tr: 100e-9, ti: 10e-9 }
+];
+const FREQS = [1e3, 1e4, 2e4, 4e4, 1e5, 1e6, 1e7];
+const TBS = [5e-9, 10e-9, 20e-9, 50e-9, 100e-9, 200e-9, 500e-9, 1e-6, 2e-6, 5e-6, 10e-6, 20e-6, 50e-6, 100e-6, 200e-6, 500e-6];
+const fmtT = s => { const a = Math.abs(s); return a >= 1e-3 ? (s * 1e3).toPrecision(3) + ' ms' : a >= 1e-6 ? (s * 1e6).toPrecision(3) + ' µs' : (s * 1e9).toPrecision(3) + ' ns'; };
+const fmtF = f => f >= 1e6 ? (f / 1e6).toPrecision(3) + ' MHz' : f >= 1e3 ? (f / 1e3).toPrecision(3) + ' kHz' : f.toPrecision(3) + ' Hz';
+$('scDev').innerHTML = DEV.map((d, i) => `<option value="${i}">${d.n}</option>`).join('');
+$('scFreq').innerHTML = FREQS.map((f, i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${fmtF(f)}</option>`).join('');
+$('scTb').innerHTML = TBS.map((t, i) => `<option value="${i}" ${i === 10 ? 'selected' : ''}>${fmtT(t)}/div</option>`).join('');
+let cur1 = 0, cur2 = 0, scDrag = null;
+function scParams() { return { d: DEV[+$('scDev').value], f: FREQS[+$('scFreq').value], tb: TBS[+$('scTb').value] }; }
+function vIn(t, T, ti) { const m = ((t % T) + T) % T, rd = ti / 0.8; if (m < rd) return 5 * m / rd; if (m < T / 2) return 5; if (m < T / 2 + rd) return 5 * (1 - (m - T / 2) / rd); return 0; }
+function vOut(t, T, d) {
+  const k0 = Math.floor(t / T); const ev = [];
+  for (let k = k0 - 4; k <= k0 + 1; k++) { ev.push({ c: k * T + d.ti / 2 + d.hl, to: 0, dur: d.tf / 0.8 }, { c: k * T + T / 2 + d.ti / 2 + d.lh, to: 1, dur: d.tr / 0.8 }); }
+  ev.sort((a, b) => a.c - b.c);
+  let lvl = 5, last = null;
+  for (const e of ev) { if (e.c - e.dur / 2 <= t) last = e; }
+  if (!last) return lvl;
+  const st = last.c - last.dur / 2, from = last.to ? 0 : 5, to = last.to ? 5 : 0;
+  if (t >= st + last.dur) return to;
+  return from + (to - from) * (t - st) / last.dur;
+}
+function renderScope() {
+  const { d, f, tb } = scParams(), T = 1 / f, X0 = 20, DX = 56, Y0 = 16, DY = 46;
+  const tx = x => (x - X0) / DX * tb - tb, xt = t => X0 + (t + tb) / tb * DX;
+  let s = '';
+  for (let i = 0; i <= 10; i++) s += `<line x1="${X0 + i * DX}" y1="${Y0}" x2="${X0 + i * DX}" y2="${Y0 + 8 * DY}" stroke="#1f3a3f" stroke-width="${i === 5 ? 1.4 : 1}"/>`;
+  for (let j = 0; j <= 8; j++) s += `<line x1="${X0}" y1="${Y0 + j * DY}" x2="${X0 + 10 * DX}" y2="${Y0 + j * DY}" stroke="#1f3a3f" stroke-width="${j === 4 ? 1.4 : 1}"/>`;
+  const g1 = Y0 + 3 * DY, g2 = Y0 + 7 * DY, vy = (v, g) => g - v / 2 * DY;
+  s += `<text x="${X0 + 3}" y="${g1 - 3}" style="font:600 11px 'IBM Plex Mono',monospace;fill:#facc15">1▸</text><text x="${X0 + 3}" y="${g2 - 3}" style="font:600 11px 'IBM Plex Mono',monospace;fill:#22d3ee">2▸</text>`;
+  let p1 = '', p2 = '';
+  for (let x = X0; x <= X0 + 10 * DX; x += 1) { const t = tx(x); p1 += `${x},${vy(vIn(t, T, d.ti), g1).toFixed(1)} `; p2 += `${x},${vy(vOut(t, T, d), g2).toFixed(1)} `; }
+  s += `<polyline points="${p1}" fill="none" stroke="#facc15" stroke-width="2"/><polyline points="${p2}" fill="none" stroke="#22d3ee" stroke-width="2"/>`;
+  [cur1, cur2].forEach((c, i) => { const x = xt(c); if (x >= X0 && x <= X0 + 10 * DX) s += `<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y0 + 8 * DY}" stroke="#f472b6" stroke-width="1.6" stroke-dasharray="6 4"/><rect x="${x - 9}" y="${Y0 - 14}" width="18" height="14" rx="3" fill="#f472b6"/><text x="${x}" y="${Y0 - 3}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#000">${i + 1}</text><line class="curh" data-i="${i}" x1="${x}" y1="${Y0}" x2="${x}" y2="${Y0 + 8 * DY}" stroke="transparent" stroke-width="18" style="cursor:ew-resize"/>`; });
+  s += `<text x="${X0}" y="398" style="font:500 11px 'IBM Plex Mono',monospace;fill:#9fb9b5">CH1 2 V/div · CH2 2 V/div · ${fmtT(tb)}/div · trig CH1 ↑</text>`;
+  $('scSvg').innerHTML = s;
+  const dt = Math.abs(cur2 - cur1);
+  $('scRead').innerHTML = `<div>Input period T<b>${fmtT(T)}</b></div><div>Cursor Δt<b>${fmtT(dt)}</b></div><div>1 / Δt<b>${dt > 0 ? fmtF(1 / dt) : '–'}</b></div>
+    <div>t<sub>PHL</sub> (device)<b>${fmtT(d.hl)}</b></div><div>t<sub>PLH</sub> (device)<b>${fmtT(d.lh)}</b></div><div>Frequency<b>${fmtF(f)}</b></div>`;
+  if (d.note) $('scRead').insertAdjacentHTML('beforeend', `<p class="hint" style="grid-column:1/-1;margin:0">${d.note}</p>`);
+}
+['scDev', 'scFreq', 'scTb'].forEach(i => $(i).addEventListener('change', () => { const { tb } = scParams(); cur1 = 0; cur2 = Math.min(2 * tb, 8 * tb); renderScope(); }));
+(() => {
+  const svg = $('scSvg');
+  const tAt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); const { tb } = scParams(); return Math.max(-tb, Math.min(9 * tb, (q.x - 20) / 56 * tb - tb)); };
+  svg.addEventListener('pointerdown', e => { const h = e.target.closest('.curh'); if (h) scDrag = +h.dataset.i; else { const t = tAt(e); scDrag = Math.abs(t - cur1) < Math.abs(t - cur2) ? 0 : 1; if (scDrag === 0) cur1 = t; else cur2 = t; renderScope(); } svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e => { if (scDrag === null) return; const t = tAt(e); if (scDrag === 0) cur1 = t; else cur2 = t; renderScope(); });
+  svg.addEventListener('pointerup', () => { scDrag = null; });
+  svg.style.touchAction = 'none';
+})();
+
+const RB = [['10 kΩ', 1e4], ['22 kΩ', 2.2e4], ['47 kΩ', 4.7e4], ['100 kΩ', 1e5], ['220 kΩ', 2.2e5], ['1 MΩ', 1e6]];
+const RCV = [['470 Ω', 470], ['1 kΩ', 1e3], ['2.2 kΩ', 2.2e3], ['4.7 kΩ', 4.7e3], ['10 kΩ', 1e4]];
+$('tsRb').innerHTML = RB.map((r, i) => `<option value="${i}" ${i === 2 ? 'selected' : ''}>${r[0]}</option>`).join('');
+$('tsRc').innerHTML = RCV.map((r, i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${r[0]}</option>`).join('');
+let trIn = 0;
+function renderTr() {
+  const V = +$('tsV').value, Rb = RB[+$('tsRb').value][1], Rc = RCV[+$('tsRc').value][1], hfe = +$('tsB').value;
+  let vb = 0, vc = V, ib = 0, ic = 0, st = 'cut-off';
+  if (trIn) {
+    const icSat = (V - 0.15) / Rc; ib = (V - 0.7) / Rb;
+    if (hfe * ib >= icSat) { st = 'saturated'; ic = icSat; vc = 0.12 + 0.08 * Math.min(1, icSat * Rc / V); vb = 0.72 + 0.03 * Math.log10(Math.max(1, ib * 1e6)) * .3; }
+    else { st = 'active (not fully on)'; ic = hfe * ib; vc = V - ic * Rc; vb = 0.68; }
+  }
+  const vin = trIn ? V : 0;
+  $('tsSw').className = 'sw' + (trIn ? ' on' : ''); $('tsSw').innerHTML = `Input switch to <b>${trIn ? '+' + V + ' V' : '0 V'}</b>`;
+  const c = st === 'saturated' ? 'var(--flow)' : st === 'cut-off' ? 'var(--noflow)' : 'var(--zz)';
+  $('trSvg').innerHTML = `<svg viewBox="0 0 420 230" class="fit" style="max-width:460px">
+    <line x1="30" y1="20" x2="390" y2="20" stroke="var(--bad)" stroke-width="2"/><text x="392" y="24" class="lbls">+${V} V</text>
+    <line x1="30" y1="215" x2="390" y2="215" stroke="var(--ink)" stroke-width="2"/><text x="392" y="219" class="lbls">0 V</text>
+    <line x1="260" y1="20" x2="260" y2="45" class="wr"/><rect x="252" y="45" width="16" height="44" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="275" y="72" class="lbls">R<tspan dy="3" font-size="8">C</tspan></text>
+    <line x1="260" y1="89" x2="260" y2="130" class="wr"/><line x1="260" y1="110" x2="350" y2="110" class="wr"/><circle cx="350" cy="110" r="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="358" y="114" class="lbl" style="font-size:12px">V<tspan dy="3" font-size="9">C</tspan> (out)</text>
+    <line x1="232" y1="132" x2="232" y2="178" stroke="var(--ink)" stroke-width="4"/><line x1="232" y1="145" x2="260" y2="130" class="wr"/><line x1="232" y1="165" x2="260" y2="182" class="wr"/><path d="M252,174 L262,183 L249,184 Z" fill="var(--ink)"/>
+    <line x1="260" y1="182" x2="260" y2="215" class="wr"/>
+    <line x1="130" y1="155" x2="232" y2="155" class="wr"/><rect x="150" y="147" width="44" height="16" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="160" y="142" class="lbls">R<tspan dy="3" font-size="8">B</tspan></text>
+    <circle cx="214" cy="155" r="3.5" fill="var(--ink)"/><text x="206" y="178" class="lbl" style="font-size:12px">V<tspan dy="3" font-size="9">B</tspan></text>
+    <line x1="60" y1="20" x2="60" y2="${trIn ? 60 : 80}" class="wr"/><line x1="60" y1="215" x2="60" y2="${trIn ? 180 : 170}" class="wr"/>
+    <circle cx="100" cy="155" r="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><line x1="104" y1="155" x2="130" y2="155" class="wr"/>
+    <line x1="100" y1="155" x2="${trIn ? 60 : 60}" y2="${trIn ? 60 : 170}" stroke="${col(trIn)}" stroke-width="3"/><text x="40" y="128" class="lbls">A</text>
+    <text x="300" y="168" class="lbl" style="fill:${c};font-size:12.5px">${st}</text></svg>`;
+  const m = (lab, v) => `<div class="meter"><small>${lab}</small>${v}</div>`;
+  $('trMeters').innerHTML = m('V in (A to 0 V)', vin.toFixed(2) + ' V') + m('V<sub>B</sub> (base to 0 V)', vb.toFixed(2) + ' V') + m('V<sub>C</sub> (output to 0 V)', vc.toFixed(2) + ' V') + m('I<sub>C</sub>', (ic * 1000).toFixed(2) + ' mA');
+  const od = trIn && st === 'saturated' ? (hfe * ib) / ((V - 0.15) / Rc) : 0;
+  $('trNote').innerHTML = !trIn ? 'No base current, so the transistor is <b>cut off</b> (an open switch). No current flows through R<sub>C</sub>, so the output sits at the supply: logic 1.' :
+    st === 'saturated' ? `Base current ≈ ${(ib * 1e6).toFixed(0)} µA × h<sub>FE</sub> ${hfe} could support ${(hfe * ib * 1000).toFixed(1)} mA, but R<sub>C</sub> only allows ${((V - 0.15) / Rc * 1000).toFixed(2)} mA. The transistor is <b>saturated</b> (a closed switch) with ${od.toFixed(1)}× overdrive, so the output is near 0 V: logic 0. Designers aim for at least 2× overdrive so it still saturates with a low-gain transistor.` :
+      `Not enough base current to saturate: h<sub>FE</sub> × I<sub>B</sub> = ${(ic * 1000).toFixed(2)} mA is less than the ${((V - 0.15) / Rc * 1000).toFixed(2)} mA needed. The output (${vc.toFixed(2)} V) may not be a valid logic 0. Reduce R<sub>B</sub> or increase R<sub>C</sub>.`;
+}
+$('tsSw').onclick = () => { trIn ^= 1; renderTr(); };
+['tsV', 'tsRb', 'tsRc', 'tsB'].forEach(i => $(i).addEventListener('change', renderTr));
+
+/* ================= 7. QUIZ ================= */
+const QB = [
+  // A — LO1
+  ['A', 'Which of these is a digital quantity?', ['The position of a light switch (on or off)', 'The temperature of a room', 'The speed of a motor', 'The water level in a tank']],
+  ['A', 'What is the supply voltage for standard TTL (7400 series)?', ['5 V', '3.3 V', '9 V', '3–15 V']],
+  ['A', 'What supply range does 4000B series CMOS accept?', ['3–15 V', '4.75–5.25 V only', '12–24 V', '0.7–1.5 V']],
+  ['A', 'Which logic family uses the least power when it is not switching?', ['CMOS', 'Standard TTL', '74LS TTL', 'They are all the same']],
+  ['A', 'What does "fan-out" mean?', ['The number of gate inputs one output can drive reliably', 'The number of inputs a gate has', 'The heat a chip gives off', 'The maximum clock speed of a gate']],
+  ['A', 'What is propagation delay?', ['The time between an input change and the resulting output change', 'The time for a signal to rise from 10% to 90%', 'The period of the clock', 'The time a capacitor takes to charge fully']],
+  ['A', 'Why must unused CMOS inputs be tied to V<sub>DD</sub> or 0 V?', ['A floating input can drift into the undefined region, causing erratic switching and extra current', 'To lower the supply voltage', 'Because CMOS inputs are always active-low', 'It makes the gate switch faster']],
+  ['A', 'Which precaution is especially important when handling CMOS ICs?', ['Anti-static (ESD) precautions', 'Wearing ear defenders', 'Keeping them below 0 °C', 'Using a 24 V supply']],
+  ['A', 'What is "noise margin"?', ['How much unwanted voltage a signal can pick up and still be read correctly', 'The loudest sound a circuit can make', 'The difference between V<sub>CC</sub> and 0 V', 'The amount of ripple on the supply']],
+  ['A', 'Which gate gives an output of 1 only when all its inputs are 0?', ['NOR', 'NAND', 'AND', 'XOR']],
+  ['A', 'Which IC is a quad 2-input NAND gate?', ['7400', '7402', '7432', '7404']],
+  ['A', 'Which IC is a quad 2-input NOR gate?', ['7402', '7400', '7408', '7486']],
+  ['A', 'Which IC is a quad 2-input OR gate?', ['7432', '7408', '7402', '7400']],
+  ['A', 'On a 14-pin 7400 IC, which pins are V<sub>CC</sub> and GND?', ['14 = V<sub>CC</sub>, 7 = GND', '1 = V<sub>CC</sub>, 14 = GND', '7 = V<sub>CC</sub>, 14 = GND', '8 = V<sub>CC</sub>, 16 = GND']],
+  ['A', 'How many bits are needed for one BCD digit?', ['4', '3', '8', '10']],
+  ['A', 'Why are NAND gates called "universal" gates?', ['Any logic function can be built from NAND gates alone', 'They work at any supply voltage', 'They have unlimited fan-out', 'They are used in every computer']],
+  ['A', 'What is the main advantage of 74HCT over 74HC?', ['Its inputs accept TTL logic levels', 'It runs from 15 V', 'It uses no power at all', 'It has open-collector outputs']],
+  // B — LO3
+  ['B', 'What is the main difference between a latch and a flip-flop?', ['A latch responds to input levels; a flip-flop changes only on a clock edge', 'A latch has two outputs; a flip-flop has one', 'A flip-flop cannot store data', 'There is no difference']],
+  ['B', 'In a NOR-gate SR latch, which input combination is not allowed?', ['S = 1, R = 1', 'S = 0, R = 0', 'S = 1, R = 0', 'S = 0, R = 1']],
+  ['B', 'An SR latch has S = 0 and R = 0. What does Q do?', ['Stays in its previous state', 'Goes to 0', 'Goes to 1', 'Toggles continuously']],
+  ['B', 'A gated D latch has EN = 1. What does Q do?', ['Follows D (the latch is transparent)', 'Holds its value', 'Toggles', 'Goes to 0']],
+  ['B', 'A positive-edge D flip-flop has D = 1. When does Q become 1?', ['On the next rising edge of the clock', 'Immediately', 'On the next falling edge', 'When D returns to 0']],
+  ['B', 'A JK flip-flop has J = 1 and K = 1. What happens on each clock edge?', ['Q toggles', 'Q is set to 1', 'Q is reset to 0', 'Nothing (hold)']],
+  ['B', 'What does the asynchronous RESET input of a 4013 D flip-flop do?', ['Forces Q to 0 immediately, without waiting for the clock', 'Resets Q at the next clock edge', 'Swaps Q and Q̄', 'Stops the clock permanently']],
+  ['B', 'Which IC contains two D-type flip-flops?', ['4013', '4027', '4093', '4511']],
+  ['B', 'Which IC contains two JK flip-flops?', ['4027', '4013', '4510', '7400']],
+  ['B', 'A common use of an SR latch built from NAND gates is…', ['Switch debouncing', 'Amplifying audio', 'Generating a sine wave', 'Measuring temperature']],
+  ['B', 'What are the three output states of a tri-state device?', ['Logic 1, logic 0 and high impedance', 'Logic 1, logic 0 and invalid', 'High, medium and low voltage', 'On, off and flashing']],
+  ['B', 'What does "high impedance" mean for a tri-state output?', ['The output is effectively disconnected from the line', 'The output is at the supply voltage', 'The output is shorted to 0 V', 'The output current is very high']],
+  ['B', 'Why are tri-state outputs used on a microprocessor data bus?', ['So several devices can share the same wires, one at a time', 'To make the bus faster', 'To raise the supply voltage', 'So the bus can carry analogue signals']],
+  ['B', 'Two enabled tri-state outputs drive the same bus line, one HIGH and one LOW. What is this called?', ['Bus contention', 'Fan-out', 'Hysteresis', 'Debouncing']],
+  ['B', 'What is hysteresis in a Schmitt trigger?', ['The difference between the upper (V<sub>T+</sub>) and lower (V<sub>T−</sub>) switching thresholds', 'The delay through the gate', 'The output voltage swing', 'The maximum supply voltage']],
+  ['B', 'Why use a Schmitt trigger on a slow or noisy input?', ['It gives one clean output transition instead of several false ones', 'It amplifies the noise', 'It slows the signal down', 'It converts the signal to analogue']],
+  ['B', 'Which IC is a quad 2-input Schmitt trigger NAND gate?', ['4093', '4011', '4510', '7432']],
+  ['B', 'In a 4093 astable, what mainly sets the frequency?', ['The resistor and capacitor values (the RC time constant)', 'The supply voltage only', 'The number of gates in the chip', 'The LED colour']],
+  ['B', 'A Schmitt trigger input is rising slowly. At what level does the output switch?', ['V<sub>T+</sub>, the upper threshold', 'V<sub>T−</sub>, the lower threshold', 'Exactly 0 V', 'Exactly V<sub>DD</sub>']],
+  // C — LO4
+  ['C', 'How many different states does a 4-bit binary counter have?', ['16', '4', '8', '15']],
+  ['C', 'What range does a BCD (decade) counter such as the 4510 count through?', ['0 to 9', '0 to 15', '1 to 10', '0 to 99']],
+  ['C', 'A 4510 counting up shows 1001. What does it show after the next clock pulse?', ['0000', '1010', '1000', '1111']],
+  ['C', 'What does the 4511 do?', ['Decodes a BCD input into the seven segment signals a–g', 'Counts clock pulses', 'Generates a clock signal', 'Converts decimal to binary']],
+  ['C', 'With a common-cathode 7-segment display, a segment lights when its anode is driven…', ['HIGH', 'LOW', 'floating', 'with a negative pulse']],
+  ['C', 'The 4511 is designed to drive which type of display?', ['Common cathode', 'Common anode', 'LCD only', 'Dot-matrix']],
+  ['C', 'What happens when the 4511 LT̅ (lamp test) pin is taken LOW?', ['Every segment lights, showing 8', 'Every segment turns off', 'The display freezes', 'The counter resets']],
+  ['C', 'What does the 4511 LE (latch enable) pin do when HIGH?', ['Stores the BCD code, so the display does not change', 'Blanks the display', 'Lights every segment', 'Resets the counter']],
+  ['C', 'Why does each segment of a 7-segment LED display need a series resistor?', ['To limit the LED current', 'To make it brighter', 'To store the count', 'To debounce the input']],
+  ['C', 'In an asynchronous (ripple) counter…', ['each flip-flop is clocked by the output of the one before it', 'every flip-flop shares the same clock', 'there are no flip-flops', 'it can only count down']],
+  ['C', 'What is a disadvantage of a ripple counter?', ['Delays add up through the stages, causing brief false states', 'It needs more flip-flops than a synchronous counter', 'It cannot count in binary', 'It cannot be reset']],
+  ['C', 'In a synchronous counter…', ['every flip-flop is clocked at the same moment from one clock', 'each stage clocks the next', 'there is no clock', 'only the first flip-flop is clocked']],
+  ['C', 'Which BCD codes on the 4511 inputs give a blank display?', ['1010 to 1111', '0000 only', '1001', '0001 to 0011']],
+  ['C', 'What is the "systems approach" to building the counter circuit?', ['Build and test each block (clock, counter, decoder, display) before adding the next', 'Build everything, then test it all at once', 'Use only one type of IC', 'Copy the layout without checking the datasheets']],
+  ['C', 'Which test instrument shows whether a pin is at logic 1, logic 0 or pulsing?', ['A logic probe', 'An ohmmeter', 'A wattmeter', 'A tachometer']],
+  ['C', 'How can two 4510 counters be cascaded to count 00 to 99?', ['The carry out of the units counter enables the tens counter', 'Connect both clocks to the RESET pins', 'Feed the 4511 outputs back to the 4510', 'Use the lamp test pin']]
+].map(([s, q, o]) => ({ s, q, o }));
+const SEGNAMES = 'abcdefg';
+const QGEN = [
+  ['A', () => { const n = rint(16, 255); return { q: `Convert <b class="mono">${bin8(n)}</b><sub>2</sub> to decimal.`, o: [n, n ^ 16, n + 1, n ^ 2].map(String) }; }],
+  ['A', () => { const n = rint(16, 255); return { q: `What is <b class="mono">${n}</b><sub>10</sub> in hexadecimal?`, o: [hex2(n), hex2((n + 16) & 255), hex2(n ^ 1), hex2(255 - n)] }; }],
+  ['A', () => { const d = rint(10, 99); return { q: `What is <b class="mono">${d}</b><sub>10</sub> in BCD?`, o: [bcdOf(d).join(' '), bin8(d).replace(/(\d{4})(\d{4})/, '$1 $2'), bcdOf(d).reverse().join(' '), bcdOf((d + 11) % 100 || 12).join(' ')] }; }],
+  ['A', () => { const voh = pick([2.4, 2.7, 4.4, 4.9]), vih = pick([2.0, 3.15, 3.5]); if (voh <= vih) return null; const nm = +(voh - vih).toFixed(2); return { q: `A gate output guarantees V<sub>OH</sub> = ${voh} V. The input it drives needs V<sub>IH</sub> = ${vih} V. What is the high-level noise margin?`, o: [nm, +(voh + vih).toFixed(2), vih, voh].map(v => v + ' V') }; }],
+  ['A', () => { const t = pick(['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR']); const out = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => evalGate(t, a, b)).join(''); return { q: `A 2-input gate has outputs <b class="mono">${out}</b> for inputs AB = 00, 01, 10, 11. Which gate is it?`, o: [t, ...shuffle(['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'].filter(x => x !== t)).slice(0, 3)] }; }],
+  ['B', () => { const vp = pick([5.9, 3.0, 6.3, 2.9]), vn = +(vp - pick([1.0, 1.5, 2.0, 0.9])).toFixed(1); const h = +(vp - vn).toFixed(1); return { q: `A Schmitt trigger switches at V<sub>T+</sub> = ${vp} V and V<sub>T−</sub> = ${vn} V. What is the hysteresis?`, o: [h, +(vp + vn).toFixed(1), vp, +(h / 2).toFixed(2)].map(v => v + ' V') }; }],
+  ['B', () => { const f = pick([2, 4, 8, 10, 16, 20, 50]), n = rint(1, 3); return { q: `A clock of ${f} kHz drives ${n} T flip-flop${n > 1 ? 's' : ''} in a chain (T = 1). What frequency comes out of the last one?`, o: [f / 2 ** n, f * 2 ** n, f / n, f].map(v => +v.toFixed(3) + ' kHz') }; }],
+  ['B', () => { const q = rint(0, 1), j = rint(0, 1), k = rint(0, 1), nq = j && k ? q ^ 1 : j ? 1 : k ? 0 : q; return { q: `A JK flip-flop has Q = ${q}, J = ${j}, K = ${k}. What is Q after the next active clock edge?`, o: [String(nq), String(nq ^ 1)] }; }],
+  ['C', () => { const m = pick([5, 6, 10, 12, 20, 24, 60, 100]), n = Math.ceil(Math.log2(m)); return { q: `What is the minimum number of flip-flops needed for a mod-${m} counter?`, o: [n, n + 1, n - 1, m].map(String) }; }],
+  ['C', () => { const n = rint(3, 8); return { q: `What is the highest number a ${n}-bit binary counter can reach?`, o: [2 ** n - 1, 2 ** n, n * 2, 2 ** (n - 1)].map(String) }; }],
+  ['C', () => { const d = rint(0, 9), lit = SEG[d].split('').map((x, i) => x === '1' ? SEGNAMES[i] : '').join(''); const wrong = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(x => x !== d && SEG[x] !== SEG[d])).slice(0, 3); return { q: `A 4511 lights segments <b class="mono">${lit.split('').join(' ')}</b>. Which digit is shown?`, o: [d, ...wrong].map(String) }; }],
+  ['C', () => { const d = rint(0, 9); const b = d.toString(2).padStart(4, '0'); return { q: `The display shows <b>${d}</b>. Which BCD code (D C B A) is on the 4511 inputs?`, o: [b, ...shuffle([...Array(10)].map((_, i) => i).filter(i => i !== d)).slice(0, 3).map(i => i.toString(2).padStart(4, '0'))] }; }],
+  ['C', () => { const f = pick([1, 2, 10, 32, 100]), k = rint(1, 4); return { q: `A ${f} kHz clock feeds a 4-bit ripple counter. What frequency is at Q${k - 1}?`, o: [f / 2 ** k, f * 2 ** k, f / k, f / 2 ** (k + 1)].map(v => +v.toFixed(4) + ' kHz') }; }]
+];
+const quiz = { sec: store.get('qsec') || 'all', n: 10, list: [], i: 0, score: 0, cur: null, answered: false };
+function buildQuiz() {
+  const pool = QB.filter(q => quiz.sec === 'all' || q.s === quiz.sec), gens = QGEN.filter(g => quiz.sec === 'all' || g[0] === quiz.sec);
+  const out = [], fixed = shuffle(pool);
+  while (out.length < quiz.n) {
+    if (Math.random() < 0.35 && gens.length) { const g = pick(gens)[1](); if (!g) continue; const o = [...new Set(g.o.map(String))]; if (o.length < 2) continue; out.push({ q: g.q, ans: o[0], opts: shuffle(o) }); }
+    else if (fixed.length) { const f = fixed.pop(); out.push({ q: f.q, ans: f.o[0], opts: shuffle(f.o) }); }
+  }
+  return out;
+}
+function renderQuizStart() {
+  const best = store.get('qbest') || {};
+  quiz.cur = null;
+  $('quiz').innerHTML = `<h2>Knowledge practice</h2><p>Questions on the topics covered by the three knowledge assessments. These are practice questions written for this trainer, not the EAL assessment papers.</p>
+    <div class="clist" style="margin:12px 0">${[['all', 'Mixed (all three)', ''], ['A', 'ET3-013A topics', 'LO1 · number systems, logic gates, TTL and CMOS'], ['B', 'ET3-013B topics', 'LO3 · latches, flip-flops, tri-state, Schmitt triggers'], ['C', 'ET3-013C topics', 'LO4 · counters, decoders, displays, systems']].map(([k, t, d]) => `<button class="ci" data-sec="${k}" aria-pressed="${quiz.sec === k}"><span><b>${t}</b>${d ? `<br><small class="hint">${d}</small>` : ''}</span><span style="margin-left:auto" class="hint">${best[k] != null ? 'best ' + best[k] + '%' : ''}</span></button>`).join('')}</div>
+    <div class="row"><div class="seg" id="qLen">${[10, 20].map(n => `<button data-n="${n}" aria-pressed="${quiz.n === n}">${n} questions</button>`).join('')}</div><button class="btn pri" id="qGo">Start</button></div>`;
+}
+function renderQ() {
+  if (quiz.i >= quiz.list.length) {
+    const pct = Math.round(quiz.score / quiz.list.length * 100), best = store.get('qbest') || {};
+    if (best[quiz.sec] == null || pct > best[quiz.sec]) { best[quiz.sec] = pct; store.set('qbest', best); }
+    $('quiz').innerHTML = `<h2>Finished</h2><p style="font-size:40px;font-weight:700;margin:6px 0;color:var(--teal)">${quiz.score} / ${quiz.list.length} <span style="font-size:20px">(${pct}%)</span></p>
+      <p>${pct >= 80 ? 'At the 80% level that would earn 3 marks on the descriptor table.' : pct >= 60 ? 'Over 60%, the pass level for the knowledge assessments. Revise the topics you missed and aim for 80%.' : 'Below the 60% pass level. Revisit the tabs for this topic, then try again.'}</p>
+      <div class="row"><button class="btn pri" id="qAgain">Try again</button><button class="btn" id="qMenu">Choose topic</button></div>`;
+    return;
+  }
+  const q = quiz.list[quiz.i]; quiz.answered = false;
+  $('quiz').innerHTML = `<div class="qtop"><span>Question ${quiz.i + 1} of ${quiz.list.length}</span><span>Score: ${quiz.score}</span></div><div class="qbar"><i style="width:${quiz.i / quiz.list.length * 100}%"></i></div>
+    <h2 style="font-weight:600">${q.q}</h2><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${o}</button>`).join('')}</div><div id="qfb"></div>`;
+}
+$('quiz').addEventListener('click', e => {
+  const sec = e.target.closest('[data-sec]'); if (sec) { quiz.sec = sec.dataset.sec; store.set('qsec', quiz.sec); renderQuizStart(); return; }
+  const ln = e.target.closest('[data-n]'); if (ln) { quiz.n = +ln.dataset.n; renderQuizStart(); return; }
+  if (e.target.closest('#qGo') || e.target.closest('#qAgain')) { quiz.list = buildQuiz(); quiz.i = 0; quiz.score = 0; quiz.cur = true; renderQ(); return; }
+  if (e.target.closest('#qMenu')) { renderQuizStart(); return; }
+  if (e.target.closest('#qNext')) { quiz.i++; renderQ(); return; }
+  const b = e.target.closest('.opt[data-k]'); if (!b || quiz.answered) return;
+  quiz.answered = true; const q = quiz.list[quiz.i], ok = q.opts[+b.dataset.k] === q.ans; if (ok) quiz.score++;
+  document.querySelectorAll('#quiz .opt').forEach(x => { x.disabled = true; if (q.opts[+x.dataset.k] === q.ans) x.classList.add('right'); });
+  if (!ok) b.classList.add('wrong');
+  $('qfb').innerHTML = `<p style="margin-top:12px"><b style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${ok ? '' : `The answer is <b>${q.ans}</b>.`}</p><button class="btn pri" id="qNext">${quiz.i + 1 < quiz.list.length ? 'Next question' : 'See my score'}</button>`;
+});
+
+/* ================= init ================= */
+document.querySelectorAll('#symSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === symStyle));
+renderNum(); newPrac(); renderLevels();
+openComb();
+openFF();
+renderTS(); renderSchmitt(); renderAstableInfo();
+cntUpdate(false); renderCnt(); renderRC(); $('rcRun').click(); $('rcRun').click();
+pinoutCard('pinSegC', 'pinC', ['4093', '4510', '4511'], 'pinC');
+cur2 = 2 * TBS[10]; renderScope(); renderTr();
+const v0 = store.get('view'); if (v0 && $(v0)) document.querySelector(`.tab[data-view="${v0}"]`).click();
+</script>
+</body>
+</html>
