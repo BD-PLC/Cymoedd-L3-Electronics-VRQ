@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seven-segment displays · QET3-013 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Seven-segment displays <span>Segments, common anode and cathode, current, pinouts · QET3-013 AC 4.1, 4.2</span></h1>
+  <a class="btn sm" href="qet3-013.html#vCnt" style="text-decoration:none">4510 / 4511 simulator →</a>
+  <a class="btn sm" href="qet3-013-build.html" style="text-decoration:none">Breadboard build →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vSeg" aria-selected="true"><b>1 · The segments</b><small>a to g and dp</small></button>
+    <button class="tab" role="tab" data-view="vCom" aria-selected="false"><b>2 · Common cathode / anode</b><small>how they're wired inside</small></button>
+    <button class="tab" role="tab" data-view="vCur" aria-selected="false"><b>3 · Current and resistors</b><small>work out R</small></button>
+    <button class="tab" role="tab" data-view="vPin" aria-selected="false"><b>4 · Pinout and connections</b><small>find the pins, wire it up</small></button>
+    <button class="tab" role="tab" data-view="vQz" aria-selected="false"><b>5 · Practice questions</b><small>check your knowledge</small></button>
+  </nav>
+</header>
+
+<!-- ========== SEGMENTS ========== -->
+<section class="view" id="vSeg">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Seven LEDs in one package</h2>
+        <p>A seven-segment display is <b>seven bar-shaped LEDs</b> arranged in a figure 8, usually with an eighth LED for the <b>decimal point (dp)</b>. Lighting the right combination of segments shows the digits 0 to 9.</p>
+        <p>The segments are always labelled the same way: <b>a</b> at the top, then <b>clockwise</b> round the outside (b, c, d, e, f), and <b>g</b> across the middle.</p>
+        <div class="row" style="align-items:flex-start;gap:24px;margin-top:8px">
+          <div id="segBig" style="width:220px"></div>
+          <div style="flex:1;min-width:200px">
+            <p class="hint">Click segments to switch them on and off, or pick a digit.</p>
+            <div class="seg" id="digBtns" style="margin:6px 0"></div>
+            <div id="segInfo" class="big"></div>
+            <div class="row" style="margin-top:8px"><button class="btn sm" id="segAll">All on (lamp test)</button><button class="btn sm" id="segNone">All off</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Light the segments</h2>
+        <p id="chQ" class="big"></p>
+        <div class="row" style="align-items:flex-start;gap:20px"><div id="chSeg" style="width:150px"></div>
+          <div><p class="hint">Click the segments you need, then check.</p><div class="row"><button class="btn pri sm" id="chChk">Check</button><button class="btn sm" id="chNext">Next digit</button></div><div id="chMsg"></div></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Segment table (4511 decoder)</h2>
+        <p>This is the job a <b>BCD to 7-segment decoder</b> such as the 4511 does: it turns a 4-bit BCD number into the seven segment signals. A 1 means the segment is lit.</p>
+        <div style="overflow-x:auto" id="segTbl"></div>
+        <p class="hint">The 4511 shows 6 and 9 <b>without tails</b> (6 has no segment a, 9 has no segment d). Some other decoders add the tails. For inputs 10 to 15 (1010 to 1111), which aren't valid BCD, the 4511 blanks the display.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== COMMON ========== -->
+<section class="view" id="vCom" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Inside the display</h2><div class="seg" id="typeSeg"><button data-t="cc" aria-pressed="true">Common cathode</button><button data-t="ca" aria-pressed="false">Common anode</button></div></div>
+        <p class="hint" style="margin-top:6px">Each segment is an LED. To save pins, one end of every LED is joined to a <b>common</b> pin. Click the drive levels to switch each segment's input between 0 and 1.</p>
+        <div id="comSvg" style="overflow-x:auto"></div>
+        <div class="row" style="align-items:center;gap:18px;margin-top:6px"><div id="comDig" style="width:90px"></div><div id="comTxt" style="flex:1"></div></div>
+        <div class="row" style="margin-top:8px"><span class="hint">Show digit:</span><div class="seg" id="comDigBtns"></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Common cathode (CC)</h2>
+        <p>All the <b>cathodes</b> are joined to the common pin, which goes to <b>0 V</b>. A segment lights when its input is <b>HIGH</b>, because current flows from the driver, through the LED, to 0 V. The driver <b>sources</b> current: it is <b>active-high</b>.</p>
+        <p>Use with: <b>4511</b> (CMOS) BCD to 7-segment decoder, which has active-high outputs. This is the display used in practical ET3-013F.</p>
+      </div>
+      <div class="card">
+        <h2>Common anode (CA)</h2>
+        <p>All the <b>anodes</b> are joined to the common pin, which goes to <b>+V</b>. A segment lights when its input is <b>LOW</b>, because current flows from +V, through the LED, into the driver. The driver <b>sinks</b> current: it is <b>active-low</b>.</p>
+        <p>Use with: <b>7447 / 74LS47</b> (TTL) decoder, which has active-low open-collector outputs.</p>
+      </div>
+      <div class="card">
+        <h2>Wrong type fitted?</h2>
+        <p>A common-anode display on a 4511 won't light at all. The common pin is at +V and the outputs only go up to +V, so no segment ever gets forward biased. That's why the learner pack tells you to check you have a <b>common cathode</b> display.</p>
+        <table class="tt" style="margin-top:8px"><thead><tr><th></th><th>Common cathode</th><th>Common anode</th></tr></thead><tbody>
+          <tr><td>Common pin to</td><td>0 V</td><td>+V</td></tr><tr><td>Segment lit by</td><td class="v1">HIGH (1)</td><td class="v0">LOW (0)</td></tr>
+          <tr><td>Driver</td><td>sources current</td><td>sinks current</td></tr><tr><td>Typical decoder</td><td>4511</td><td>7447 / 74LS47</td></tr></tbody></table>
+        <p class="hint">Not sure which one you have? The part number on the side or the datasheet tells you, or test it with a meter on the <a href="#vPin">Pinout</a> tab.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CURRENT ========== -->
+<section class="view" id="vCur" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Every segment needs a resistor</h2>
+        <p>Each segment is an LED, so it needs a <b>series resistor</b> to limit its current, exactly like a single LED. Without one, the LED and the decoder output can be damaged.</p>
+        <p>Typical small red display: forward voltage <b>V<sub>F</sub> ≈ 2 V</b> per segment, recommended forward current <b>about 10 mA</b> (most have an absolute maximum of 20 to 30 mA). Check the datasheet: green, yellow and blue segments have higher V<sub>F</sub>.</p>
+        <p class="big mono" style="text-align:center;margin:12px 0">R = (V<sub>S</sub> − V<sub>drop</sub> − V<sub>F</sub>) ÷ I<sub>F</sub></p>
+        <p class="hint">V<sub>drop</sub> is the voltage lost inside the driver output. For a rough answer take it as 0 V; for a 4511 on 9 V at around 10 mA it is about 1 V.</p>
+      </div>
+      <div class="card">
+        <h2>Resistor calculator</h2>
+        <div class="row">
+          <label class="f">Supply V<sub>S</sub> (V)<select id="cVs"><option>5</option><option selected>9</option><option>12</option><option>15</option></select></label>
+          <label class="f">Driver drop (V)<select id="cVd"><option value="0">0 (ideal)</option><option value="1" selected>1.0 (4511)</option><option value="0.4">0.4 (74LS47 low)</option></select></label>
+          <label class="f">Segment colour<select id="cVf"><option value="2" selected>red · 2.0 V</option><option value="2.1">green · 2.1 V</option><option value="2.1">yellow · 2.1 V</option><option value="3.1">blue · 3.1 V</option></select></label>
+          <label class="f">Target current (mA)<select id="cI"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+        </div>
+        <div id="cOut" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Why not one resistor in the common lead?</h2>
+        <p>It's tempting to save six resistors by putting one resistor in the common lead. Try it:</p>
+        <div class="seg" id="rModeSeg" style="margin:6px 0"><button data-m="seg" aria-pressed="true">One resistor per segment</button><button data-m="com" aria-pressed="false">One resistor in common</button></div>
+        <div class="row" style="gap:12px;margin-top:8px" id="brightRow"></div>
+        <p id="rModeTxt" style="margin-top:8px"></p>
+      </div>
+      <div class="card">
+        <h2>Total current</h2>
+        <p>The supply has to provide the current for every lit segment. Showing <b>8.</b> lights all 7 segments plus the dp:</p>
+        <p class="big mono" style="text-align:center">8 × 10 mA = 80 mA</p>
+        <p>That is worth knowing when choosing a supply, and when several displays are used. Multi-digit displays are usually <b>multiplexed</b>: one digit is lit at a time, very quickly in turn, so the eye sees them all lit while the current stays lower.</p>
+        <div class="tip"><b>Practical ET3-013F:</b> 9 V supply and 680 Ω per segment. With about 1 V lost in the 4511 and 2 V across the segment: (9 − 1 − 2) ÷ 680 ≈ 8.8 mA per segment. Comfortably bright and well within limits.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== PINOUT ========== -->
+<section class="view" id="vPin" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Standard 10-pin single digit</h2>
+        <p>Most 0.56 in single-digit displays have 10 pins: 5 along the top and 5 along the bottom. Seen from the front, with the decimal point at bottom right, pin 1 is bottom left and the pins count <b>anticlockwise</b>, like an IC.</p>
+        <div id="pinSvg"></div>
+        <p class="hint" id="pinTxt">Hover over or tap a pin to see which segment it drives.</p>
+        <p>The two <b>COM</b> pins (3 and 8) are joined inside. Connect at least one; connecting both shares the current.</p>
+        <div class="warn"><b>Pinouts vary between makers</b>, especially on larger or multi-digit displays. Always check the datasheet, or test the pins as below, before you wire.</div>
+      </div>
+      <div class="card">
+        <h2>Connecting it to a 4511</h2>
+        <p>Each 4511 output goes through its own resistor to the matching display pin. The COM pin(s) go to 0 V.</p>
+        <div style="overflow-x:auto"><table class="tt" id="wireTbl"></table></div>
+        <p class="hint">4511 control pins: <span class="mono">LT</span> (pin 3) and <span class="mono">BI</span> (pin 4) to +V, <span class="mono">LE</span> (pin 5) to 0 V for normal counting. Pulling LT low lights every segment, which is a quick way to test the display and wiring. Try it in the <a href="qet3-013.html#vCnt">4510 / 4511 simulator</a>.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Find the pins: mystery display</h2>
+        <p>You have a display with no datasheet and an unusual pinout. Use a multimeter on <b>diode test</b>. It pushes a small current from the red lead to the black lead. If that forward-biases a segment, the segment glows faintly and the meter shows its forward voltage. Otherwise it reads <b>OL</b>.</p>
+        <div class="row" style="align-items:flex-start;gap:18px;margin-top:6px">
+          <div id="myDisp" style="width:200px"></div>
+          <div style="flex:1;min-width:210px">
+            <div class="meter" style="margin-bottom:8px"><small>DMM · diode test</small><span id="myV">OL</span></div>
+            <p class="hint">Tap a pin to move the <b style="color:#d42020">red</b> lead, then choose <b>Black</b> and tap a pin for the black lead.</p>
+            <div class="seg" id="leadSeg"><button data-l="r" aria-pressed="true" style="color:#d42020">Red lead</button><button data-l="k" aria-pressed="false">Black lead</button></div>
+            <p class="hint" id="myLeads" style="margin-top:6px"></p>
+          </div>
+        </div>
+        <h3>What have you found?</h3>
+        <div class="row">
+          <label class="f">Type<select id="myType"><option value="">choose…</option><option value="cc">common cathode</option><option value="ca">common anode</option></select></label>
+          <label class="f">COM is pin<select id="myCom"></select></label>
+          <label class="f">Segment a is pin<select id="myA"></select></label>
+          <label class="f">Segment g is pin<select id="myG"></select></label>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn pri sm" id="myChk">Check</button><button class="btn sm" id="myNew">New mystery display</button></div>
+        <div id="myMsg"></div>
+        <details style="margin-top:8px"><summary>Method</summary><ol class="inv">
+          <li>Put the red lead on one pin and try the black lead on every other pin. Repeat with different red pins until a segment lights.</li>
+          <li>When a segment lights, one lead is on COM. Keep one lead still and move the other: if several segments light in turn, the lead you kept still is on COM.</li>
+          <li>If COM is on the <b>black</b> lead, the cathodes are common: <b>common cathode</b>. If COM is on the red lead, it's common anode.</li>
+          <li>Leave the lead on COM and touch each other pin in turn, writing down which segment lights.</li></ol></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== QUIZ ========== -->
+<section class="view" id="vQz" hidden>
+  <div class="card quiz" id="qz"></div>
+</section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 AC 4.1 and 4.2 and practical ET3-013F. Typical values shown; always check the datasheet for your display.</footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('seg-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('seg-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const SEGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+const CODE = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '0011111', '1110000', '1111111', '1110011'];
+const segsOf = d => SEGS.filter((s, i) => CODE[d][i] === '1');
+/* ---------- display drawing ---------- */
+const hs = (x, y, L) => `${x},${y} ${x + 7},${y - 7} ${x + L - 7},${y - 7} ${x + L},${y} ${x + L - 7},${y + 7} ${x + 7},${y + 7}`;
+const vs = (x, y, L) => `${x},${y} ${x + 7},${y + 7} ${x + 7},${y + L - 7} ${x},${y + L} ${x - 7},${y + L - 7} ${x - 7},${y + 7}`;
+const GEO = { a: hs(24, 14, 72), b: vs(100, 18, 80), c: vs(100, 106, 80), d: hs(24, 190, 72), e: vs(20, 106, 80), f: vs(20, 18, 80), g: hs(24, 102, 72) };
+const LPOS = { a: [60, 18], b: [100, 62], c: [100, 150], d: [60, 194], e: [20, 150], f: [20, 62], g: [60, 106] };
+function dispSVG(on, opt = {}) {
+  const lit = opt.col || '#ef4444', off = 'light-dark(#e4e9ea,#1e3036)';
+  let s = `<rect x="-8" y="-12" width="146" height="232" rx="10" fill="#1b2326"/><g transform="skewX(-6) translate(14,0)">`;
+  SEGS.forEach(k => {
+    const o = on.includes(k);
+    s += `<polygon points="${GEO[k]}" fill="${o ? lit : '#2f3c40'}" ${opt.click ? `data-s="${k}" style="cursor:pointer"` : ''} ${o ? `style="filter:drop-shadow(0 0 4px ${lit})${opt.click ? ';cursor:pointer' : ''}"` : ''}/>`;
+    if (opt.labels) s += `<text x="${LPOS[k][0]}" y="${LPOS[k][1] + 5}" text-anchor="middle" style="font:700 14px 'IBM Plex Mono',monospace;fill:${o ? '#fff' : '#9fb3b8'};pointer-events:none">${k}</text>`;
+  });
+  const dp = on.includes('dp');
+  s += `</g><circle cx="${opt.dpx || 128}" cy="192" r="7" fill="${dp ? lit : '#2f3c40'}" ${opt.click ? 'data-s="dp" style="cursor:pointer"' : ''}/>`;
+  if (opt.labels) s += `<text x="128" y="214" text-anchor="middle" style="font:700 11px 'IBM Plex Mono',monospace;fill:#9fb3b8">dp</text>`;
+  return `<svg viewBox="-10 -14 150 236" style="width:100%;height:auto;display:block">${s}</svg>`;
+}
+/* ---------- tab 1 ---------- */
+let bigOn = segsOf(8);
+function renderBig() {
+  $('segBig').innerHTML = dispSVG(bigOn, { click: true, labels: true });
+  const bits = SEGS.map(s => bigOn.includes(s) ? 1 : 0).join(''), d = CODE.indexOf(bits);
+  $('segInfo').innerHTML = `<div>Lit: <b class="mono">${SEGS.filter(s => bigOn.includes(s)).join(' ') || 'none'}${bigOn.includes('dp') ? ' dp' : ''}</b></div><div>a b c d e f g = <b class="mono">${bits}</b></div><div>${d >= 0 ? `Shows the digit <b>${d}</b>` : bits === '0000000' ? 'Blank' : '<span class="hint">Not a 4511 digit</span>'}</div>`;
+}
+$('segBig').addEventListener('click', e => { const p = e.target.closest('[data-s]'); if (!p) return; const k = p.dataset.s; bigOn = bigOn.includes(k) ? bigOn.filter(x => x !== k) : [...bigOn, k]; renderBig(); });
+$('digBtns').innerHTML = [...Array(10)].map((_, i) => `<button data-d="${i}">${i}</button>`).join('');
+$('digBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bigOn = segsOf(+b.dataset.d); renderBig(); });
+$('segAll').onclick = () => { bigOn = [...SEGS, 'dp']; renderBig(); };
+$('segNone').onclick = () => { bigOn = []; renderBig(); };
+$('segTbl').innerHTML = `<table class="tt"><thead><tr><th>Digit</th><th>D C B A</th>${SEGS.map((s, i) => `<th class="${i ? '' : 'o'}">${s}</th>`).join('')}<th>Looks like</th></tr></thead><tbody>${CODE.map((c, d) => `<tr><td><b>${d}</b></td><td>${d.toString(2).padStart(4, '0')}</td>${[...c].map((b, i) => `<td class="${i ? '' : 'o'} ${b === '1' ? 'v1' : 'v0'}">${b}</td>`).join('')}<td style="padding:2px"><div style="width:26px;margin:auto">${dispSVG(segsOf(d))}</div></td></tr>`).join('')}</tbody></table>`;
+let chD = 0, chOn = [];
+function newCh() { let d; do d = Math.floor(Math.random() * 10); while (d === chD); chD = d; chOn = []; $('chMsg').innerHTML = ''; renderCh(); }
+function renderCh() { $('chQ').innerHTML = `Light the segments for the digit <b>${chD}</b>, as a 4511 shows it.`; $('chSeg').innerHTML = dispSVG(chOn, { click: true, labels: true }); }
+$('chSeg').addEventListener('click', e => { const p = e.target.closest('[data-s]'); if (!p || p.dataset.s === 'dp') return; const k = p.dataset.s; chOn = chOn.includes(k) ? chOn.filter(x => x !== k) : [...chOn, k]; renderCh(); });
+$('chChk').onclick = () => {
+  const want = segsOf(chD), miss = want.filter(s => !chOn.includes(s)), extra = chOn.filter(s => !want.includes(s));
+  $('chMsg').innerHTML = !miss.length && !extra.length ? `<div class="msg ok"><b>Correct.</b> ${chD} uses ${want.join(', ')} (${want.length} segments).</div>` : `<div class="msg no"><b>Not yet.</b> ${miss.length ? `Missing: ${miss.join(', ')}. ` : ''}${extra.length ? `Shouldn't be lit: ${extra.join(', ')}.` : ''}${chD === 6 || chD === 9 ? ' Remember the 4511 shows 6 and 9 without tails.' : ''}</div>`;
+};
+$('chNext').onclick = newCh;
+/* ---------- tab 2 ---------- */
+let ctype = 'cc', drv = [1, 1, 1, 1, 1, 1, 1];
+function litSegs() { return SEGS.filter((s, i) => ctype === 'cc' ? drv[i] === 1 : drv[i] === 0); }
+function renderCom() {
+  const cc = ctype === 'cc', lit = litSegs(), W = 560, x = i => 50 + i * 70;
+  const ink = 'var(--ink)';
+  let s = '';
+  // common bar
+  const barY = cc ? 250 : 40;
+  s += `<line x1="30" y1="${barY}" x2="${x(6) + 20}" y2="${barY}" stroke="${ink}" stroke-width="3"/><text x="${x(6) + 26}" y="${barY + 5}" class="lbl">${cc ? 'COM → 0 V' : 'COM → +V'}</text>`;
+  SEGS.forEach((k, i) => {
+    const on = lit.includes(k), cx = x(i), lvl = drv[i], col = on ? '#ef4444' : ink, inY = cc ? 22 : 286;
+    // input box
+    s += `<g data-i="${i}" style="cursor:pointer"><rect x="${cx - 22}" y="${inY - 16}" width="44" height="28" rx="7" fill="var(--panel)" stroke="${lvl ? 'var(--hi)' : 'var(--lo)'}" stroke-width="2"/><text x="${cx}" y="${inY + 3}" text-anchor="middle" style="font:700 14px 'IBM Plex Mono',monospace;fill:${lvl ? 'var(--hi)' : 'var(--lo)'}">${k}=${lvl}</text></g>`;
+    // resistor position: CC between input and LED (top), CA between LED and input (bottom)
+    const rY = cc ? 52 : 196, ledY = cc ? 140 : 110;
+    s += `<line x1="${cx}" y1="${cc ? 36 : 54}" x2="${cx}" y2="${cc ? 248 : 270}" stroke="${on ? '#ef4444' : ink}" stroke-width="2"/>`;
+    s += `<rect x="${cx - 7}" y="${rY}" width="14" height="40" rx="2" fill="var(--panel)" stroke="${ink}" stroke-width="2"/>`;
+    s += `<g transform="translate(${cx},${ledY})"><path d="M-14,-12 L14,-12 L0,12 Z" fill="${on ? '#ef4444' : 'var(--panel)'}" stroke="${ink}" stroke-width="2" ${on ? 'style="filter:drop-shadow(0 0 6px #ef4444)"' : ''}/><line x1="-14" y1="12" x2="14" y2="12" stroke="${ink}" stroke-width="2.5"/><path d="M16,-4 l10,-8 M20,4 l10,-8" stroke="${on ? '#ef4444' : 'var(--mute)'}" stroke-width="1.5"/></g>`;
+    if (on) s += `<path d="M${cx + 12},${cc ? 70 : 170} v14 l-4,-5 m4,5 l4,-5" stroke="#ef4444" stroke-width="1.6" fill="none"/>`;
+    if (!cc) s += `<circle cx="${cx}" cy="${barY}" r="3.5" fill="${ink}"/>`; else s += `<circle cx="${cx}" cy="${barY}" r="3.5" fill="${ink}"/>`;
+  });
+  s += `<text x="${x(6) + 30}" y="${(cc ? 22 : 286) + 4}" class="lbls">${cc ? '← driven by 4511 (sources current)' : '← driven by 7447 (sinks current)'}</text>`;
+  $('comSvg').innerHTML = `<svg viewBox="0 0 ${W + 200} 310" style="width:100%;min-width:560px;height:auto;display:block">${s}</svg>`;
+  $('comDig').innerHTML = dispSVG(lit);
+  const d = CODE.indexOf(SEGS.map(s => lit.includes(s) ? 1 : 0).join(''));
+  $('comTxt').innerHTML = `<b>${cc ? 'Common cathode' : 'Common anode'}:</b> a segment lights when its input is <b class="${cc ? 'v1' : 'v0'}">${cc ? 'HIGH (1)' : 'LOW (0)'}</b>. Current flows ${cc ? 'from the input, down through the resistor and LED, into the common 0 V' : 'from +V on the common pin, down through the LED and resistor, into the driver output'}.<br>${d >= 0 ? `Showing <b>${d}</b>.` : ''} Inputs a–g = <span class="mono">${drv.join('')}</span>`;
+  document.querySelectorAll('#typeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === ctype));
+}
+$('comSvg').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (!g) return; drv[+g.dataset.i] ^= 1; renderCom(); });
+$('typeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ctype = b.dataset.t; renderCom(); });
+$('comDigBtns').innerHTML = [...Array(10)].map((_, i) => `<button data-d="${i}">${i}</button>`).join('');
+$('comDigBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = CODE[+b.dataset.d]; drv = [...c].map(x => ctype === 'cc' ? +x : 1 - x); renderCom(); });
+/* ---------- tab 3 ---------- */
+const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
+const e12up = r => { for (let m = 1; m < 1e6; m *= 10) for (const e of E12) if (e * m >= r - 1e-9) return e * m; };
+const fR = r => r >= 1000 ? (r / 1000) + ' kΩ' : r + ' Ω';
+function renderCalc() {
+  const Vs = +$('cVs').value, Vd = +$('cVd').value, Vf = +$('cVf').value, I = +$('cI').value / 1000;
+  const vr = Vs - Vd - Vf;
+  if (vr <= 0) { $('cOut').innerHTML = `<div class="msg no">The supply is too low to light this segment.</div>`; return; }
+  const R = vr / I, Rn = e12up(R), In = vr / Rn * 1000, P = vr * vr / Rn * 1000;
+  $('cOut').innerHTML = `<div class="work big mono" style="font-size:15px">R = (${Vs} − ${Vd} − ${Vf}) ÷ ${(I * 1000)} mA<br>R = ${vr.toFixed(1)} V ÷ ${(I).toFixed(3)} A = <b>${R.toFixed(0)} Ω</b></div>
+    <p>Nearest preferred (E12) value <b>at or above</b> that: <b>${fR(Rn)}</b>. Actual current = ${vr.toFixed(1)} ÷ ${Rn} = <b>${In.toFixed(1)} mA</b> per segment. Power in each resistor ≈ ${P.toFixed(0)} mW${P > 200 ? ' (use a 0.5 W resistor)' : ' (0.25 W is fine)'}.</p>
+    <p>Showing <b>8.</b> (all 8 LEDs): total ≈ <b>${(In * 8).toFixed(0)} mA</b> from the supply.</p>`;
+}
+['cVs', 'cVd', 'cVf', 'cI'].forEach(id => $(id).onchange = renderCalc);
+let rmode = 'seg';
+function renderBright() {
+  const ds = [1, 7, 4, 8];
+  $('brightRow').innerHTML = ds.map(d => {
+    const n = segsOf(d).length, b = rmode === 'seg' ? 1 : Math.min(1, 2 / n);
+    const col = `rgb(239 68 68 / ${(0.25 + 0.75 * b).toFixed(2)})`;
+    return `<div style="width:84px;text-align:center"><div style="width:70px;margin:auto">${dispSVG(segsOf(d), { col })}</div><div class="hint">${n} segments<br>${rmode === 'seg' ? '10 mA each' : `${(20 / n).toFixed(1)} mA each`}</div></div>`;
+  }).join('');
+  $('rModeTxt').innerHTML = rmode === 'seg' ? 'Each segment has its own resistor, so each gets the same current, about 10 mA, <b>whatever digit is shown</b>. Every digit is equally bright.' : 'One resistor sets the <b>total</b> current (here 20 mA), which is then shared between however many segments are lit. A <b>1</b> (2 segments) is bright but an <b>8</b> (7 segments) is dim. The LEDs also don\'t share evenly, because their forward voltages differ slightly. So use one resistor per segment.';
+  document.querySelectorAll('#rModeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === rmode));
+}
+$('rModeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rmode = b.dataset.m; renderBright(); });
+/* ---------- tab 4 ---------- */
+const STD = { 1: 'e', 2: 'd', 3: 'COM', 4: 'c', 5: 'dp', 6: 'b', 7: 'a', 8: 'COM', 9: 'f', 10: 'g' };
+function pinDiagram(map, hl, opt = {}) {
+  // display body with 5 pins top (10..6 left→right) and 5 bottom (1..5 left→right)
+  let s = `<rect x="40" y="30" width="160" height="230" rx="8" fill="#1b2326" stroke="var(--ink)"/>`;
+  const on = hl && map[hl] && map[hl] !== 'COM' ? [map[hl]] : opt.lit || [];
+  s += `<g transform="translate(64,54) scale(.8)">${dispSVG(on).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace('<rect x="-8" y="-12" width="146" height="232" rx="10" fill="#1b2326"/>', '')}</g>`;
+  for (let i = 1; i <= 10; i++) {
+    const top = i > 5, k = top ? 10 - i : i - 1, x = 60 + k * 30, y = top ? 6 : 284, nm = opt.hide ? '?' : map[i];
+    const sel = hl === i, rd = opt.red === i, bk = opt.black === i;
+    s += `<g data-pin="${i}" style="cursor:pointer"><rect x="${x - 10}" y="${top ? 14 : 258}" width="20" height="18" fill="transparent"/><line x1="${x}" y1="${top ? 30 : 260}" x2="${x}" y2="${top ? 14 : 276}" stroke="#b9c4c7" stroke-width="4"/>
+      <circle cx="${x}" cy="${y}" r="11" fill="${rd ? '#d42020' : bk ? '#222' : sel ? 'var(--teal)' : 'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle" style="font:600 11px 'IBM Plex Mono',monospace;fill:${rd || bk || sel ? '#fff' : 'var(--ink)'}">${i}</text>
+      <text x="${x}" y="${top ? y - 16 : y + 26}" text-anchor="middle" style="font:700 12px 'IBM Plex Mono',monospace;fill:${nm === 'COM' ? '#d42020' : 'var(--teal)'}">${nm}</text></g>`;
+  }
+  return `<svg viewBox="0 -20 240 346" style="width:100%;max-width:${opt.w || 300}px;height:auto;display:block;margin:auto">${s}</svg>`;
+}
+let pinHl = null;
+function renderPin() { $('pinSvg').innerHTML = pinDiagram(STD, pinHl); }
+$('pinSvg').addEventListener('pointerover', e => { const g = e.target.closest('[data-pin]'); if (!g) return; pinHl = +g.dataset.pin; renderPin(); const n = STD[pinHl]; $('pinTxt').innerHTML = `Pin <b>${pinHl}</b>: ${n === 'COM' ? '<b>common</b> (joined to pin ' + (pinHl === 3 ? 8 : 3) + ' inside)' : n === 'dp' ? 'decimal point' : 'segment <b>' + n + '</b>'}.`; });
+$('pinSvg').addEventListener('click', e => { const g = e.target.closest('[data-pin]'); if (!g) return; g.dispatchEvent(new Event('pointerover', { bubbles: true })); });
+const P4511 = { a: 13, b: 12, c: 11, d: 10, e: 9, f: 15, g: 14 }, DPIN = { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10 };
+$('wireTbl').innerHTML = `<thead><tr><th>Segment</th><th>4511 pin</th><th>Resistor</th><th>Display pin</th></tr></thead><tbody>${SEGS.map(s => `<tr><td><b>${s}</b></td><td>${P4511[s]}</td><td>680 Ω</td><td>${DPIN[s]}</td></tr>`).join('')}<tr><td>COM</td><td>—</td><td>—</td><td>3 and 8 → 0 V</td></tr><tr><td>dp</td><td>—</td><td>—</td><td>5 (not used)</td></tr></tbody>`;
+/* mystery display */
+let my = null, lead = 'r', red = null, black = null;
+function newMy() {
+  const pins = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), com = pins.slice(0, 2), rest = pins.slice(2), map = {};
+  com.forEach(p => map[p] = 'COM'); [...SEGS, 'dp'].forEach((s, i) => map[rest[i]] = s);
+  my = { type: pick(['cc', 'ca']), map, vf: +(1.75 + Math.random() * 0.2).toFixed(2) }; red = null; black = null; lead = 'r';
+  const opts = '<option value="">?</option>' + [...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join('');
+  ['myCom', 'myA', 'myG'].forEach(id => $(id).innerHTML = opts); $('myType').value = ''; $('myMsg').innerHTML = '';
+  store.set('my', my); renderMy();
+}
+function myLit() {
+  if (red == null || black == null || red === black) return null;
+  const r = my.map[red], k = my.map[black];
+  if (my.type === 'cc' && k === 'COM' && r !== 'COM') return r;
+  if (my.type === 'ca' && r === 'COM' && k !== 'COM') return k;
+  return null;
+}
+function renderMy() {
+  const l = myLit();
+  $('myDisp').innerHTML = pinDiagram(my.map, null, { hide: true, red, black, lit: l ? [l] : [], w: 220 });
+  $('myV').textContent = l ? (my.vf + (l === 'dp' ? 0.02 : 0)).toFixed(2) : 'OL';
+  $('myLeads').innerHTML = `Red on pin <b>${red ?? '–'}</b>, black on pin <b>${black ?? '–'}</b>.${l ? ' A segment glows.' : ''}`;
+  document.querySelectorAll('#leadSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lead));
+}
+$('myDisp').addEventListener('click', e => { const g = e.target.closest('[data-pin]'); if (!g) return; const p = +g.dataset.pin; if (lead === 'r') { red = p; lead = 'k'; } else black = p; renderMy(); });
+$('leadSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lead = b.dataset.l; renderMy(); });
+$('myNew').onclick = newMy;
+$('myChk').onclick = () => {
+  const coms = Object.keys(my.map).filter(p => my.map[p] === 'COM').map(Number), pa = +Object.keys(my.map).find(p => my.map[p] === 'a'), pg = +Object.keys(my.map).find(p => my.map[p] === 'g');
+  const res = [['Type', $('myType').value === my.type], ['COM pin', coms.includes(+$('myCom').value)], ['Segment a', +$('myA').value === pa], ['Segment g', +$('myG').value === pg]];
+  const n = res.filter(r => r[1]).length;
+  $('myMsg').innerHTML = `<div class="msg ${n === 4 ? 'ok' : 'no'}"><b>${n} / 4 correct.</b> ${res.map(([t, ok]) => `${t} ${ok ? '✓' : '✗'}`).join(' · ')}${n === 4 ? `. This display's COM pins are ${coms.join(' and ')}. Try another one.` : ''}</div>`;
+};
+/* ---------- quiz ---------- */
+const QS = [
+  () => { const k = pick(SEGS); return { q: `Which segment is lit?`, pic: dispSVG([k]), a: k, o: shuffle(SEGS).filter(x => x !== k).slice(0, 3), why: `Segments are lettered a (top) clockwise to f, with g in the middle. This is ${k}.` }; },
+  () => { const d = Math.floor(Math.random() * 10); return { q: 'Which digit is shown (4511 style)?', pic: dispSVG(segsOf(d)), a: String(d), o: shuffle([...Array(10)].map((_, i) => String(i)).filter(x => x !== String(d))).slice(0, 3), why: `${d} lights ${segsOf(d).join(', ')}.` }; },
+  () => { const d = pick([1, 2, 3, 4, 7]); const w = shuffle([0, 1, 2, 3, 4, 5, 7, 8, 9].filter(x => x !== d)).slice(0, 3); return { q: `Which segments light to show <b>${d}</b>?`, a: segsOf(d).join(' '), o: w.map(x => segsOf(x).join(' ')), why: `${d} = ${segsOf(d).join(', ')}.` }; },
+  () => ({ q: 'In a common-cathode display, a segment lights when its input is…', a: 'HIGH, and the common pin goes to 0 V', o: ['LOW, and the common pin goes to 0 V', 'HIGH, and the common pin goes to +V', 'LOW, and the common pin goes to +V'], why: 'The cathodes are joined and go to 0 V, so a HIGH on a segment anode forward-biases it.' }),
+  () => ({ q: 'In a common-anode display, a segment lights when its input is…', a: 'LOW, and the common pin goes to +V', o: ['HIGH, and the common pin goes to 0 V', 'HIGH, and the common pin goes to +V', 'LOW, and the common pin goes to 0 V'], why: 'The anodes are joined to +V, so pulling a segment cathode LOW lets current flow.' }),
+  () => ({ q: 'Which type of display does a 4511 decoder drive?', a: 'Common cathode', o: ['Common anode', 'Either, with no changes', 'Neither: it needs a transistor per segment'], why: 'The 4511 has active-high outputs that source current, so it suits a common-cathode display.' }),
+  () => ({ q: 'A 7447 / 74LS47 decoder has active-low open-collector outputs. Which display suits it?', a: 'Common anode', o: ['Common cathode', 'Either, with no changes', 'Liquid crystal only'], why: 'Active-low outputs sink current, so the anodes must be joined to +V.' }),
+  () => { const Vs = pick([5, 9, 12]), I = pick([10, 15, 20]), R = Math.round((Vs - 2) / I * 1000); const fake = [Math.round(Vs / I * 1000), Math.round((Vs - 2) / I * 100), Math.round((Vs + 2) / I * 1000)]; return { q: `A red segment (V<sub>F</sub> = 2 V) runs from a ${Vs} V supply at ${I} mA. Ignoring driver drop, what series resistor is needed?`, a: R + ' Ω', o: fake.filter(x => x !== R).map(x => x + ' Ω'), why: `R = (${Vs} − 2) ÷ ${I} mA = ${R} Ω. Choose the next preferred value up.` }; },
+  () => { const I = pick([5, 8, 10, 15]); return { q: `Each segment draws ${I} mA. What total current does the display take showing <b>8</b> (no dp)?`, a: 7 * I + ' mA', o: [I, 8 * I, 2 * I].map(x => x + ' mA'), why: `8 lights all 7 segments: 7 × ${I} = ${7 * I} mA.` }; },
+  () => ({ q: 'Why does each segment have its own resistor, rather than one in the common lead?', a: 'So every segment gets the same current, whatever digit is shown', o: ['To make the display switch faster', 'Because the common pin can\'t take any current', 'To make the decimal point brighter'], why: 'One common resistor shares its current between the lit segments, so a 1 is bright and an 8 is dim.' }),
+  () => ({ q: 'On a standard 10-pin single-digit display, which pins are the common?', a: '3 and 8', o: ['1 and 10', '5 and 6', '4 and 7'], why: 'Pins 3 (bottom middle) and 8 (top middle) are COM, joined inside.' }),
+  () => ({ q: 'A meter on diode test shows a segment glowing with the black lead on COM. The display is…', a: 'Common cathode', o: ['Common anode', 'Faulty', 'Impossible to tell'], why: 'Diode test pushes current from red to black. Black on COM means current flows out through the common cathode.' }),
+  () => ({ q: 'Which 4511 input lights every segment to test the display?', a: 'LT (lamp test) taken LOW', o: ['BI (blanking) taken LOW', 'LE (latch enable) taken HIGH', 'All BCD inputs HIGH'], why: 'Lamp test (pin 3) LOW turns every segment output HIGH.' })
+];
+const qz = { i: 0, n: 10, score: 0, list: null, done: false };
+function qzStart() { qz.list = shuffle(QS).slice(0, 10).map(f => f()); qz.i = 0; qz.score = 0; qzShow(); }
+function qzShow() {
+  if (qz.i >= qz.n) { $('qz').innerHTML = `<h2>Finished: ${qz.score} / ${qz.n}</h2><p>${qz.score >= 8 ? 'Great work.' : 'Have another look at the tabs above, then try again.'}</p><button class="btn pri" id="qzAgain">Try a new set</button>`; $('qzAgain').onclick = qzStart; return; }
+  const q = qz.list[qz.i]; q.opts = q.opts || shuffle([q.a, ...q.o.slice(0, 3)]); qz.done = false;
+  $('qz').innerHTML = `<div class="qtop"><span>Question ${qz.i + 1} of ${qz.n}</span><span>Score ${qz.score}</span></div><div class="qbar"><i style="width:${qz.i / qz.n * 100}%"></i></div>
+    <h2>${q.q}</h2>${q.pic ? `<div style="width:110px;margin:10px auto">${q.pic}</div>` : ''}<div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${o}</button>`).join('')}</div><div id="qzFb"></div>`;
+}
+$('qz').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (b && !qz.done) {
+    const q = qz.list[qz.i], ok = q.opts[+b.dataset.k] === q.a; qz.done = true; if (ok) qz.score++;
+    document.querySelectorAll('#qz .opt').forEach(x => { x.disabled = true; if (q.opts[+x.dataset.k] === q.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+    $('qzFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b> ${q.why}</div><button class="btn pri" id="qzNext">${qz.i + 1 < qz.n ? 'Next question' : 'See score'}</button>`;
+    $('qzNext').onclick = () => { qz.i++; qzShow(); };
+  }
+});
+/* ---------- tabs ---------- */
+$('tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+  if (t.dataset.view === 'vQz' && !qz.list) qzStart();
+});
+renderBig(); newCh(); renderCom(); renderCalc(); renderBright(); renderPin();
+my = store.get('my'); if (my && my.map) { const opts = '<option value="">?</option>' + [...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join(''); ['myCom', 'myA', 'myG'].forEach(id => $(id).innerHTML = opts); renderMy(); } else newMy();
+{ const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+
+</body>
+</html>
