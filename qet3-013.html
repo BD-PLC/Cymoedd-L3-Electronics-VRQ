@@ -132,7 +132,7 @@ ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
     <button class="tab" role="tab" data-view="vScope" aria-selected="false"><b>5 · Waveforms</b><small>AC 1.6, 4.4 · scope</small></button>
     <button class="tab" role="tab" data-view="vQuiz" aria-selected="false"><b>6 · Quiz</b><small>A · B · C practice</small></button>
   </nav>
-  <a class="btn sm" href="number-systems.html" style="text-decoration:none">Number systems</a><a class="btn sm" href="logic-families.html" style="text-decoration:none">Logic families</a><a class="btn sm" href="seven-segment.html" style="text-decoration:none">7-segment</a><a class="btn sm" href="qet3-013-build.html" style="text-decoration:none">Breadboard build</a><a class="btn sm" href="proteus-guide.html" style="text-decoration:none">Proteus guide</a>
+  <a class="btn sm" href="number-systems.html" style="text-decoration:none">Number systems</a><a class="btn sm" href="logic-families.html" style="text-decoration:none">Logic families</a><a class="btn sm" href="seven-segment.html" style="text-decoration:none">7-segment</a><a class="btn sm" href="edge-triggering.html" style="text-decoration:none">Edge triggering</a><a class="btn sm" href="qet3-013-build.html" style="text-decoration:none">Breadboard build</a><a class="btn sm" href="proteus-guide.html" style="text-decoration:none">Proteus guide</a>
   <div class="symsel">Symbols
     <div class="seg" id="symSeg"><button data-s="ansi">ANSI</button><button data-s="iec">BS EN 60617</button></div>
   </div>
@@ -745,7 +745,7 @@ function setClk(v) { const rise = !ff.clk && v, fall = ff.clk && !v; ff.clk = v;
 function renderFFTable() {
   const d = FF[ffType], t = d.table, e = ff.neg ? '↓' : '↑';
   $('ffTable').innerHTML = `<table class="tt"><thead><tr>${t[0].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.slice(1).map(r => `<tr>${r.map(c => `<td>${c === 'EDGE' ? e : c === 'other' ? (ff.neg ? '0, 1 or ↑' : '0, 1 or ↓') : c}</td>`).join('')}</tr>`).join('')}</tbody></table>` +
-    (d.edgeSel ? `<p class="hint">${ff.neg ? 'Negative-edge triggered: the clock input has a bubble (and the triangle), and Q changes on the falling edge (1 → 0).' : 'Positive-edge triggered: the triangle on the clock input means Q changes on the rising edge (0 → 1).'}</p>` : '');
+    (d.edgeSel ? `<p class="hint">${ff.neg ? 'Negative-edge triggered: the clock input has a bubble (and the triangle), and Q changes on the falling edge (1 → 0).' : 'Positive-edge triggered: the triangle on the clock input means Q changes on the rising edge (0 → 1).'} <a href="edge-triggering.html">Learn more about edge triggering</a>.</p>` : '');
 }
 function openFF() {
   const d = FF[ffType];

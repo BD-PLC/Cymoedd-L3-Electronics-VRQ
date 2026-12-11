@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edge triggering · QET3-013 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+
+<style>.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}@media (max-width:900px){.g3{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Edge triggering <span>Positive and negative edges, latches vs flip-flops · QET3-013 AC 3.1</span></h1>
+  <a class="btn sm" href="qet3-013.html#vFF" style="text-decoration:none">Flip-flop simulator →</a>
+  <a class="btn sm" href="sequential.html#vCnt" style="text-decoration:none">Counters →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vEdge" aria-selected="true"><b>1 · Levels and edges</b><small>what an edge is</small></button>
+    <button class="tab" role="tab" data-view="vSym" aria-selected="false"><b>2 · Symbols and ICs</b><small>triangle and bubble</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>3 · Timing lab</b><small>latch vs ↑ vs ↓</small></button>
+    <button class="tab" role="tab" data-view="vPred" aria-selected="false"><b>4 · Predict Q</b><small>timing diagram exercise</small></button>
+    <button class="tab" role="tab" data-view="vUse" aria-selected="false"><b>5 · Why it matters</b><small>counters, registers, timing</small></button>
+    <button class="tab" role="tab" data-view="vQz" aria-selected="false"><b>6 · Practice questions</b><small>check your knowledge</small></button>
+  </nav>
+</header>
+
+<!-- ========== LEVELS AND EDGES ========== -->
+<section class="view" id="vEdge">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>A clock signal has levels and edges</h2>
+        <p>A clock is a square wave. It spends time at two <b>levels</b> (HIGH and LOW), and in between it makes a fast <b>transition</b> called an <b>edge</b>.</p>
+        <div id="clkPic"></div>
+        <div class="row" style="margin-top:6px"><span class="hint">Highlight:</span><div class="seg" id="hlSeg"><button data-h="pos">↑ positive edges</button><button data-h="neg">↓ negative edges</button><button data-h="high">HIGH level</button><button data-h="low">LOW level</button></div></div>
+        <p id="hlTxt" style="margin-top:8px"></p>
+      </div>
+      <div class="card">
+        <h2>Names you'll see</h2>
+        <table class="tt"><thead><tr><th></th><th>Positive edge</th><th>Negative edge</th></tr></thead><tbody>
+          <tr><td>Change</td><td>0 → 1 (LOW to HIGH)</td><td>1 → 0 (HIGH to LOW)</td></tr>
+          <tr><td>Also called</td><td>rising edge, leading edge</td><td>falling edge, trailing edge</td></tr>
+          <tr><td>Arrow</td><td class="big">↑</td><td class="big">↓</td></tr>
+          <tr><td>Clock input symbol</td><td>triangle ▷</td><td>bubble ○ + triangle ▷</td></tr>
+        </tbody></table>
+        <p class="hint">"Leading" and "trailing" assume a positive pulse: the pulse starts with a rising edge and ends with a falling one.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Level-triggered vs edge-triggered</h2>
+        <p><b>Level-triggered</b> (a gated or clocked <b>latch</b>): the output responds to the inputs for the <b>whole time</b> the clock or enable is at its active level. A D latch with its enable HIGH is <b>transparent</b>: Q follows D, every change and glitch included.</p>
+        <p><b>Edge-triggered</b> (a <b>flip-flop</b>): the inputs are looked at only at the instant of the active <b>edge</b>. Q takes its new value then, and ignores D at all other times, even while the clock is HIGH.</p>
+        <div class="tip"><b>Think of a camera.</b> A latch is a live video feed while the enable is HIGH. An edge-triggered flip-flop is a photo: it captures D at the moment the shutter (the clock edge) clicks, and holds that picture until the next click.</div>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Positive-edge triggered:</b> acts on the rising edge (0 → 1). Examples: 4013, 4027, 74LS74.</li>
+          <li><b>Negative-edge triggered:</b> acts on the falling edge (1 → 0). Examples: 74LS73, 74LS76, 74LS112.</li>
+        </ul>
+        <p>See it happen on the <a href="#vLab">Timing lab</a> tab, or flip a real one in the <a href="qet3-013.html#vFF">flip-flop simulator</a> (choose D or JK and switch between ↑ and ↓).</p>
+      </div>
+      <div class="card">
+        <h2>Quick check</h2>
+        <div id="qc"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SYMBOLS ========== -->
+<section class="view" id="vSym" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Reading the clock input</h2>
+        <p>Look at the clock input on the symbol to tell how a device is triggered:</p>
+        <div class="symrow" id="symRow"></div>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>No triangle:</b> level-triggered (a latch). The enable input is active while HIGH; a bubble would mean active while LOW.</li>
+          <li><b>Triangle ▷</b> (the "dynamic input" indicator): edge-triggered, on the <b>rising</b> edge.</li>
+          <li><b>Bubble and triangle:</b> edge-triggered, on the <b>falling</b> edge. The bubble inverts the clock, so a falling edge outside looks like a rising edge inside.</li>
+        </ul>
+        <p class="hint">In BS EN 60617 (IEC) symbols the clock is labelled <span class="mono">C1</span> and the data input <span class="mono">1D</span>, but the triangle and the bubble (or a small negation triangle) mean the same.</p>
+      </div>
+      <div class="card">
+        <h2>Spot the type</h2>
+        <div id="spot"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Common ICs</h2>
+        <div style="overflow-x:auto"><table class="tt"><thead><tr><th>IC</th><th>What it is</th><th>Triggers on</th></tr></thead><tbody>
+          <tr><td>4013B</td><td>dual D flip-flop (CMOS)</td><td>↑ positive edge</td></tr>
+          <tr><td>4027B</td><td>dual JK flip-flop (CMOS)</td><td>↑ positive edge</td></tr>
+          <tr><td>74LS74</td><td>dual D flip-flop (TTL)</td><td>↑ positive edge</td></tr>
+          <tr><td>74LS73 / 74LS76 / 74LS112</td><td>dual JK flip-flops (TTL)</td><td>↓ negative edge</td></tr>
+          <tr><td>74LS75 / 4042B</td><td>D latches</td><td>level (transparent)</td></tr>
+          <tr><td>4510B</td><td>BCD up/down counter</td><td>↑ positive edge</td></tr>
+          <tr><td>4017B</td><td>decade counter / divider</td><td>↑ on CLOCK (or ↓ on CLOCK INHIBIT)</td></tr>
+          <tr><td>74HC595</td><td>shift register</td><td>↑ on SHCP and STCP</td></tr>
+        </tbody></table></div>
+        <p class="hint">Always check the datasheet: the function table uses ↑ or ↓ in the clock column to show the active edge. The 4510 in practical ET3-013F counts on the rising edge of its clock.</p>
+      </div>
+      <div class="card">
+        <h2>Master–slave (pulse-triggered)</h2>
+        <p>Older JK flip-flops, such as the original 7473, were <b>master–slave</b>. The master reads J and K while the clock is HIGH, then passes the result to the output when the clock falls. Q therefore changes on the <b>falling</b> edge, but the inputs must stay steady during the whole HIGH pulse. Modern edge-triggered parts only need the inputs steady for a short time around the edge.</p>
+        <p class="hint">Try the master–slave JK in the <a href="qet3-013.html#vFF">flip-flop simulator</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TIMING LAB ========== -->
+<section class="view" id="vLab" hidden>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Same D, three devices</h2>
+      <div class="row"><button class="btn sm" data-pre="rand">Random D</button><button class="btn sm" data-pre="glitch">Glitch while HIGH</button><button class="btn sm" data-pre="slow">Slow changes</button><button class="btn sm" data-pre="clear">Clear D</button></div></div>
+    <p class="hint">Click the <b>D</b> trace to change it slot by slot. All three outputs share the same clock and D, and all start at Q = 0.</p>
+    <div style="overflow-x:auto"><svg id="lab" viewBox="0 0 860 470" style="width:100%;min-width:700px;height:auto;display:block;touch-action:manipulation"></svg></div>
+    <div class="row" style="margin-top:6px"><label class="f" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="showP" checked> show ↑ edges</label><label class="f" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="showN" checked> show ↓ edges</label></div>
+  </div>
+  <div class="g3" style="margin-top:14px">
+    <div class="card"><h3 style="margin-top:0">D latch (enable HIGH)</h3><p>Transparent while CLK is HIGH: Q copies D straight through, including any glitch. When CLK goes LOW, Q holds the last value.</p></div>
+    <div class="card"><h3 style="margin-top:0">↑ positive-edge D flip-flop</h3><p>Q changes only at the green rising edges, to the value D has at that instant. Changes in D between edges are ignored.</p></div>
+    <div class="card"><h3 style="margin-top:0">↓ negative-edge D flip-flop</h3><p>Q changes only at the orange falling edges. With the same D it can give a different result, half a clock period later.</p></div>
+  </div>
+</section>
+
+<!-- ========== PREDICT ========== -->
+<section class="view" id="vPred" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="prTitle"></h2><div class="row"><button class="btn sm" id="prNew">New exercise</button></div></div>
+        <p id="prBrief"></p>
+        <div style="overflow-x:auto"><svg id="prSvg" viewBox="0 0 860 330" style="width:100%;min-width:700px;height:auto;display:block"></svg></div>
+        <p class="hint">Click the boxes on the Q row to set Q after each <b>active</b> edge (Q starts at 0). Boxes only appear at the active edges.</p>
+        <div class="row"><button class="btn pri" id="prChk">Check</button><button class="btn sm" id="prShow">Show answer</button></div>
+        <div id="prMsg"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><h2>Exercise type</h2><div class="seg" id="prType" style="flex-wrap:wrap"><button data-t="any">Mixed</button><button data-t="dp">↑ D</button><button data-t="dn">↓ D</button><button data-t="tp">↑ T</button><button data-t="tn">↓ T</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="prScore">0 / 0</b></p></div>
+      <div class="card"><h2>Method</h2><ol class="inv">
+        <li>Find the <b>active</b> edges first and mark them. ↑ means rising (0 → 1), ↓ means falling (1 → 0).</li>
+        <li>At each active edge, read the input at that instant.</li>
+        <li><b>D:</b> Q becomes D. <b>T:</b> if T = 1, Q toggles; if T = 0, Q holds.</li>
+        <li>Between active edges Q doesn't change, whatever the input does.</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== WHY IT MATTERS ========== -->
+<section class="view" id="vUse" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Shift registers need edges</h2>
+        <p>In a shift register each flip-flop's D comes from the one before it. With <b>edge-triggered</b> flip-flops, every stage samples its input at the same instant, so the data moves along exactly <b>one place</b> per clock.</p>
+        <p>Build it from <b>transparent latches</b> instead and, while the clock is HIGH, a bit races straight through every stage at once. Edge triggering is what makes synchronous systems work.</p>
+        <div id="raceDemo"></div>
+        <div class="row" style="margin-top:6px"><div class="seg" id="raceSeg"><button data-m="ff" aria-pressed="true">Edge-triggered flip-flops</button><button data-m="latch" aria-pressed="false">Transparent latches</button></div><button class="btn sm" id="raceClk">Clock pulse</button><button class="btn sm" id="raceRst">Reset</button></div>
+        <p id="raceTxt" class="hint" style="margin-top:6px"></p>
+      </div>
+      <div class="card">
+        <h2>Setup and hold time</h2>
+        <p>An edge-triggered flip-flop still needs D to be steady for a short time <b>before</b> the edge (<b>setup time</b>, t<sub>su</sub>) and <b>after</b> it (<b>hold time</b>, t<sub>h</sub>). For a 74LS74 that is about 20 ns setup and 5 ns hold. If D changes inside that window, the result is unpredictable.</p>
+        <p class="hint">So don't change D on the active edge itself. That's another reason synchronous designs often change data on one edge and sample it on the other.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Ripple counters and the edge</h2>
+        <p>In a ripple (asynchronous) counter, each flip-flop is clocked by the output of the one before it. Which edge it uses decides whether it counts up or down:</p>
+        <table class="tt"><thead><tr><th>Flip-flops</th><th>Next clock from</th><th>Counts</th></tr></thead><tbody>
+          <tr><td>↓ negative-edge</td><td>Q</td><td>up</td></tr><tr><td>↓ negative-edge</td><td>Q̄</td><td>down</td></tr>
+          <tr><td>↑ positive-edge</td><td>Q̄</td><td>up</td></tr><tr><td>↑ positive-edge</td><td>Q</td><td>down</td></tr></tbody></table>
+        <p>Why: a binary count goes up when the next bit toggles as the bit before it goes <b>1 → 0</b>. A negative-edge stage sees that directly on Q. A positive-edge stage needs Q̄, which <i>rises</i> when Q falls.</p>
+        <p class="hint">That's why a ripple counter made from 4013s (positive edge) feeds Q̄ to the next clock. See it on <a href="sequential.html#vCnt">Async vs sync counters</a>.</p>
+      </div>
+      <div class="card">
+        <h2>Divide by two</h2>
+        <p>A flip-flop that toggles on every active edge (a T flip-flop with T = 1, a JK with J = K = 1, or a D with Q̄ fed back to D) changes state once per clock period. Its output is a square wave at <b>half the clock frequency</b>. Chain <i>n</i> of them to divide by 2<sup>n</sup>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== QUIZ ========== -->
+<section class="view" id="vQz" hidden>
+  <div class="card quiz" id="qz"></div>
+</section>
+
+<footer>Coleg y Cymoedd · Engineering. Supports EAL QET3-013 AC 3.1. Timing values are typical; check the datasheet for the part you use.</footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('edge-cyc.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('edge-cyc.' + k, JSON.stringify(v)); } catch (e) { } } };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const HI = '#16a34a', LO = '#2563eb', PC = '#16a34a', NC = '#ea7317', INK = 'var(--ink)';
+/* ---------- timing model: slots of width SW, clock period 4 slots, edges at slot+0.5 ---------- */
+const NS = 32, X0 = 90, SW = 23;
+const tx = t => X0 + t * SW;
+const clkAt = t => { const p = ((t - 0.5) % 4 + 4) % 4; return t >= 0.5 && p < 2 ? 1 : 0; };
+const RISES = [...Array(8)].map((_, k) => 4 * k + 0.5), FALLS = [...Array(8)].map((_, k) => 4 * k + 2.5);
+function trace(tr, y, col, h = 26) { /* tr: array of [t, v] breakpoints, ending at NS */
+  let d = '', prev = null;
+  tr.forEach(([t, v], i) => { const x = tx(t), yy = y - v * h; if (i === 0) d = `M${x},${yy}`; else { d += ` H${x}`; if (v !== prev) d += ` V${yy}`; } prev = v; });
+  d += ` H${tx(NS)}`;
+  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+}
+const clkTrace = () => { const tr = [[0, 0]]; for (let k = 0; k < 8; k++) { tr.push([4 * k + 0.5, 1], [4 * k + 2.5, 0]); } return tr; };
+const slotsTrace = a => a.map((v, i) => [i, v]);
+function latchQ(D) { const pts = [...new Set([...D.map((_, i) => i), ...RISES, ...FALLS])].sort((a, b) => a - b); let q = 0; const tr = [[0, 0]]; pts.forEach(t => { if (clkAt(t + 1e-6)) { const v = D[Math.floor(t + 1e-6)]; if (v !== q) { q = v; tr.push([t, q]); } } }); return tr; }
+function edgeQ(D, edges, mode = 'd', q0 = 0) { let q = q0; const tr = [[0, q]], vals = []; edges.forEach(t => { const v = D[Math.floor(t)]; const nq = mode === 'd' ? v : (v ? q ^ 1 : q); vals.push(nq); if (nq !== q) tr.push([t, nq]); q = nq; }); return { tr, vals }; }
+const lbl = (x, y, t, c = 'var(--ink)') => `<text x="${x}" y="${y}" style="font:700 13px 'IBM Plex Sans',sans-serif;fill:${c}">${t}</text>`;
+function edgeLines(top, bot, p, n) { let s = ''; if (p) RISES.forEach(t => s += `<line x1="${tx(t)}" y1="${top}" x2="${tx(t)}" y2="${bot}" stroke="${PC}" stroke-width="1.2" stroke-dasharray="4 4" opacity=".7"/>`); if (n) FALLS.forEach(t => s += `<line x1="${tx(t)}" y1="${top}" x2="${tx(t)}" y2="${bot}" stroke="${NC}" stroke-width="1.2" stroke-dasharray="4 4" opacity=".7"/>`); return s; }
+/* ---------- tab 1 ---------- */
+let hl = 'pos';
+function renderClk() {
+  let s = '';
+  if (hl === 'high' || hl === 'low') for (let k = 0; k < 8; k++) { const a = hl === 'high' ? 4 * k + 0.5 : 4 * k + 2.5, b = a + 2; s += `<rect x="${tx(a)}" y="18" width="${(b - a) * SW}" height="52" fill="${hl === 'high' ? HI : LO}" opacity=".14"/>`; }
+  s += edgeLines(12, 76, hl === 'pos', hl === 'neg');
+  s += trace(clkTrace(), 66, INK, 40) + lbl(20, 50, 'CLK');
+  if (hl === 'pos') RISES.forEach(t => s += `<text x="${tx(t)}" y="92" text-anchor="middle" style="font:700 15px sans-serif;fill:${PC}">↑</text>`);
+  if (hl === 'neg') FALLS.forEach(t => s += `<text x="${tx(t)}" y="92" text-anchor="middle" style="font:700 15px sans-serif;fill:${NC}">↓</text>`);
+  s += `<text x="${tx(0.5) + 4}" y="22" style="font:600 11px 'IBM Plex Mono',monospace;fill:var(--mute)">1</text><text x="${tx(2.5) + 4}" y="62" style="font:600 11px 'IBM Plex Mono',monospace;fill:var(--mute)">0</text>`;
+  $('clkPic').innerHTML = `<svg viewBox="0 0 860 100" style="width:100%;height:auto;display:block">${s}</svg>`;
+  $('hlTxt').innerHTML = { pos: 'The <b style="color:#16a34a">positive (rising) edges</b>: the instants the clock goes from 0 to 1. A positive-edge flip-flop acts only here.', neg: 'The <b style="color:#ea7317">negative (falling) edges</b>: the instants the clock goes from 1 to 0. A negative-edge flip-flop acts only here.', high: 'The <b>HIGH level</b>: a latch whose enable is active-HIGH is transparent for this whole time.', low: 'The <b>LOW level</b>: an active-HIGH latch holds its value for this whole time. An active-LOW latch would be transparent here instead.' }[hl];
+  document.querySelectorAll('#hlSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === hl));
+}
+$('hlSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { hl = b.dataset.h; renderClk(); } });
+const QC = [
+  ['A flip-flop changes state as the clock goes from 1 to 0. It is…', 'negative-edge triggered', ['positive-edge triggered', 'level-triggered', 'transparent']],
+  ['Another name for a positive edge is…', 'rising edge', ['falling edge', 'trailing edge', 'HIGH level']],
+  ['A D latch has its enable HIGH and D changes three times. How many times can Q change?', 'three times: it follows D', ['once, at the next edge', 'never while enable is HIGH', 'only when enable goes LOW']]
+];
+$('qc').innerHTML = QC.map(([q, a, o], i) => `<div style="margin-bottom:10px"><p style="margin:4px 0"><b>${i + 1}.</b> ${q}</p><div class="opts" data-q="${i}">${shuffle([a, ...o]).map(x => `<button class="opt" data-a="${x === a}">${x}</button>`).join('')}</div></div>`).join('');
+$('qc').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return; const g = b.parentElement; g.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.dataset.a === 'true') x.classList.add('right'); }); if (b.dataset.a !== 'true') b.classList.add('wrong'); });
+/* ---------- tab 2: symbols ---------- */
+function ffSym(kind, w = 150) {
+  // kind: latch | pos | neg | latchn
+  const neg = kind === 'neg' || kind === 'latchn', edge = kind === 'pos' || kind === 'neg';
+  let s = `<rect x="40" y="10" width="70" height="90" rx="3" fill="var(--panel)" stroke="${INK}" stroke-width="2"/>`;
+  s += `<line x1="10" y1="32" x2="40" y2="32" stroke="${INK}" stroke-width="2"/><text x="47" y="37" style="font:600 13px 'IBM Plex Mono',monospace;fill:${INK}">D</text>`;
+  s += `<line x1="10" y1="78" x2="${neg ? 30 : 40}" y2="78" stroke="${INK}" stroke-width="2"/>`;
+  if (neg) s += `<circle cx="35" cy="78" r="5" fill="var(--panel)" stroke="${INK}" stroke-width="2"/>`;
+  if (edge) s += `<path d="M40,70 L52,78 L40,86" fill="none" stroke="${INK}" stroke-width="2"/>`;
+  else s += `<text x="47" y="83" style="font:600 12px 'IBM Plex Mono',monospace;fill:${INK}">EN</text>`;
+  s += `<line x1="110" y1="32" x2="140" y2="32" stroke="${INK}" stroke-width="2"/><text x="90" y="37" style="font:600 13px 'IBM Plex Mono',monospace;fill:${INK}">Q</text>`;
+  s += `<line x1="110" y1="78" x2="140" y2="78" stroke="${INK}" stroke-width="2"/><text x="90" y="83" style="font:600 13px 'IBM Plex Mono',monospace;fill:${INK}">Q̄</text>`;
+  s += `<text x="0" y="74" style="font:600 10px 'IBM Plex Mono',monospace;fill:var(--mute)">${edge ? 'CLK' : 'EN'}</text>`;
+  return `<svg viewBox="0 0 150 110" style="width:${w}px;height:auto;display:block">${s}</svg>`;
+}
+const SYMS = [['latch', 'D latch', 'level, active HIGH'], ['pos', '↑ D flip-flop', 'positive edge'], ['neg', '↓ D flip-flop', 'negative edge']];
+$('symRow').innerHTML = `<div class="row" style="gap:18px;align-items:flex-start;flex-wrap:wrap">${SYMS.map(([k, t, d]) => `<div style="text-align:center">${ffSym(k, 150)}<b>${t}</b><div class="hint">${d}</div></div>`).join('')}</div>`;
+let spotK = null, spotN = 0, spotR = 0;
+const SPOTOPT = { latch: 'level-triggered (active HIGH)', latchn: 'level-triggered (active LOW)', pos: 'positive-edge triggered', neg: 'negative-edge triggered' };
+function newSpot() { let k; do k = pick(Object.keys(SPOTOPT)); while (k === spotK); spotK = k; $('spot').innerHTML = `<div class="row" style="align-items:center;gap:20px"><div>${ffSym(k, 160)}</div><div class="opts" style="flex:1;min-width:200px">${Object.entries(SPOTOPT).map(([kk, t]) => `<button class="opt" data-k="${kk}">${t}</button>`).join('')}</div></div><div id="spotFb"></div><p class="hint">Score: ${spotR} / ${spotN}</p>`; }
+$('spot').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (b && !b.disabled) { const ok = b.dataset.k === spotK; spotN++; if (ok) spotR++; $('spot').querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.dataset.k === spotK) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+    $('spotFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}">${{ latch: 'No triangle, no bubble: a latch, transparent while EN is HIGH.', latchn: 'No triangle but a bubble: a latch, transparent while EN is LOW.', pos: 'Triangle without a bubble: rising edge.', neg: 'Bubble plus triangle: falling edge.' }[spotK]}</div><button class="btn sm" id="spotNext">Next symbol</button>`; $('spotNext').onclick = newSpot; }
+});
+/* ---------- tab 3: lab ---------- */
+let D = store.get('labD') || [0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0];
+const PRE = {
+  rand: () => { const a = []; let v = 0; for (let i = 0; i < NS; i++) { if (Math.random() < 0.35) v ^= 1; a.push(v); } return a; },
+  glitch: () => [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0],
+  slow: () => [...Array(NS)].map((_, i) => Math.floor((i + 2) / 6) % 2),
+  clear: () => Array(NS).fill(0)
+};
+function renderLab() {
+  const sp = $('showP').checked, sn = $('showN').checked, rows = [['CLK', 60], ['D', 140], ['Q latch', 240], ['Q ↑', 330], ['Q ↓', 420]];
+  let s = `<rect x="${X0}" y="${140 - 34}" width="${NS * SW}" height="44" fill="transparent" id="dHit" style="cursor:pointer"/>`;
+  for (let i = 0; i <= NS; i++) s += `<line x1="${tx(i)}" y1="100" x2="${tx(i)}" y2="146" stroke="var(--line)" stroke-width=".6"/>`;
+  for (let k = 0; k < 8; k++) s += `<rect x="${tx(4 * k + 0.5)}" y="200" width="${2 * SW}" height="48" fill="${HI}" opacity=".08"/>`;
+  s += edgeLines(20, 440, sp, sn);
+  s += trace(clkTrace(), rows[0][1], INK) + trace(slotsTrace(D), rows[1][1], '#7c3aed') + trace(latchQ(D), rows[2][1], '#0e7490') + trace(edgeQ(D, RISES).tr, rows[3][1], PC) + trace(edgeQ(D, FALLS).tr, rows[4][1], NC);
+  rows.forEach(([n, y]) => s += lbl(8, y - 8, n));
+  s += `<text x="8" y="${rows[2][1] + 10}" style="font:500 10px 'IBM Plex Mono',monospace;fill:var(--mute)">EN = CLK</text>`;
+  if (sp) RISES.forEach(t => s += `<text x="${tx(t)}" y="14" text-anchor="middle" style="font:700 13px sans-serif;fill:${PC}">↑</text>`);
+  if (sn) FALLS.forEach(t => s += `<text x="${tx(t)}" y="14" text-anchor="middle" style="font:700 13px sans-serif;fill:${NC}">↓</text>`);
+  D.forEach((v, i) => s += `<rect class="dslot" data-i="${i}" x="${tx(i)}" y="100" width="${SW}" height="46" fill="transparent" style="cursor:pointer"/>`);
+  $('lab').innerHTML = s;
+}
+$('lab').addEventListener('click', e => { const r = e.target.closest('.dslot'); if (!r) return; D[+r.dataset.i] ^= 1; store.set('labD', D); renderLab(); });
+document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { D = PRE[b.dataset.pre](); store.set('labD', D); renderLab(); });
+$('showP').onchange = renderLab; $('showN').onchange = renderLab;
+/* ---------- tab 4: predict ---------- */
+let pr = null, prType = 'any', prTot = 0, prRight = 0;
+function newPr() {
+  const t = prType === 'any' ? pick(['dp', 'dn', 'tp', 'tn']) : prType, inp = PRE.rand();
+  const edges = t[1] === 'p' ? RISES : FALLS, mode = t[0];
+  pr = { t, inp, edges, mode, want: edgeQ(inp, edges, mode).vals, got: Array(8).fill(null), shown: false, checked: false };
+  $('prMsg').innerHTML = ''; renderPr();
+}
+function renderPr() {
+  const { t, inp, edges, mode } = pr, pos = t[1] === 'p';
+  $('prTitle').textContent = `${pos ? '↑ Positive' : '↓ Negative'}-edge ${mode === 'd' ? 'D' : 'T'} flip-flop`;
+  $('prBrief').innerHTML = `Q starts at 0. ${mode === 'd' ? 'At each active edge Q takes the value of D.' : 'At each active edge Q toggles if T = 1 and holds if T = 0.'} Active edge: <b style="color:${pos ? PC : NC}">${pos ? 'rising (0 → 1)' : 'falling (1 → 0)'}</b>.`;
+  let s = edgeLines(20, 300, pos, !pos);
+  s += trace(clkTrace(), 60, INK) + trace(slotsTrace(inp), 150, '#7c3aed') + lbl(8, 52, 'CLK') + lbl(8, 142, mode === 'd' ? 'D' : 'T') + lbl(8, 242, 'Q');
+  edges.forEach(e => s += `<text x="${tx(e)}" y="14" text-anchor="middle" style="font:700 13px sans-serif;fill:${pos ? PC : NC}">${pos ? '↑' : '↓'}</text>`);
+  // Q answer boxes after each edge
+  edges.forEach((e, k) => {
+    const g = pr.got[k], x = tx(e) + 3, w = (k < 7 ? edges[k + 1] - e : NS - e) * SW - 6, st = pr.checked && g != null ? (g === pr.want[k] ? 'var(--good)' : 'var(--bad)') : 'var(--line)';
+    s += `<g class="qb" data-k="${k}" style="cursor:pointer"><rect x="${x}" y="200" width="${Math.max(w, 20)}" height="56" rx="5" fill="var(--sub)" stroke="${st}" stroke-width="${pr.checked ? 2 : 1}"/><text x="${x + Math.max(w, 20) / 2}" y="234" text-anchor="middle" style="font:700 16px 'IBM Plex Mono',monospace;fill:${g == null ? 'var(--mute)' : g ? HI : LO}">${g == null ? '?' : g}</text></g>`;
+  });
+  s += `<text x="${tx(0) + 4}" y="234" style="font:700 14px 'IBM Plex Mono',monospace;fill:${LO}">0</text>`;
+  if (pr.shown) s += `<g opacity=".9">${trace(edgeQ(inp, edges, mode).tr, 290, pos ? PC : NC)}</g>` + `<text x="8" y="282" style="font:600 10px 'IBM Plex Mono',monospace;fill:var(--mute)">answer</text>`;
+  $('prSvg').innerHTML = s;
+  $('prScore').textContent = `${prRight} / ${prTot}`;
+  document.querySelectorAll('#prType button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === prType));
+}
+$('prSvg').addEventListener('click', e => { const g = e.target.closest('.qb'); if (!g) return; const k = +g.dataset.k; pr.got[k] = pr.got[k] == null ? 1 : pr.got[k] ^ 1; pr.checked = false; renderPr(); });
+$('prChk').onclick = () => {
+  const blank = pr.got.filter(x => x == null).length; if (blank) { $('prMsg').innerHTML = `<div class="msg no">${blank} box${blank > 1 ? 'es are' : ' is'} still blank.</div>`; return; }
+  const wrong = pr.got.map((g, k) => g === pr.want[k] ? -1 : k).filter(k => k >= 0); pr.checked = true; prTot++; if (!wrong.length) prRight++;
+  const k0 = wrong[0], e = pr.edges[k0], v = k0 != null ? pr.inp[Math.floor(e)] : 0;
+  $('prMsg').innerHTML = !wrong.length ? `<div class="msg ok"><b>All 8 correct.</b> Try another, or change the exercise type.</div>` : `<div class="msg no"><b>${8 - wrong.length} / 8 correct.</b> Look at edge ${k0 + 1}: the ${pr.mode === 'd' ? 'D' : 'T'} input is <b>${v}</b> at that instant${pr.mode === 't' ? `, so Q should ${v ? 'toggle' : 'hold'}` : `, so Q should be ${v}`}.${pr.mode === 't' ? ' After a wrong box, the T answers that follow can carry the mistake on.' : ''}</div>`;
+  renderPr();
+};
+$('prShow').onclick = () => { pr.shown = !pr.shown; renderPr(); };
+$('prNew').onclick = newPr;
+$('prType').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prType = b.dataset.t; newPr(); });
+/* ---------- tab 5: race demo ---------- */
+let race = { m: 'ff', q: [0, 0, 0, 0], step: 0 };
+function renderRace(msg) {
+  let s = '';
+  race.q.forEach((v, i) => { const x = 30 + i * 105; s += `<rect x="${x}" y="20" width="70" height="56" rx="6" fill="var(--panel)" stroke="${INK}" stroke-width="2"/><text x="${x + 8}" y="38" style="font:600 11px 'IBM Plex Mono',monospace;fill:var(--mute)">${race.m === 'ff' ? 'FF' : 'latch'} ${i + 1}</text><text x="${x + 35}" y="66" text-anchor="middle" style="font:700 22px 'IBM Plex Mono',monospace;fill:${v ? HI : LO}">${v}</text>`; if (i < 3) s += `<path d="M${x + 70},48 H${x + 105}" stroke="${INK}" stroke-width="2"/><path d="M${x + 99},43 l6,5 l-6,5" fill="none" stroke="${INK}" stroke-width="2"/>`; });
+  s += `<text x="4" y="52" style="font:700 12px 'IBM Plex Mono',monospace;fill:${HI}">1→</text>`;
+  $('raceDemo').innerHTML = `<svg viewBox="0 0 460 90" style="width:100%;max-width:520px;height:auto;display:block">${s}</svg>`;
+  $('raceTxt').innerHTML = msg || (race.m === 'ff' ? 'Data input = 1. Press Clock pulse: the 1 moves one stage per pulse.' : 'Data input = 1. Press Clock pulse and watch what latches do while the clock is HIGH.');
+  document.querySelectorAll('#raceSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === race.m));
+}
+$('raceClk').onclick = () => {
+  race.step++;
+  if (race.m === 'ff') { race.q = [1, ...race.q.slice(0, 3)]; renderRace(`Pulse ${race.step}: every stage sampled its input at the same rising edge, so the 1 moved exactly one place.`); }
+  else { race.q = [1, 1, 1, 1]; renderRace(`Pulse ${race.step}: while the clock was HIGH every latch was transparent, so the 1 raced straight through all four stages in one pulse. The register no longer shifts.`); }
+};
+$('raceRst').onclick = () => { race.q = [0, 0, 0, 0]; race.step = 0; renderRace(); };
+$('raceSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; race.m = b.dataset.m; race.q = [0, 0, 0, 0]; race.step = 0; renderRace(); });
+/* ---------- quiz ---------- */
+const QS = [
+  () => ({ q: 'What is a positive edge?', a: 'The change from 0 to 1', o: ['The change from 1 to 0', 'The time the clock is HIGH', 'A clock above 5 V'], why: 'Positive (rising) edge: LOW to HIGH.' }),
+  () => ({ q: 'What is a negative edge?', a: 'The change from 1 to 0', o: ['The change from 0 to 1', 'The time the clock is LOW', 'A negative supply voltage'], why: 'Negative (falling) edge: HIGH to LOW.' }),
+  () => ({ q: 'The clock input of a flip-flop symbol has a triangle and no bubble. It triggers on…', a: 'the rising edge', o: ['the falling edge', 'the HIGH level', 'the LOW level'], why: 'The triangle is the dynamic (edge) indicator; with no bubble, the active edge is rising.' }),
+  () => ({ q: 'The clock input has a bubble and a triangle. It triggers on…', a: 'the falling edge', o: ['the rising edge', 'the HIGH level', 'both edges'], why: 'The bubble inverts the clock, so the falling edge becomes the active one.' }),
+  () => ({ q: 'Which is the main difference between a D latch and a D flip-flop?', a: 'The latch follows D while enabled; the flip-flop samples D only at the clock edge', o: ['The flip-flop has no Q̄ output', 'The latch needs a clock edge to change', 'They are the same thing'], why: 'Latch = level-triggered (transparent); flip-flop = edge-triggered.' }),
+  () => { const k = pick([['4013', 'positive'], ['4027', 'positive'], ['74LS74', 'positive'], ['74LS76', 'negative'], ['74LS112', 'negative']]); return { q: `The ${k[0]} flip-flop is triggered on which edge?`, a: k[1] === 'positive' ? 'Positive (rising) edge' : 'Negative (falling) edge', o: [k[1] === 'positive' ? 'Negative (falling) edge' : 'Positive (rising) edge', 'HIGH level', 'Both edges'], why: `The ${k[0]} is ${k[1]}-edge triggered; its datasheet shows ${k[1] === 'positive' ? '↑' : '↓'} in the clock column.` }; },
+  () => { const d = pick([0, 1]); return { q: `A negative-edge D flip-flop has Q = ${1 - d}. D = ${d} and the clock rises from 0 to 1. What is Q now?`, a: String(1 - d), o: [String(d), 'It toggles', 'Unknown'].filter(x => x !== String(1 - d)), why: 'A rising edge is not the active edge for a negative-edge device, so Q holds.' }; },
+  () => ({ q: 'A positive-edge T flip-flop has T = 1. The clock has 6 rising edges. How many times does Q change?', a: '6', o: ['3', '12', '1'], why: 'With T = 1 it toggles on every active edge: 6 edges, 6 changes.' }),
+  () => ({ q: 'Why are shift registers built from edge-triggered flip-flops and not latches?', a: 'With latches, data would race through several stages while the clock is HIGH', o: ['Latches use more power', 'Latches have no Q output', 'Flip-flops are cheaper'], why: 'Edge triggering makes every stage sample at the same instant, so data moves one place per clock.' }),
+  () => ({ q: 'In a ripple counter made of negative-edge flip-flops, each Q feeds the next clock. It counts…', a: 'up', o: ['down', 'in Gray code', 'only to 1'], why: 'Each stage toggles when the previous Q falls 1 → 0, which is a binary up-count.' }),
+  () => ({ q: 'What is the setup time of a flip-flop?', a: 'How long D must be steady before the active clock edge', o: ['How long the supply takes to rise', 'The time from clock edge to output change', 'How long D must be steady after the edge'], why: 'Setup = before the edge; hold = after the edge; propagation delay = edge to output.' }),
+  () => ({ q: 'A flip-flop toggling on every edge of a 10 kHz clock gives an output of…', a: '5 kHz', o: ['10 kHz', '20 kHz', '2.5 kHz'], why: 'It changes once per clock period, so a full output cycle takes two clock periods: f ÷ 2.' }),
+  () => ({ q: 'Another name for the falling edge of a positive pulse is the…', a: 'trailing edge', o: ['leading edge', 'rising edge', 'positive edge'], why: 'A positive pulse starts with a leading (rising) edge and ends with a trailing (falling) edge.' })
+];
+const qz = { i: 0, n: 10, score: 0, list: null, done: false };
+function qzStart() { qz.list = shuffle(QS).slice(0, 10).map(f => f()); qz.list.forEach(q => q.opts = shuffle([q.a, ...q.o.slice(0, 3)])); qz.i = 0; qz.score = 0; qzShow(); }
+function qzShow() {
+  if (qz.i >= qz.n) { $('qz').innerHTML = `<h2>Finished: ${qz.score} / ${qz.n}</h2><p>${qz.score >= 8 ? 'Great work.' : 'Have another look at the tabs above, then try again.'}</p><button class="btn pri" id="qzAgain">Try a new set</button>`; $('qzAgain').onclick = qzStart; return; }
+  const q = qz.list[qz.i]; qz.done = false;
+  $('qz').innerHTML = `<div class="qtop"><span>Question ${qz.i + 1} of ${qz.n}</span><span>Score ${qz.score}</span></div><div class="qbar"><i style="width:${qz.i / qz.n * 100}%"></i></div><h2>${q.q}</h2><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${o}</button>`).join('')}</div><div id="qzFb"></div>`;
+}
+$('qz').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b || qz.done) return;
+  const q = qz.list[qz.i], ok = q.opts[+b.dataset.k] === q.a; qz.done = true; if (ok) qz.score++;
+  document.querySelectorAll('#qz .opt').forEach(x => { x.disabled = true; if (q.opts[+x.dataset.k] === q.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('qzFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b> ${q.why}</div><button class="btn pri" id="qzNext">${qz.i + 1 < qz.n ? 'Next question' : 'See score'}</button>`;
+  $('qzNext').onclick = () => { qz.i++; qzShow(); };
+});
+/* ---------- tabs ---------- */
+$('tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+  if (t.dataset.view === 'vQz' && !qz.list) qzStart();
+});
+renderClk(); newSpot(); renderLab(); newPr(); renderRace();
+{ const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+
+</body>
+</html>
