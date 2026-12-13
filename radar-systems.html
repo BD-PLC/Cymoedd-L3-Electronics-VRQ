@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar systems · QET3-057 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Radar systems <span>Microwave devices, configurations, waveguides, performance and safety · QET3-057 LO4 (AC 4.1 to 4.4)</span></h1>
+  <a class="btn sm" href="radar-principles.html" style="text-decoration:none">Radar principles →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vDev" aria-selected="true"><b>1 · Microwave devices</b><small>magnetron, klystron, TWT</small></button>
+    <button class="tab" role="tab" data-view="vCfg" aria-selected="false"><b>2 · Configurations</b><small>duplexer, MTI, homing</small></button>
+    <button class="tab" role="tab" data-view="vMw" aria-selected="false"><b>3 · Waveguides and antennas</b><small>microwave transmission</small></button>
+    <button class="tab" role="tab" data-view="vPerf" aria-selected="false"><b>4 · Performance and safety</b><small>radar equation, RF hazards</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>5 · Virtual practicals</b><small>P16 to P18 with lab records</small></button>
+    <button class="tab" role="tab" data-view="vPr" aria-selected="false"><b>6 · Practice problems</b><small>calculations and concepts</small></button>
+  </nav>
+</header>
+
+<!-- ================= DEVICES ================= -->
+<section class="view" id="vDev">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Magnetron</h2>
+        <div id="dvMag"></div>
+        <p>A <b>high-power microwave oscillator</b>. A central heated <b>cathode</b> sits inside a copper <b>anode block</b> with a ring of resonant <b>cavities</b>. A strong <b>magnetic field</b> along the axis, crossed with the electric field between cathode and anode, makes the electrons spiral. As they sweep past the cavity openings they give up energy and set the cavities oscillating. RF is taken out by a loop or waveguide from one cavity.</p>
+        <p><b>For:</b> very high peak power (kW to MW) from a small, cheap, robust device. <b>Against:</b> it is an oscillator, so its frequency drifts and each pulse starts with a random phase (not <b>coherent</b>). This makes Doppler/MTI processing harder. Used in marine radar, older ATC radar, and microwave ovens.</p>
+      </div>
+      <div class="card">
+        <h2>Klystron</h2>
+        <div id="dvKly"></div>
+        <p>A <b>linear-beam amplifier</b>. An electron beam passes through an input <b>buncher cavity</b>, where the RF input speeds up some electrons and slows others. In the <b>drift space</b> they gather into bunches, which induce a strong RF current in the output <b>catcher cavity</b>. Multi-cavity klystrons give high gain (40 to 60 dB) and very high power, with excellent stability and <b>coherence</b>, but narrow bandwidth. Used in high-power coherent (MTI and pulse-Doppler) radars and UHF TV transmitters.</p>
+        <p>The <b>reflex klystron</b> is a low-power oscillator with one cavity and a repeller electrode. It was the classic local oscillator in older radar receivers.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Travelling wave tube (TWT)</h2>
+        <div id="dvTwt"></div>
+        <p>A <b>wideband linear-beam amplifier</b>. The RF signal travels along a wire <b>helix</b>, slowed down so that it moves at about the same speed as an electron beam travelling through the middle. The beam and the wave interact all along the tube, and the wave grows. With no resonant cavities the bandwidth is very wide (an octave or more). Used in satellite transponders, electronic warfare and frequency-agile radars.</p>
+      </div>
+      <div class="card">
+        <h2>Solid-state devices</h2>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>GaAs and GaN transistors:</b> many modest-power modules combined, as in modern solid-state and phased-array radars (one module per aerial element). Reliable, with no high voltages; usually combined with pulse compression.</li>
+          <li><b>Gunn diode:</b> a low-power microwave oscillator, used in speed guns, door sensors and as a local oscillator.</li>
+          <li><b>IMPATT diode:</b> a higher-power microwave oscillator (noisier).</li>
+          <li><b>Schottky / point-contact mixer diodes:</b> the radar receiver's microwave mixer.</li>
+          <li><b>PIN diodes:</b> fast microwave switches and limiters, protecting the receiver.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Comparison</h2>
+        <table class="tt"><thead><tr><th>Device</th><th>Type</th><th>Power</th><th>Bandwidth</th><th>Coherent?</th></tr></thead><tbody>
+          <tr><td><b>Magnetron</b></td><td>oscillator (crossed field)</td><td>very high peak</td><td>fixed, drifts</td><td class="no">no</td></tr>
+          <tr><td><b>Klystron</b></td><td>amplifier (linear beam)</td><td>very high</td><td>narrow</td><td class="v1">yes</td></tr>
+          <tr><td><b>TWT</b></td><td>amplifier (linear beam)</td><td>medium to high</td><td>very wide</td><td class="v1">yes</td></tr>
+          <tr><td><b>Solid state</b></td><td>transistor / diode</td><td>low per device</td><td>wide</td><td class="v1">yes</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONFIGURATIONS ================= -->
+<section class="view" id="vCfg" hidden>
+  <div class="card">
+    <h2>Pulsed radar block diagram</h2>
+    <div class="seg" id="cfPh"><button data-p="tx" aria-pressed="true">During the pulse (transmit)</button><button data-p="rx" aria-pressed="false">Between pulses (receive)</button></div>
+    <div id="cfDia" style="overflow-x:auto;margin-top:8px"></div>
+    <div id="cfTxt"></div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="col">
+      <div class="card">
+        <h2>The blocks</h2>
+        <table class="tt"><tbody>
+          <tr><td style="text-align:left"><b>Timer (synchroniser)</b></td><td style="text-align:left">Sets the PRF; triggers the modulator and starts the display sweep at the same instant.</td></tr>
+          <tr><td style="text-align:left"><b>Modulator</b></td><td style="text-align:left">Stores energy (in a pulse-forming network) and delivers a short, high-voltage pulse to the transmitter, switched by a thyratron or semiconductor switch.</td></tr>
+          <tr><td style="text-align:left"><b>Transmitter</b></td><td style="text-align:left">Magnetron oscillator, or a klystron, TWT or solid-state amplifier.</td></tr>
+          <tr><td style="text-align:left"><b>Duplexer</b></td><td style="text-align:left">Lets one aerial be shared. During the pulse it connects the transmitter to the aerial and <b>protects the receiver</b>; between pulses it connects the aerial to the receiver. It uses <b>TR</b> (transmit–receive) and <b>ATR</b> (anti-TR) gas cells, which fire (short-circuit) during the high-power pulse, or a <b>ferrite circulator</b>.</td></tr>
+          <tr><td style="text-align:left"><b>Aerial</b></td><td style="text-align:left">Usually a rotating dish or slotted waveguide array, connected through a <b>rotary joint</b>.</td></tr>
+          <tr><td style="text-align:left"><b>Receiver</b></td><td style="text-align:left">Superhet: low-noise amplifier (optional), <b>mixer</b> with a stable <b>local oscillator</b>, IF amplifier (often 30 or 60 MHz), detector and video amplifier. AFC keeps the LO tracking the magnetron.</td></tr>
+          <tr><td style="text-align:left"><b>Display / processor</b></td><td style="text-align:left">PPI or A-scope, or a digital processor doing detection, tracking and MTI.</td></tr></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Monostatic, bistatic and coherent radars</h2>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Monostatic:</b> transmitter and receiver at the same site, usually sharing one aerial through a duplexer. Most radars.</li>
+          <li><b>Bistatic:</b> transmitter and receiver at different sites, separated by a significant distance. No duplexer is needed and the receiver is covert (it doesn't transmit). Used in some air defence systems and semi-active missiles.</li>
+          <li><b>CW radar</b> usually has separate transmit and receive aerials, because it transmits and receives at the same time.</li>
+          <li><b>Coherent MTI (moving target indication):</b> a stable oscillator (<b>STALO</b>) and a coherent oscillator (<b>COHO</b>) keep track of the phase of each pulse. Echoes from fixed objects have the same phase every pulse and are cancelled; moving targets change phase and remain. MTI has <b>blind speeds</b> where a target moves exactly a whole number of half wavelengths between pulses: v<sub>b</sub> = n λ PRF ÷ 2.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Tracking and missile guidance</h2>
+        <div class="seg" id="hmSeg"><button data-h="active" aria-pressed="true">Active</button><button data-h="semi" aria-pressed="false">Semi-active</button><button data-h="passive" aria-pressed="false">Passive</button><button data-h="bi" aria-pressed="false">Bistatic radar</button></div>
+        <svg id="hmSvg" viewBox="0 0 500 230" class="fit" style="margin-top:8px;background:#e8f1f7;border-radius:8px"></svg>
+        <div id="hmTxt"></div>
+        <h3>Tracking radars</h3>
+        <p>A tracking radar keeps a narrow beam locked on one target. <b>Conical scan</b> rotates the beam slightly off-axis: if the target is off-centre, the echo strength varies as the beam rotates, and the error is fed to the aerial servos. <b>Monopulse</b> compares the signals in several feed horns on <b>every pulse</b>, giving faster and more accurate angle measurement. <b>Track-while-scan</b> and phased arrays track many targets while still searching.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WAVEGUIDES ================= -->
+<section class="view" id="vMw" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Rectangular waveguide</h2>
+        <div class="row">
+          <label class="f">Waveguide<select id="wgT"><option value="72.14,34.04,WG10 (S band)">WG10 · S band · a = 72.14 mm</option><option value="47.55,22.15,WG12 (C band)">WG12 · C band · a = 47.55 mm</option><option value="22.86,10.16,WG16 (X band)" selected>WG16 · X band · a = 22.86 mm</option><option value="10.67,4.32,WG20 (Ku band)">WG20 · Ku band · a = 10.67 mm</option></select></label>
+          <label class="f" style="flex:1">Frequency = <b id="wgFv"></b><input type="range" id="wgF" min="1" max="20" step="0.05" value="9.4"></label>
+        </div>
+        <svg id="wgSvg" viewBox="0 0 500 240" class="fit" style="margin-top:8px;background:#f4f6f7;border-radius:8px"></svg>
+        <div class="readout" id="wgRead"></div>
+      </div>
+      <div class="card">
+        <h2>Why waveguides?</h2>
+        <p>At microwave frequencies coaxial cable becomes very lossy and can't carry high radar powers. A <b>waveguide</b> is a hollow metal pipe, usually rectangular, that guides the wave by reflection from its walls. It has very low loss and handles very high power (no inner conductor to overheat or arc).</p>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li>It behaves as a <b>high-pass filter</b>: below the <b>cut-off frequency</b> nothing propagates. For the usual <b>TE<sub>10</sub></b> mode: <span class="mono">λ<sub>c</sub> = 2a</span>, so <span class="mono">f<sub>c</sub> = c ÷ 2a</span> (a = the broad inside dimension).</li>
+          <li>The wavelength inside the guide is <b>longer</b> than in free space: <span class="mono">λ<sub>g</sub> = λ<sub>0</sub> ÷ √(1 − (λ<sub>0</sub> ÷ λ<sub>c</sub>)²)</span>.</li>
+          <li>A guide is used over about 1.25 f<sub>c</sub> to 1.9 f<sub>c</sub>: far enough above cut-off for low loss, below where higher modes could start. That's why each band has its own guide size.</li>
+          <li>The narrow dimension b (about a/2) sets the power handling (breakdown voltage).</li>
+        </ul>
+        <h3>Waveguide components</h3>
+        <p><b>Bends and twists</b> (E-plane and H-plane), <b>flanges</b> (with choke joints), <b>rotary joints</b> to the turning aerial, <b>directional couplers</b> (sample forward and reflected power), <b>circulators and isolators</b> (ferrite: one-way devices protecting the transmitter and used as duplexers), <b>attenuators</b>, <b>dummy loads</b>, and pressurisation with <b>dry air or nitrogen</b> to stop moisture and arcing.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Radar aerials</h2>
+        <div class="row">
+          <label class="f" style="flex:1">Dish diameter D = <b id="anDv"></b><input type="range" id="anD" min="0.3" max="10" step="0.1" value="2.4"></label>
+          <label class="f" style="flex:1">Frequency = <b id="anFv"></b><input type="range" id="anF" min="1" max="35" step="0.1" value="9.4"></label>
+        </div>
+        <svg id="anSvg" viewBox="0 0 500 200" class="fit" style="margin-top:8px;background:#f4f6f7;border-radius:8px"></svg>
+        <div class="readout" id="anRead"></div>
+        <p class="big mono" style="text-align:center;font-size:15px">G ≈ η (π D ÷ λ)² &nbsp;&nbsp; θ<sub>3dB</sub> ≈ 70 λ ÷ D degrees</p>
+        <p class="hint">η = aperture efficiency, about 0.55. A bigger dish (or higher frequency) gives more gain and a narrower beam, so better range and better bearing resolution.</p>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Horn:</b> a flared waveguide end; moderate gain; used as a feed for dishes and in test equipment.</li>
+          <li><b>Parabolic dish:</b> focuses the feed horn's energy into a narrow "pencil" beam; tracking radars.</li>
+          <li><b>Shaped / cut paraboloid:</b> a fan beam, narrow in azimuth and wide in elevation, for surveillance radars.</li>
+          <li><b>Slotted waveguide array:</b> the long bar aerial on ships; a narrow horizontal beam.</li>
+          <li><b>Phased array:</b> many elements whose phase is controlled electronically to steer the beam instantly, with no moving parts.</li>
+        </ul>
+        <p><b>Bearing resolution:</b> two targets at the same range can only be separated if they are further apart than the beam width at that range: <span class="mono">arc ≈ R × θ (radians)</span>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERFORMANCE ================= -->
+<section class="view" id="vPerf" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>The radar range equation</h2>
+        <p>The echo power falls with the <b>fourth power</b> of range (inverse square on the way out and again on the way back):</p>
+        <p class="big mono" style="text-align:center">R<sub>max</sub> = ⁴√( P<sub>t</sub> G² λ² σ ÷ ((4π)³ S<sub>min</sub>) )</p>
+        <table class="tt"><tbody><tr><td>P<sub>t</sub></td><td style="text-align:left">peak transmitted power</td></tr><tr><td>G</td><td style="text-align:left">aerial gain (used twice: transmit and receive)</td></tr><tr><td>λ</td><td style="text-align:left">wavelength</td></tr><tr><td>σ</td><td style="text-align:left">radar cross-section of the target (m²)</td></tr><tr><td>S<sub>min</sub></td><td style="text-align:left">minimum detectable signal of the receiver</td></tr></tbody></table>
+        <div class="row" style="margin-top:8px">
+          <label class="f">P<sub>t</sub><select id="reP"><option value="10e3">10 kW</option><option value="100e3">100 kW</option><option value="1e6" selected>1 MW</option></select></label>
+          <label class="f">Gain<select id="reG"><option value="30">30 dBi</option><option value="35" selected>35 dBi</option><option value="40">40 dBi</option></select></label>
+          <label class="f">Target σ<select id="reS"><option value="0.1">0.1 m² (small drone)</option><option value="1">1 m² (fighter)</option><option value="10" selected>10 m² (airliner)</option><option value="100">100 m² (ship)</option></select></label>
+          <label class="f">S<sub>min</sub><select id="reM"><option value="-100">−100 dBm</option><option value="-110" selected>−110 dBm</option><option value="-120">−120 dBm</option></select></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="reSvg" viewBox="0 0 500 200"></svg></div>
+        <div class="readout" id="reRead"></div>
+        <p class="hint">Fixed: 3 GHz (λ = 0.1 m). Notice how little the range grows for each tenfold increase in power.</p>
+        <div class="tip">To <b>double</b> the range you need <b>16 times</b> the power (2⁴ = 16), or 4 times the aerial gain, or a receiver 16 times (12 dB) more sensitive.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Performance characteristics</h2>
+        <table class="tt"><tbody>
+          <tr><td style="text-align:left"><b>Maximum range</b></td><td style="text-align:left">radar equation; also limited by PRF (unambiguous range) and the radar horizon</td></tr>
+          <tr><td style="text-align:left"><b>Minimum range</b></td><td style="text-align:left">pulse width and duplexer recovery time</td></tr>
+          <tr><td style="text-align:left"><b>Range resolution</b></td><td style="text-align:left">cτ/2, or c/2B with pulse compression</td></tr>
+          <tr><td style="text-align:left"><b>Bearing resolution</b></td><td style="text-align:left">horizontal beamwidth</td></tr>
+          <tr><td style="text-align:left"><b>Accuracy</b></td><td style="text-align:left">timing precision, beam shape, processing</td></tr>
+          <tr><td style="text-align:left"><b>Duty cycle</b></td><td style="text-align:left">τ × PRF; average power = peak power × duty cycle</td></tr>
+          <tr><td style="text-align:left"><b>Data rate</b></td><td style="text-align:left">scan rate (rpm): how often each target is updated</td></tr>
+          <tr><td style="text-align:left"><b>Clutter rejection</b></td><td style="text-align:left">MTI / pulse-Doppler; blind speeds v<sub>b</sub> = nλPRF/2</td></tr>
+          <tr><td style="text-align:left"><b>Frequency choice</b></td><td style="text-align:left">lower (L, S band): long range, little rain loss; higher (X, Ku band): smaller aerials, sharper beams, more rain clutter</td></tr></tbody></table>
+      </div>
+      <div class="card">
+        <h2>RF radiation hazards</h2>
+        <p>High-power radar can be dangerous. Power density near the aerial falls with distance:</p>
+        <p class="big mono" style="text-align:center">S = P G ÷ (4π r²) &nbsp;&nbsp; safe distance r = √( P G ÷ (4π S<sub>limit</sub>) )</p>
+        <p class="hint">Use the <b>average</b> power for exposure. 1 mW/cm² = 10 W/m². Valid in the far field.</p>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Personnel (HERP):</b> microwaves heat body tissue. The eyes and testes are most at risk because they have little blood flow to carry heat away. Exposure limits (in the UK, following ICNIRP guidelines and the Control of Electromagnetic Fields at Work Regulations) at microwave frequencies are typically <b>50 W/m² (5 mW/cm²) for workers</b> and <b>10 W/m² (1 mW/cm²) for the general public</b>, averaged over a few minutes. Exposure above the limit is not permitted.</li>
+          <li><b>Ordnance (HERO):</b> RF can induce currents in the wiring of <b>electro-explosive devices</b> (EEDs: detonators, ejection seats, missile motors) and fire them. Their safe levels are <b>far lower</b> than for people.</li>
+          <li><b>Fuel (HERF):</b> induced currents can cause sparks that ignite fuel vapour.</li>
+        </ul>
+        <p><b>Precautions:</b> warning signs and marked safe distances; transmitter interlocks and permits to work; radiate only into dummy loads during maintenance; sector blanking; never look into an open waveguide or stand in front of an aerial; use RF survey meters; keep EEDs and refuelling away from radiating aerials.</p>
+        <div class="row"><label class="f">Average power<select id="hzP"><option value="100">100 W</option><option value="1000" selected>1 kW</option><option value="5000">5 kW</option></select></label><label class="f">Aerial gain<select id="hzG"><option value="20">20 dBi</option><option value="30" selected>30 dBi</option><option value="35">35 dBi</option></select></label></div>
+        <div class="readout" id="hzRead" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRACTICALS ================= -->
+<section class="view" id="vLab" hidden>
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Your name (for your lab record)<input type="text" id="lname" placeholder="First name and surname" style="min-width:240px"></label>
+        <div class="seg" id="pSeg"></div>
+      </div>
+      <div class="hint" id="pProg"></div>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Each learner gets their own equipment values, generated from your name. Write your readings in your lab book too.</p>
+  </div>
+  <div id="pBody"></div>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section class="view" id="vPr" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card quiz" id="prob"></div>
+    <div class="col">
+      <div class="card"><h2>Topic</h2><div class="seg" id="probSeg" style="flex-wrap:wrap"><button data-t="mix">Mixed</button><button data-t="wg">Waveguides and aerials</button><button data-t="pf">Performance and safety</button><button data-t="cn">Concepts</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="probScore">0 / 0</b></p></div>
+      <div class="card"><h2>Exam technique</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Waveguide cut-off uses the <b>broad</b> dimension a: λ<sub>c</sub> = 2a.</li>
+        <li>Radar range ∝ ⁴√(power): ×16 power gives ×2 range.</li>
+        <li>Convert dB gain to a ratio: 30 dBi = 1000.</li>
+        <li>mW/cm² × 10 = W/m².</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Learning material for EAL QET3-057 Radio and Radar Principles. Practice questions are written for this site; they are not the assessment papers. Exposure limits are summarised for learning: always follow the current regulations and your employer's procedures. Your work is saved in this browser only.</footer>
+<script>const PAGE_KEY = "sys";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q57.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q57.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q57.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol></div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q57.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('input.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-057 Radio and Radar Principles</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p><h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+const GEN_SYS = {
+  wg: [
+    () => { const [a, nm] = pick([[72.14, 'WG10'], [47.55, 'WG12'], [34.85, 'WG14'], [22.86, 'WG16'], [15.8, 'WG18']]), fc = C0 / (2 * a / 1000); return { q: `A rectangular waveguide (${nm}) has a broad inside dimension of ${a} mm. What is its TE₁₀ cut-off frequency?`, a: si(fc, 'Hz'), o: [si(C0 / (a / 1000), 'Hz'), si(fc / 2, 'Hz'), si(C0 / (4 * a / 1000), 'Hz'), si(fc * 1.5, 'Hz')], sol: `λ<sub>c</sub> = 2a = ${T_(2 * a)} mm. f<sub>c</sub> = c ÷ λ<sub>c</sub> = 3×10⁸ ÷ ${T_(2 * a / 1000)} = ${si(fc, 'Hz')}` }; },
+    () => { const a = 22.86, f = pick([8.2, 9, 9.4, 10, 11, 12]), l0 = C0 / (f * 1e9) * 1000, lg = l0 / Math.sqrt(1 - (l0 / (2 * a)) ** 2); return { q: `What is the guide wavelength in WG16 (a = 22.86 mm) at ${f} GHz?`, a: `${T_(lg)} mm`, o: [`${T_(l0)} mm`, `${T_(l0 * Math.sqrt(1 - (l0 / (2 * a)) ** 2))} mm`, `${T_(2 * a)} mm`, `${T_(lg / 2)} mm`], sol: `λ<sub>0</sub> = ${T_(l0)} mm, λ<sub>c</sub> = 45.72 mm. λ<sub>g</sub> = λ<sub>0</sub> ÷ √(1 − (λ<sub>0</sub>/λ<sub>c</sub>)²) = ${T_(l0)} ÷ √(1 − ${T_((l0 / 45.72) ** 2)}) = ${T_(lg)} mm` }; },
+    () => { const f = pick([3, 5.6, 9.4]), D = pick([1.2, 1.8, 2.4, 4]), l = C0 / (f * 1e9), bw = 70 * l / D; return { q: `Estimate the 3 dB beamwidth of a ${D} m dish at ${f} GHz (θ ≈ 70λ/D).`, a: `${T_(bw)}°`, o: [`${T_(70 * D / l / 1000)}°`, `${T_(bw * 2)}°`, `${T_(bw / 2)}°`, `${T_(57.3 * l / D * 4)}°`], sol: `λ = ${T_(l)} m. θ = 70 × ${T_(l)} ÷ ${D} = ${T_(bw)}°` }; },
+    () => { const f = pick([3, 9.4, 10]), D = pick([1, 2, 3]), l = C0 / (f * 1e9), G = 0.55 * (Math.PI * D / l) ** 2; return { q: `What is the gain of a ${D} m dish at ${f} GHz with an aperture efficiency of 0.55?`, a: `${T_(10 * Math.log10(G))} dBi`, o: [`${T_(20 * Math.log10(G))} dBi`, `${T_(10 * Math.log10(G / 0.55))} dBi`, `${T_(10 * Math.log10(Math.PI * D / l))} dBi`, `${T_(10 * Math.log10(G) / 2)} dBi`], sol: `G = 0.55 × (πD/λ)² = 0.55 × (π × ${D} ÷ ${T_(l)})² = ${T_(G)} = ${T_(10 * Math.log10(G))} dBi` }; },
+    () => { const bw = pick([0.8, 1, 1.5, 2]), R = pick([20, 40, 60, 100]), arc = R * 1000 * bw * Math.PI / 180; return { q: `A radar has a ${bw}° beamwidth. How far apart must two targets ${R} km away (at the same range) be to be resolved in bearing?`, a: si(arc, 'm'), o: [si(R * bw * 1000, 'm'), si(arc / 2, 'm'), si(R * 1000 * Math.sin(bw), 'm'), si(arc * 10, 'm')], sol: `arc = R × θ (radians) = ${R}×10³ × ${bw} × π/180 = ${si(arc, 'm')}` }; }
+  ],
+  pf: [
+    () => { const k = pick([2, 3, 4]); return { q: `By what factor must transmitter power be increased to make a radar's maximum range ${k} times greater (all else equal)?`, a: `${k ** 4}`, o: [`${k}`, `${k * k}`, `${k ** 3}`, `${k * 4}`], sol: `R ∝ ⁴√P, so P ∝ R⁴: ${k}⁴ = ${k ** 4}.` }; },
+    () => { const R = pick([60, 80, 100, 150]), k = pick([16, 81, 0.0625]); return { q: `A radar detects a target at ${R} km. Its power is changed by a factor of ${k}. What is the new maximum range?`, a: `${T_(R * Math.pow(k, 0.25))} km`, o: [`${T_(R * k)} km`, `${T_(R * Math.sqrt(k))} km`, `${T_(R * Math.pow(k, 1 / 3))} km`, `${T_(R / Math.pow(k, 0.25))} km`], sol: `R₂ = R₁ × ⁴√(P₂/P₁) = ${R} × ⁴√${k} = ${R} × ${T_(Math.pow(k, 0.25))} = ${T_(R * Math.pow(k, 0.25))} km` }; },
+    () => { const Pa = pick([200, 300, 600, 900]), d = pick([0.0005, 0.001, 0.002]); return { q: `A radar's average power is ${Pa} W and its duty cycle is ${d}. What is the peak power?`, a: si(Pa / d, 'W'), o: [si(Pa * d, 'W'), si(Pa / d / 10, 'W'), si(Pa * 1000, 'W'), si(Pa / d * 2, 'W')], sol: `P<sub>peak</sub> = P<sub>av</sub> ÷ duty = ${Pa} ÷ ${d} = ${si(Pa / d, 'W')}` }; },
+    () => { const f = pick([1.3, 3, 9.4]), prf = pick([500, 1000, 1200, 3000]), l = C0 / (f * 1e9), vb = l * prf / 2; return { q: `An MTI radar at ${f} GHz uses a PRF of ${prf} Hz. What is its first blind speed?`, a: `${T_(vb)} m/s`, o: [`${T_(l * prf)} m/s`, `${T_(vb / 2)} m/s`, `${T_(prf / l / 2 / 1000)} m/s`, `${T_(vb * 3)} m/s`], sol: `v<sub>b</sub> = λ × PRF ÷ 2 = ${T_(l)} × ${prf} ÷ 2 = ${T_(vb)} m/s` }; },
+    () => { const P = pick([100, 500, 1000, 2000]), Gd = pick([20, 25, 30]), r = pick([10, 20, 30, 50]), G = Math.pow(10, Gd / 10), S = P * G / (4 * Math.PI * r * r); return { q: `An aerial with ${Gd} dBi gain radiates an average of ${P} W. What is the power density on the beam axis ${r} m away?`, a: `${T_(S)} W/m²`, o: [`${T_(P * Gd / (4 * Math.PI * r * r))} W/m²`, `${T_(P / (4 * Math.PI * r * r))} W/m²`, `${T_(S * r)} W/m²`, `${T_(S / 10)} W/m²`], sol: `G = 10^(${Gd}/10) = ${T_(G)}. S = PG ÷ 4πr² = ${P} × ${T_(G)} ÷ (4π × ${r * r}) = ${T_(S)} W/m²` }; },
+    () => { const P = pick([500, 1000, 2000]), Gd = pick([25, 30]), L = pick([10, 50]), G = Math.pow(10, Gd / 10), r = Math.sqrt(P * G / (4 * Math.PI * L)); return { q: `A ${P} W (average), ${Gd} dBi radar aerial must not expose anyone to more than ${L} W/m². What is the minimum safe distance on the beam axis?`, a: si(r, 'm'), o: [si(r * r, 'm'), si(r / 2, 'm'), si(P * G / (4 * Math.PI * L) / 100, 'm'), si(r * 10, 'm')], sol: `r = √(PG ÷ 4πS) = √(${P} × ${T_(G)} ÷ (4π × ${L})) = ${si(r, 'm')}` }; },
+    () => { const v = pick([1, 2, 5, 10, 0.5]); return { q: `A power density of ${v} mW/cm² is equal to…`, a: `${v * 10} W/m²`, o: [`${v} W/m²`, `${v * 100} W/m²`, `${v / 10} W/m²`, `${v * 1000} W/m²`], sol: `1 mW/cm² = 10⁻³ W ÷ 10⁻⁴ m² = 10 W/m², so ${v} mW/cm² = ${v * 10} W/m².` }; }
+  ],
+  cn: [
+    CQ('Which microwave device is a crossed-field oscillator giving very high peak power cheaply?', 'Magnetron', ['Klystron', 'Travelling wave tube', 'Gunn diode'], 'The magnetron uses crossed electric and magnetic fields and resonant cavities.'),
+    CQ('Why is a klystron amplifier preferred to a magnetron in a coherent MTI radar?', 'Its output phase is locked to its stable input signal', ['It is smaller and cheaper', 'It needs no high voltage', 'It has a wider bandwidth than a TWT'], 'An amplifier preserves the phase of a stable drive; a magnetron starts each pulse with random phase.'),
+    CQ('Which device has the widest bandwidth?', 'Travelling wave tube', ['Two-cavity klystron', 'Magnetron', 'Reflex klystron'], 'The TWT has no resonant cavities; its helix interacts over a wide band.'),
+    CQ('In a klystron, electrons form bunches in the…', 'drift space between the cavities', ['cathode', 'helix', 'collector'], 'Velocity modulation in the buncher becomes density modulation in the drift space.'),
+    CQ('What is the purpose of the TR cell in a radar duplexer?', 'To protect the receiver during the transmitted pulse', ['To generate the transmitted pulse', 'To set the PRF', 'To rotate the aerial'], 'The TR cell fires (short-circuits) on the high-power pulse, blocking the receiver path.'),
+    CQ('A missile carries only a receiver and homes on energy reflected from a target illuminated by a radar on the launching ship. This is…', 'semi-active homing', ['active homing', 'passive homing', 'command guidance by wire'], 'The illuminator is separate from the missile; the missile only receives.'),
+    CQ('An anti-radiation missile homing on an enemy radar\'s own transmissions uses…', 'passive homing', ['active homing', 'semi-active homing', 'beam riding'], 'It detects energy emitted by the target itself.'),
+    CQ('A radar with transmitter and receiver at widely separated sites is called…', 'bistatic', ['monostatic', 'monopulse', 'coherent'], 'Monostatic = same site; bistatic = separate sites.'),
+    CQ('Which component lets one aerial be used for both transmit and receive?', 'Duplexer', ['Rotary joint', 'Modulator', 'Magnetron'], 'Using TR/ATR cells or a ferrite circulator.'),
+    CQ('What does the modulator in a pulse radar do?', 'Supplies short high-voltage pulses to the transmitter', ['Mixes the echo with the local oscillator', 'Varies the transmitter frequency with audio', 'Displays the target'], 'It stores energy in a pulse-forming network and releases it as pulses.'),
+    CQ('A waveguide behaves like a…', 'high-pass filter', ['low-pass filter', 'band-stop filter', 'all-pass filter'], 'Frequencies below cut-off do not propagate.'),
+    CQ('The TE₁₀ cut-off wavelength of a rectangular waveguide is…', 'twice the broad dimension (2a)', ['equal to the narrow dimension b', 'a/2', 'the free-space wavelength'], 'λc = 2a.'),
+    CQ('Why are waveguides pressurised with dry air or nitrogen?', 'To keep out moisture and prevent arcing at high power', ['To cool the magnetron', 'To lower the cut-off frequency', 'To increase the guide wavelength'], 'Moisture causes losses and arcing; pressure raises the breakdown voltage.'),
+    CQ('A ferrite circulator in a radar is used as…', 'a duplexer or isolator, passing signals in one direction round its ports', ['an oscillator', 'a waveguide bend', 'a detector'], 'Circulators route the transmitter to the aerial and the aerial to the receiver.'),
+    CQ('To double a radar\'s detection range, the transmitter power must be increased by a factor of…', '16', ['2', '4', '8'], 'R ∝ ⁴√P.'),
+    CQ('Which body organs are most vulnerable to microwave heating?', 'The eyes and the testes', ['The hands and feet', 'The heart and lungs', 'The skin of the back'], 'They have poor blood circulation to carry heat away.'),
+    CQ('Why are electro-explosive devices (EEDs) a particular concern near radar?', 'RF can induce currents that fire them at power densities far below those harmful to people', ['They reflect radar energy strongly', 'They detune the radar transmitter', 'They block the radar beam'], 'This is the HERO hazard.'),
+    CQ('Which aerial can steer its beam electronically with no moving parts?', 'Phased array', ['Parabolic dish', 'Horn', 'Cut paraboloid'], 'Element phases are varied to point the beam.')
+  ]
+};
+
+/* ================= Radar systems page ================= */
+/* ---- device drawings ---- */
+{
+  let m = `<circle cx="110" cy="100" r="80" fill="#c87533" stroke="#8a4b12" stroke-width="2"/><circle cx="110" cy="100" r="44" fill="#f4f6f7"/>`;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = 110 + 60 * Math.cos(a), y = 100 + 60 * Math.sin(a), x2 = 110 + 44 * Math.cos(a), y2 = 100 + 44 * Math.sin(a); m += `<line x1="${x2}" y1="${y2}" x2="${x}" y2="${y}" stroke="#f4f6f7" stroke-width="6"/><circle cx="${x}" cy="${y}" r="11" fill="#f4f6f7"/>`; }
+  m += `<circle cx="110" cy="100" r="13" fill="#555"/><path d="M110,100 m-30,0 a30,30 0 1,1 30,30" fill="none" stroke="#1f5fd1" stroke-width="2" stroke-dasharray="4 3"/><text x="210" y="50" class="lbls">anode block (copper)</text><text x="210" y="74" class="lbls">resonant cavities</text><text x="210" y="98" class="lbls">cathode (centre)</text><text x="210" y="122" class="lbls" style="fill:#1f5fd1">electrons spiral</text><text x="210" y="146" class="lbls">magnetic field: into the page</text><path d="M190,170 h60" stroke="#d42020" stroke-width="3"/><text x="256" y="174" class="lbls" style="fill:#d42020">RF out</text>`;
+  $('dvMag').innerHTML = `<svg viewBox="0 0 420 200" class="fit" style="max-width:440px">${m}</svg>`;
+  const tube = (cav, helix) => { let s = `<rect x="20" y="50" width="380" height="60" rx="10" fill="#e6ecee" stroke="#6b7a7d"/><rect x="20" y="62" width="40" height="36" fill="#555"/><text x="40" y="125" text-anchor="middle" class="lbls">gun</text><rect x="360" y="55" width="40" height="50" fill="#888"/><text x="380" y="125" text-anchor="middle" class="lbls">collector</text><path d="M60,80 H360" stroke="#1f5fd1" stroke-width="3" stroke-dasharray="${helix ? '0' : '2 6'}"/>`;
+    if (cav) { s += `<rect x="110" y="30" width="30" height="100" rx="4" fill="none" stroke="#c87533" stroke-width="5"/><rect x="270" y="30" width="30" height="100" rx="4" fill="none" stroke="#c87533" stroke-width="5"/><text x="125" y="20" text-anchor="middle" class="lbls">buncher (RF in)</text><text x="285" y="20" text-anchor="middle" class="lbls">catcher (RF out)</text><text x="205" y="145" text-anchor="middle" class="lbls" style="fill:#1f5fd1">drift space: bunches form</text>`; for (let x = 170; x < 260; x += 18) s += `<circle cx="${x}" cy="80" r="${x % 36 < 18 ? 5 : 2}" fill="#1f5fd1"/>`; }
+    if (helix) { let p = 'M70,80'; for (let x = 70; x <= 350; x += 6) p += ` L${x},${80 + (Math.floor((x - 70) / 6) % 2 ? -18 : 18)}`; s += `<path d="${p}" fill="none" stroke="#c87533" stroke-width="2"/><text x="80" y="40" class="lbls">RF in</text><text x="330" y="40" class="lbls">RF out</text><text x="210" y="145" text-anchor="middle" class="lbls">helix slows the wave to the beam speed</text>`; }
+    return `<svg viewBox="0 0 420 150" class="fit" style="max-width:440px">${s}</svg>`; };
+  $('dvKly').innerHTML = tube(true, false); $('dvTwt').innerHTML = tube(false, true);
+}
+/* ---- configuration diagram ---- */
+let cfP = 'tx';
+function renderCfg() {
+  const tx = cfP === 'tx';
+  const B = [{ id: 't', t: 'Timer|(PRF)', x: 10, y: 20 }, { id: 'm', t: 'Modulator', x: 130, y: 20 }, { id: 'x', t: 'Transmitter|(magnetron)', x: 250, y: 20, w: 110, col: tx ? 'light-dark(#fde2e2,#3a1517)' : '' }, { id: 'd', t: 'Duplexer|' + (tx ? 'TR fired' : 'TR open'), x: 400, y: 80, col: 'light-dark(#fff7e0,#3a3012)' }, { id: 'a', t: 'Aerial', x: 540, y: 80, w: 80 }, { id: 'r', t: 'Receiver|mixer · IF', x: 250, y: 140, w: 110, col: tx ? '' : 'light-dark(#e0f2f1,#12353a)' }, { id: 'lo', t: 'Local osc.|(AFC)', x: 250, y: 230, w: 110 }, { id: 'v', t: 'Detector|video amp', x: 130, y: 140 }, { id: 'p', t: 'Display /|processor', x: 10, y: 140 }];
+  const A = [[100, 43, 130, 43], [220, 43, 250, 43], [360, 43, 445, 80, 445, 43], [490, 103, 540, 103], [400, 103, 360, 163, 380, 103, 380, 163], [305, 230, 305, 186], [250, 163, 220, 163], [130, 163, 100, 163], [55, 66, 55, 140]];
+  $('cfDia').innerHTML = blockSVG(640, 290, B, A).replace('</svg>', `${tx ? `<text x="450" y="60" style="font:700 11px 'IBM Plex Sans',sans-serif;fill:#d42020">high-power pulse →</text>` : `<text x="400" y="190" style="font:700 11px 'IBM Plex Sans',sans-serif;fill:#0f766e">← weak echo to receiver</text>`}</svg>`);
+  $('cfTxt').innerHTML = tx ? '<p><b>Transmit (about 1 µs):</b> the timer triggers the modulator, which pulses the magnetron. The duplexer\'s TR cell fires (short-circuits) and blocks the receiver, so the kilowatts go to the aerial and not into the sensitive mixer.</p>' : '<p><b>Receive (the rest of the PRT):</b> the TR cell recovers, and echoes (picowatts) from the aerial pass through the duplexer to the receiver. They are mixed with the local oscillator, amplified at the IF, detected and displayed. The timer has started the display sweep, so the echo time gives range.</p>';
+  document.querySelectorAll('#cfPh button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === cfP));
+}
+on('cfPh', 'click', e => { const b = e.target.closest('button'); if (b) { cfP = b.dataset.p; renderCfg(); } });
+let hm = 'active';
+function renderHm() {
+  const wave = (x1, y1, x2, y2, col, dash) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="${col}" stroke-width="3" ${dash ? 'stroke-dasharray="7 5"' : ''} marker-end="url(#hmA_${col.slice(1)})"/>`;
+  let s = `<defs>${['#dc2626', '#16a34a', '#7c3aed'].map(c => `<marker id="hmA_${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${c}"/></marker>`).join('')}</defs>`;
+  const plane = (x, y, col, lab) => `<g transform="translate(${x},${y})"><path d="M-22,0 L22,0 M-6,-14 L4,0 L-6,14 M-20,-6 L-16,0 L-20,6" stroke="${col}" stroke-width="4" fill="none"/><text x="0" y="30" text-anchor="middle" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">${lab}</text></g>`;
+  const missile = (x, y) => `<g transform="translate(${x},${y})"><path d="M-20,0 L18,0" stroke="#444" stroke-width="6"/><path d="M18,-3 L26,0 L18,3Z" fill="#444"/><path d="M-20,-7 L-14,0 L-20,7" stroke="#444" stroke-width="2" fill="none"/><text x="0" y="22" text-anchor="middle" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">missile</text></g>`;
+  const radar = (x, y, lab) => `<g transform="translate(${x},${y})"><path d="M-12,20 L0,0 L12,20 Z" fill="#555"/><path d="M-16,-6 Q0,-22 16,-6" stroke="#555" stroke-width="4" fill="none"/><text x="0" y="36" text-anchor="middle" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">${lab}</text></g>`;
+  if (hm === 'active') s += missile(180, 120) + plane(420, 60, '#1f5fd1', 'target') + wave(210, 112, 395, 68, '#dc2626') + wave(395, 78, 215, 126, '#16a34a', true);
+  if (hm === 'semi') s += radar(60, 170, 'illuminating radar') + missile(230, 140) + plane(420, 50, '#1f5fd1', 'target') + wave(78, 160, 395, 58, '#dc2626') + wave(395, 66, 262, 132, '#16a34a', true);
+  if (hm === 'passive') s += missile(180, 120) + plane(420, 60, '#1f5fd1', 'target (radiating)') + wave(398, 70, 214, 114, '#7c3aed');
+  if (hm === 'bi') s += radar(70, 170, 'transmitter') + radar(430, 170, 'receiver (silent)') + plane(250, 50, '#1f5fd1', 'target') + wave(88, 160, 230, 60, '#dc2626') + wave(270, 60, 415, 160, '#16a34a', true);
+  s += `<text x="490" y="220" text-anchor="end" style="font:500 10px 'IBM Plex Sans',sans-serif;fill:#555"><tspan fill="#dc2626">— transmitted</tspan>  <tspan fill="#16a34a">- - reflected</tspan>  <tspan fill="#7c3aed">— target's own emission</tspan></text>`;
+  $('hmSvg').innerHTML = s;
+  $('hmTxt').innerHTML = { active: '<p><b>Active homing:</b> the missile carries its <b>own radar transmitter and receiver</b>. It illuminates the target and homes on the echoes. "Fire and forget": the launch platform can turn away, but the missile is bigger and costlier, and its small aerial limits range.</p>', semi: '<p><b>Semi-active homing:</b> a powerful radar on the ground, ship or launch aircraft <b>illuminates</b> the target (often CW). The missile carries <b>only a receiver</b> and homes on the energy reflected from the target. The launcher must keep illuminating until impact. This is a bistatic arrangement.</p>', passive: '<p><b>Passive homing:</b> the missile transmits nothing. It homes on energy <b>radiated by the target itself</b>, such as the target\'s own radar or jammer (anti-radiation missiles) or its heat (infrared). Hard to detect, but it depends on the target emitting.</p>', bi: '<p><b>Bistatic radar:</b> the transmitter and receiver are at separate sites. The receiver can stay hidden (it emits nothing) and no duplexer is needed. Locating the target needs the geometry of both sites.</p>' }[hm];
+  document.querySelectorAll('#hmSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === hm));
+}
+on('hmSeg', 'click', e => { const b = e.target.closest('button'); if (b) { hm = b.dataset.h; renderHm(); } });
+/* ---- waveguide ---- */
+const wgInfo = () => { const [a, b, n] = $('wgT').value.split(','); return { a: +a, b: +b, n }; };
+const lamG = (f, a) => { const l0 = C0 / f * 1000, lc = 2 * a; return l0 >= lc ? Infinity : l0 / Math.sqrt(1 - (l0 / lc) ** 2); };
+function renderWG() {
+  const { a, b, n } = wgInfo(), f = +$('wgF').value * 1e9, fc = C0 / (2 * a / 1000), l0 = C0 / f * 1000, lc = 2 * a, lg = lamG(f, a), ok = f > fc; $('wgFv').textContent = (f / 1e9).toFixed(2) + ' GHz';
+  let s = `<rect x="20" y="40" width="150" height="${150 * b / a}" fill="#fff" stroke="#555" stroke-width="5"/>`; const h = 150 * b / a;
+  for (let i = 1; i < 10; i++) { const x = 20 + i * 15, e = Math.sin(Math.PI * i / 10); s += `<path d="M${x},${40 + h / 2 + e * h * 0.4} L${x},${40 + h / 2 - e * h * 0.4}" stroke="${ok ? '#dc2626' : '#bbb'}" stroke-width="${1 + e * 2}"/>`; }
+  s += `<text x="95" y="30" text-anchor="middle" class="lbls">a = ${a} mm</text><text x="180" y="${44 + h / 2}" class="lbls">b</text><text x="20" y="${60 + h}" class="lbls">TE₁₀ E-field (end view)</text>`;
+  s += `<rect x="230" y="50" width="250" height="60" fill="#fff" stroke="#555" stroke-width="4"/>`;
+  const p = []; for (let x = 0; x <= 250; x += 1) { const y = ok ? Math.cos(2 * Math.PI * x / (lg / 1000 * 1000) * (250 / 250) * (1 / 2)) : Math.exp(-x / 25); p.push(`${230 + x},${(80 - (ok ? Math.cos(2 * Math.PI * x / Math.min(400, lg * 2.2)) : Math.exp(-x / 25)) * 24).toFixed(1)}`); }
+  s += `<polyline points="${p.join(' ')}" fill="none" stroke="${ok ? '#dc2626' : '#999'}" stroke-width="2"/><text x="355" y="130" text-anchor="middle" class="lbls">${ok ? 'wave travels along the guide' : 'below cut-off: dies away, no propagation'}</text>`;
+  s += `<text x="20" y="222" class="lbls" style="font-weight:600;fill:${ok ? (f >= 1.25 * fc && f <= 1.9 * fc ? '#16a34a' : '#c2410c') : '#dc2626'}">${n}: ${ok ? (f >= 1.25 * fc && f <= 1.9 * fc ? 'in the normal operating range (1.25 to 1.9 × f_c)' : f > 2 * fc ? 'above 2f_c: higher modes (TE₂₀) can also propagate' : 'propagates, but outside the recommended range') : 'BELOW CUT-OFF'}</text>`;
+  $('wgSvg').innerHTML = s;
+  $('wgRead').innerHTML = `<div>Cut-off f<sub>c</sub> = c/2a<b>${(fc / 1e9).toFixed(2)} GHz</b></div><div>λ<sub>c</sub> = 2a<b>${lc.toFixed(2)} mm</b></div><div>λ<sub>0</sub><b>${l0.toFixed(2)} mm</b></div><div>λ<sub>g</sub><b>${ok ? lg.toFixed(2) + ' mm' : '—'}</b></div>`;
+}
+$('wgT').onchange = renderWG; $('wgF').oninput = renderWG;
+function renderAnt() {
+  const D = +$('anD').value, f = +$('anF').value * 1e9, l = C0 / f, G = 0.55 * (Math.PI * D / l) ** 2, bw = 70 * l / D; $('anDv').textContent = D + ' m'; $('anFv').textContent = (f / 1e9).toFixed(1) + ' GHz';
+  const shown = Math.max(bw, 8), half = Math.min(60, shown / 2) * Math.PI / 180; let s = `<path d="M40,${100 - Math.min(80, D * 8)} Q${40 + Math.min(30, D * 3)},100 40,${100 + Math.min(80, D * 8)}" fill="none" stroke="#555" stroke-width="4"/><path d="M60,100 L${60 + 420 * Math.cos(half)},${100 - 420 * Math.sin(half)} A420,420 0 0,1 ${60 + 420 * Math.cos(half)},${100 + 420 * Math.sin(half)} Z" fill="#dc2626" opacity=".15" stroke="#dc2626"/><text x="470" y="30" text-anchor="end" class="lbls">beamwidth ${bw.toFixed(2)}°${bw < 8 ? ' (drawn wider so you can see it)' : ''}</text>`;
+  $('anSvg').innerHTML = s;
+  $('anRead').innerHTML = `<div>λ<b>${si(l, 'm')}</b></div><div>Gain<b>${(10 * Math.log10(G)).toFixed(1)} dBi</b></div><div>3 dB beamwidth<b>${bw.toFixed(2)}°</b></div><div>Beam width at 50 km<b>${si(50e3 * bw * Math.PI / 180, 'm')}</b></div>`;
+}
+$('anD').oninput = renderAnt; $('anF').oninput = renderAnt;
+/* ---- radar equation ---- */
+const rmax = (Pt, Gdb, l, sig, Sdbm) => Math.pow(Pt * Math.pow(10, Gdb / 5) * l * l * sig / (Math.pow(4 * Math.PI, 3) * Math.pow(10, (Sdbm - 30) / 10)), 0.25);
+function renderRE() {
+  const Pt = +$('reP').value, G = +$('reG').value, sig = +$('reS').value, S = +$('reM').value, l = 0.1, R = rmax(Pt, G, l, sig, S);
+  let s = grid(500, 200, 10, 4); const Rv = 800e3, X = r => r / Rv * 500, pr = r => 10 * Math.log10(Pt * Math.pow(10, G / 5) * l * l * sig / (Math.pow(4 * Math.PI, 3) * r ** 4)) + 30, Y = d => 10 + (-40 - d) / 100 * 180;
+  const p = []; for (let x = 6; x <= 500; x += 2) { const r = x / 500 * Rv; p.push(`${x},${Math.max(0, Math.min(200, Y(pr(r)))).toFixed(1)}`); }
+  s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/><line x1="0" y1="${Y(S)}" x2="500" y2="${Y(S)}" stroke="#f87171" stroke-dasharray="5 4"/>${txt(496, Y(S) - 4, `S_min ${S} dBm`, '#f87171', 'end', 10)}`;
+  if (R < Rv) s += `<line x1="${X(R)}" y1="0" x2="${X(R)}" y2="200" stroke="${SC.g}" stroke-width="2"/>${txt(X(R) + 4, 24, `R_max ${(R / 1000).toFixed(0)} km`, SC.g, 'start', 10)}`;
+  s += txt(6, 14, 'echo power (dBm) vs range · 0 to 800 km');
+  $('reSvg').innerHTML = s;
+  $('reRead').innerHTML = `<div>R<sub>max</sub><b>${(R / 1000).toFixed(0)} km</b></div><div>with ×16 power<b>${(R * 2 / 1000).toFixed(0)} km</b></div><div>with ×10 power<b>${(R * Math.pow(10, 0.25) / 1000).toFixed(0)} km</b></div>`;
+}
+['reP', 'reG', 'reS', 'reM'].forEach(id => $(id).onchange = renderRE);
+function renderHz() {
+  const P = +$('hzP').value, G = Math.pow(10, +$('hzG').value / 10), S = r => P * G / (4 * Math.PI * r * r), r = L => Math.sqrt(P * G / (4 * Math.PI * L));
+  $('hzRead').innerHTML = `<div>S at 10 m<b>${S(10).toFixed(1)} W/m²</b></div><div>S at 50 m<b>${S(50).toFixed(2)} W/m²</b></div><div>Safe distance, workers (50 W/m²)<b>${r(50).toFixed(1)} m</b></div><div>Safe distance, public (10 W/m²)<b>${r(10).toFixed(1)} m</b></div>`;
+}
+$('hzP').onchange = renderHz; $('hzG').onchange = renderHz;
+/* ================= practicals ================= */
+PR.P16 = {
+  title: 'P16 · X-band waveguide: guide wavelength and cut-off',
+  aim: 'Measure the guide wavelength in WG16 at two frequencies using a slotted waveguide, compare it with theory, and confirm the cut-off frequency.',
+  equip: ['X-band microwave bench: source with switchable frequency, isolator, cavity wavemeter (frequency readout)', 'WG16 slotted waveguide section (a = 22.86 mm) terminated in a short circuit, with sliding probe and scale (mm from the short)', 'Crystal detector and meter'],
+  method: ['Select frequency 1 and read the exact frequency from the wavemeter.', 'Slide the probe and find two neighbouring minima. Record their positions d<sub>1</sub> and d<sub>2</sub> (minima are sharp; use the fine buttons).', 'Neighbouring minima are λ<sub>g</sub>/2 apart, so λ<sub>g</sub> = 2(d<sub>2</sub> − d<sub>1</sub>).', 'Calculate λ<sub>0</sub> = c ÷ f, λ<sub>c</sub> = 2a, and the theoretical λ<sub>g</sub> = λ<sub>0</sub> ÷ √(1 − (λ<sub>0</sub> ÷ λ<sub>c</sub>)²). Compare.', 'Repeat at frequency 2.', 'Calculate the cut-off frequency f<sub>c</sub> = c ÷ 2a. Select the 6.00 GHz test signal and see whether any signal is detected.'],
+  setup(r) { return { f: [8.5 + r() * 1.4, 10.1 + r() * 1.4].map(x => +x.toFixed(3)) }; },
+  st: { i: 0, x: 30 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Microwave source</h3><div class="seg" id="p16f"><button data-i="0">Frequency 1</button><button data-i="1">Frequency 2</button><button data-i="2">6.00 GHz test</button></div>
+    <div class="row" style="margin-top:10px"><div class="meter"><small>Wavemeter · GHz</small><span id="p16fr">---</span></div><div class="meter"><small>Detector</small><span id="p16v">---</span></div></div>
+    <svg id="p16svg" viewBox="0 0 500 90" class="fit" style="margin-top:8px"></svg><label class="f">Probe position = <b id="p16xv"></b><input type="range" id="p16x" min="0" max="100" step="0.05"></label>
+    <div class="row">${[-1, -0.1, -0.05, 0.05, 0.1, 1].map(d => `<button class="btn sm" data-p16="${d}">${d > 0 ? '+' : ''}${d} mm</button>`).join('')}</div></div>`; },
+  mount() { const me = this; $('p16x').value = me.st.x; $('p16x').oninput = () => { me.st.x = +$('p16x').value; me.draw(); }; document.querySelectorAll('[data-p16]').forEach(b => b.onclick = () => { me.st.x = Math.max(0, Math.min(100, +(me.st.x + +b.dataset.p16).toFixed(2))); $('p16x').value = me.st.x; me.draw(); }); on('p16f', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.draw(); } }); me.draw(); },
+  fq(i) { return i === 2 ? 6 : this.c.f[i]; },
+  V(d, i) { const lg = lamG(this.fq(i) * 1e9, 22.86); return lg === Infinity ? 0.4 * Math.exp(-0) * 0 + 0.3 : 100 * Math.abs(Math.sin(2 * Math.PI * d / lg)); },
+  draw() { const i = this.st.i, d = this.st.x, v = this.V(d, i) * (1 + ((hash(i + ':' + d.toFixed(2)) % 100) - 50) / 25000) + (this.fq(i) > 6.56 ? 0.15 : 0);
+    document.querySelectorAll('#p16f button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i)); $('p16fr').textContent = this.fq(i).toFixed(3); $('p16v').textContent = v.toFixed(1); $('p16xv').textContent = d.toFixed(2) + ' mm from the short';
+    const px = 460 - d / 100 * 420; $('p16svg').innerHTML = `<rect x="30" y="38" width="430" height="22" fill="#c9cfd1" stroke="#6b7a7d"/><rect x="30" y="47" width="430" height="4" fill="#555"/><rect x="460" y="30" width="14" height="38" fill="#444"/><text x="482" y="54" style="font:600 10px 'IBM Plex Mono',monospace;fill:var(--ink)">short</text><rect x="${px - 7}" y="14" width="14" height="28" rx="2" fill="#00838a"/>${[0, 25, 50, 75, 100].map(mm => `<line x1="${460 - mm * 4.2}" y1="62" x2="${460 - mm * 4.2}" y2="70" stroke="var(--ink)"/><text x="${460 - mm * 4.2}" y="84" text-anchor="middle" class="lbls">${mm}</text>`).join('')}`; },
+  table() { return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th></th><th>f (GHz)</th><th>d<sub>1</sub> (mm)</th><th>d<sub>2</sub> (mm)</th><th>λ<sub>g</sub> measured (mm)</th><th>λ<sub>0</sub> (mm)</th><th>λ<sub>c</sub> (mm)</th><th>λ<sub>g</sub> theory (mm)</th></tr></thead><tbody>${[0, 1].map(i => `<tr><td>Freq ${i + 1}</td>${['f', 'd1', 'd2', 'lg', 'l0', 'lc', 'lt'].map(k => `<td data-c="P16:${i}${k}">${inp('P16', i + k, 62)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <h4>Cut-off</h4><table class="tt"><thead><tr><th>f<sub>c</sub> = c/2a (GHz)</th><th>Signal detected at 6.00 GHz? (Y/N)</th></tr></thead><tbody><tr><td data-c="P16:fc">${inp('P16', 'fc')}</td><td data-c="P16:y6">${sel('P16', 'y6', ['Y', 'N'], 70)}</td></tr></tbody></table>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P16', k)); c.f.forEach((f, i) => { const lg = lamG(f * 1e9, 22.86), d1 = g(i + 'd1'), d2 = g(i + 'd2'), isMin = d => d != null && Math.abs(Math.sin(2 * Math.PI * d / lg)) < 0.06; out[i + 'f'] = within(g(i + 'f'), f, 0.003, false); out[i + 'd1'] = isMin(d1); out[i + 'd2'] = isMin(d2) && d1 != null && within(Math.abs(d2 - d1), lg / 2, 0.02); out[i + 'lg'] = within(g(i + 'lg'), lg, 0.02); out[i + 'l0'] = within(g(i + 'l0'), C0 / f / 1e6, 0.005); out[i + 'lc'] = within(g(i + 'lc'), 45.72, 0.003); out[i + 'lt'] = within(g(i + 'lt'), lg, 0.01); }); out.fc = within(g('fc'), C0 / 0.04572 / 1e9, 0.005); out.y6 = R('P16', 'y6') === 'N'; return out; },
+  qs: [['Why is the guide wavelength longer than the free-space wavelength?', 'In a waveguide the wave travels in a zig-zag, reflecting off the side walls. The pattern along the guide repeats over a longer distance than in free space, and the closer the frequency is to cut-off, the steeper the zig-zag and the longer λ<sub>g</sub>.'],
+    ['Why was no signal detected at 6 GHz?', ' 6 GHz is below the cut-off frequency of WG16 (about 6.56 GHz). Below cut-off the guide acts as a high-pass filter: the wave dies away exponentially and does not propagate.'],
+    ['Why are waveguides used instead of coaxial cable in high-power X-band radar?', 'Waveguides have much lower loss at microwave frequencies and can handle far higher power without breakdown or overheating, since there is no inner conductor or solid dielectric.']]
+};
+PR.P17 = {
+  title: 'P17 · Radar transmitter power and detection range',
+  aim: 'Measure the pulse width and PRF of a radar transmitter, find its duty cycle and peak power, then show how detection range depends on transmitter power.',
+  equip: ['Radar transmitter into a dummy load, with a detector feeding an oscilloscope (Δt cursors)', 'Thermistor average power meter', 'Radar target simulator with variable range and a −12 dB transmitter attenuator'],
+  method: ['Part A: on the "pulse" timebase, measure the pulse width τ (from the 50 % points).', 'On the "pulse train" timebase, measure the time between pulses (PRT), then PRF = 1 ÷ PRT.', 'Duty cycle = τ × PRF. Read the average power P<sub>av</sub>, then peak power P<sub>peak</sub> = P<sub>av</sub> ÷ duty cycle.', 'Part B: with the attenuator at 0 dB, increase the simulated target range until the target is just no longer detected. Record R<sub>max</sub>.', 'Switch in the −12 dB attenuator (power ÷ 16) and repeat. Calculate the ratio of the two ranges.'],
+  setup(r) { return { tau: [0.5, 0.8, 1, 1.5, 2, 3][Math.floor(r() * 6)], prf: [400, 500, 625, 800, 1000, 1250][Math.floor(r() * 6)], Pk: Math.round(50 + r() * 450) * 1000, R0: +(40 + r() * 50).toFixed(1) }; },
+  st: { tb: 'p', att: 0, R: 20 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Transmitter monitor</h3><div class="row"><div class="seg" id="p17tb"><button data-v="p">Pulse (${'0.5'} µs/div)</button><button data-v="t">Pulse train (500 µs/div)</button></div><div class="meter"><small>Average power · W</small><span id="p17pa">---</span></div></div>
+    <div class="scope" style="margin-top:8px"><svg id="p17sc" viewBox="0 0 500 250" style="touch-action:none"></svg></div><div class="readout" id="p17scr"></div>${scBtns('p17')}</div>
+    <div class="card"><h3 style="margin-top:0">Target simulator</h3><div class="row"><div class="seg" id="p17at"><button data-v="0">0 dB</button><button data-v="-12">−12 dB</button></div><label class="f" style="flex:1">Target range = <b id="p17rv"></b><input type="range" id="p17r" min="5" max="150" step="0.1"></label></div><div class="row">${[-1, -0.1, 0.1, 1].map(d => `<button class="btn sm" data-p17="${d}">${d > 0 ? '+' : ''}${d} km</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px;align-items:center"><div style="flex:1"><svg id="p17bar" viewBox="0 0 400 40" style="width:100%"></svg></div><b id="p17det"></b></div></div>`; },
+  mount() { const me = this; me.sc = makeScope($('p17sc'), { h: 250, vdiv: 1, tdiv: 0.5, mode: 't', label: '', read: $('p17scr'), curX: [100, 200], tfmt: t => `${t.toFixed(3)} µs` }); me.sc.draw = () => me.draw();
+    on('p17tb', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.tb = b.dataset.v; me.draw(); } }); on('p17at', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.att = +b.dataset.v; me.draw(); } });
+    $('p17r').value = me.st.R; $('p17r').oninput = () => { me.st.R = +$('p17r').value; me.draw(); }; document.querySelectorAll('[data-p17]').forEach(b => b.onclick = () => { me.st.R = Math.max(5, Math.min(150, +(me.st.R + +b.dataset.p17).toFixed(1))); $('p17r').value = me.st.R; me.draw(); }); me.draw(); },
+  draw() {
+    const c = this.c, st = this.st, td = st.tb === 'p' ? 0.5 : 500, PRT = 1e6 / c.prf;
+    patchScope(this.sc, $('p17sc'), { h: 250, tdiv: td, t0: 0, label: st.tb === 'p' ? 'detected RF pulse · 0.5 µs/div' : 'pulse train · 500 µs/div', read: $('p17scr'), tfmt: t => st.tb === 'p' ? `${t.toFixed(3)} µs` : `${t.toFixed(1)} µs` });
+    document.querySelectorAll('#p17tb button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.tb)); document.querySelectorAll('#p17at button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === st.att));
+    const p = []; for (let x = 0; x <= 500; x += 0.25) { const t = x / 50 * td; let v; if (st.tb === 'p') { const u = t - 1, rt = 0.06; v = u < 0 ? 0 : u < rt ? u / rt : u < c.tau ? 1 : u < c.tau + rt ? 1 - (u - c.tau) / rt : 0; } else { const u = ((t - 100) % PRT + PRT) % PRT; v = u < Math.max(c.tau, 6) ? 1 : 0; } p.push(`${x},${(225 - v * 180).toFixed(1)}`); }
+    this.sc.render(`<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1.8"/>`);
+    $('p17pa').textContent = (c.Pk * c.tau * 1e-6 * c.prf).toFixed(1);
+    const Reff = c.R0 * (st.att ? 0.5 : 1), snr = 40 * Math.log10(Reff / st.R), det = st.R <= Reff;
+    $('p17rv').textContent = st.R.toFixed(1) + ' km'; $('p17det').innerHTML = det ? '<span style="color:var(--good)">TARGET DETECTED</span>' : '<span style="color:var(--bad)">no detection</span>';
+    const w = Math.max(2, Math.min(390, 200 + snr * 8)); $('p17bar').innerHTML = `<rect x="0" y="8" width="400" height="24" rx="4" fill="var(--sub)"/><rect x="0" y="8" width="${w}" height="24" rx="4" fill="${det ? '#16a34a' : '#dc2626'}"/><line x1="200" y1="2" x2="200" y2="38" stroke="var(--ink)" stroke-width="2"/><text x="204" y="38" style="font:500 9px 'IBM Plex Mono',monospace;fill:var(--ink)">threshold</text>`;
+  },
+  table() { return `<h4>Part A · transmitter</h4><div style="overflow-x:auto"><table class="tt"><thead><tr><th>τ (µs)</th><th>PRT (µs)</th><th>PRF (Hz)</th><th>Duty cycle</th><th>P<sub>av</sub> (W)</th><th>P<sub>peak</sub> (kW)</th></tr></thead><tbody><tr>${['t', 'T', 'f', 'd', 'pa', 'pk'].map(k => `<td data-c="P17:${k}">${inp('P17', k, 76)}</td>`).join('')}</tr></tbody></table></div>
+    <h4>Part B · detection range</h4><table class="tt"><thead><tr><th>R<sub>max</sub> at 0 dB (km)</th><th>R<sub>max</sub> at −12 dB (km)</th><th>Ratio</th></tr></thead><tbody><tr>${['r0', 'r1', 'q'].map(k => `<td data-c="P17:${k}">${inp('P17', k)}</td>`).join('')}</tr></tbody></table>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P17', k)), d = c.tau * 1e-6 * c.prf, PRT = 1e6 / c.prf; out.t = within(g('t'), c.tau, 0.04); out.T = within(g('T'), PRT, 0.02); out.f = within(g('f'), c.prf, 0.02); out.d = within(g('d'), d, 0.04); out.pa = within(g('pa'), c.Pk * d, 0.01); out.pk = within(g('pk'), c.Pk / 1000, 0.05); out.r0 = within(g('r0'), c.R0, 0.015); out.r1 = within(g('r1'), c.R0 / 2, 0.015); out.q = within(g('q'), 2, 0.04); return out; },
+  qs: [['Reducing the power to one sixteenth only halved the range. Explain using the radar equation.', 'R<sub>max</sub> ∝ ⁴√P<sub>t</sub>, because the echo power falls as 1/R⁴ (inverse square both ways). (1/16)^¼ = 1/2.'],
+    ['Why is the average power so much lower than the peak power?', 'The transmitter is only on for the pulse width in each PRT. Average power = peak × duty cycle, and the duty cycle is typically about 0.001 (0.1 %).'],
+    ['Give two ways other than more power to increase the detection range.', 'A higher-gain (larger) aerial; a more sensitive, lower-noise receiver; longer pulses or pulse compression; integrating several pulses; a lower operating frequency to reduce losses.']]
+};
+PR.P18 = {
+  title: 'P18 · RF radiation hazard survey',
+  aim: 'Survey the power density in front of a radar aerial, compare it with the inverse square law, and work out safe distances for workers and the public.',
+  equip: ['Radar aerial radiating into free space (transmitter average power and aerial gain on the rating plate)', 'Calibrated RF power density meter (W/m²), held on the beam axis', 'Measuring tape'],
+  method: ['Note the average power and gain from the rating plate. Convert the gain from dBi to a ratio.', 'Stand at each distance in the table, wait for the reading to settle, and record the power density.', 'Calculate the theoretical power density S = P G ÷ (4π r²) and convert it to mW/cm² (÷ 10).', 'Calculate the safe distance for a limit of 50 W/m² (workers) and 10 W/m² (public): r = √(P G ÷ (4π S<sub>limit</sub>)).'],
+  setup(r) { return { P: Math.round(300 + r() * 1700), Gd: Math.round(24 + r() * 8), rs: shuffle_r([15, 20, 25, 30, 40, 50, 60, 80], r).slice(0, 3).sort((a, b) => a - b) }; },
+  st: { r: 30 },
+  ui() { const c = this.c; return `<div class="card"><h3 style="margin-top:0">Survey</h3><p class="mono" style="margin:4px 0">Rating plate: P<sub>av</sub> = ${c.P} W, G = ${c.Gd} dBi</p>
+    <svg id="p18svg" viewBox="0 0 500 110" class="fit" style="background:#e8f1f7;border-radius:8px"></svg><label class="f">Distance from aerial = <b id="p18rv"></b><input type="range" id="p18r" min="5" max="200" step="0.5"></label><div class="row">${[-5, -1, 1, 5].map(d => `<button class="btn sm" data-p18="${d}">${d > 0 ? '+' : ''}${d} m</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><div class="meter"><small>Power density · W/m²</small><span id="p18s">---</span></div></div></div>`; },
+  mount() { const me = this; $('p18r').value = me.st.r; $('p18r').oninput = () => { me.st.r = +$('p18r').value; me.draw(); }; document.querySelectorAll('[data-p18]').forEach(b => b.onclick = () => { me.st.r = Math.max(5, Math.min(200, me.st.r + +b.dataset.p18)); $('p18r').value = me.st.r; me.draw(); }); clearInterval(me.tm); me.tm = setInterval(() => { if (!document.body.contains($('p18s'))) return clearInterval(me.tm); me.draw(); }, 800); me.draw(); },
+  S(r) { return this.c.P * Math.pow(10, this.c.Gd / 10) / (4 * Math.PI * r * r); },
+  draw() { const c = this.c, r = this.st.r, s = this.S(r) * (1 + (Math.random() - 0.5) * 0.06); $('p18rv').textContent = r + ' m'; $('p18s').textContent = s < 10 ? s.toFixed(2) : s.toFixed(1);
+    const ro = Math.sqrt(c.P * Math.pow(10, c.Gd / 10) / (4 * Math.PI * 50)), rp = Math.sqrt(c.P * Math.pow(10, c.Gd / 10) / (4 * Math.PI * 10)), X = d => 40 + d / 200 * 440;
+    $('p18svg').innerHTML = `<rect x="${X(0)}" y="20" width="${X(Math.min(200, rp)) - X(0)}" height="60" fill="#fde68a" opacity=".6"/><rect x="${X(0)}" y="20" width="${X(Math.min(200, ro)) - X(0)}" height="60" fill="#fca5a5" opacity=".7"/><path d="M30,20 Q44,50 30,80" stroke="#555" stroke-width="4" fill="none"/><circle cx="${X(r)}" cy="50" r="8" fill="#1f5fd1"/><line x1="${X(r)}" y1="58" x2="${X(r)}" y2="80" stroke="#1f5fd1" stroke-width="3"/><text x="${X(r)}" y="100" text-anchor="middle" style="font:600 10px 'IBM Plex Sans',sans-serif;fill:#333">surveyor</text><text x="490" y="14" text-anchor="end" style="font:500 9px 'IBM Plex Sans',sans-serif;fill:#555">red / yellow shading: indicative exclusion zones</text>`; },
+  table() { const c = this.c; return `<table class="tt"><thead><tr><th>r (m)</th><th>S measured (W/m²)</th><th>S theory (W/m²)</th><th>S theory (mW/cm²)</th></tr></thead><tbody>${(c ? c.rs : [0, 0, 0]).map((r, i) => `<tr><td>${r}</td>${['m', 't', 'c'].map(k => `<td data-c="P18:${i}${k}">${inp('P18', i + k)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <h4>Safe distances</h4><table class="tt"><thead><tr><th>Workers, 50 W/m² (m)</th><th>Public, 10 W/m² (m)</th></tr></thead><tbody><tr><td data-c="P18:ro">${inp('P18', 'ro')}</td><td data-c="P18:rp">${inp('P18', 'rp')}</td></tr></tbody></table>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P18', k)), PG = c.P * Math.pow(10, c.Gd / 10); c.rs.forEach((r, i) => { const s = this.S(r); out[i + 'm'] = within(g(i + 'm'), s, 0.06); out[i + 't'] = within(g(i + 't'), s, 0.02); out[i + 'c'] = within(g(i + 'c'), s / 10, 0.02); }); out.ro = within(g('ro'), Math.sqrt(PG / (4 * Math.PI * 50)), 0.02); out.rp = within(g('rp'), Math.sqrt(PG / (4 * Math.PI * 10)), 0.02); return out; },
+  qs: [['How did your measured values compare with the inverse square law? What happens to S when you double the distance?', 'They agreed within the meter\'s accuracy. Doubling the distance quarters the power density (S ∝ 1/r²).'],
+    ['Why must the safe distance for electro-explosive devices (EEDs) be much greater than for people?', 'RF can induce currents in an EED\'s firing wires large enough to detonate it, at power densities far below those that harm people. Their permitted levels are much lower, so the safe distance is much larger.'],
+    ['List three precautions that protect staff working near a radar aerial.', 'Radiation hazard warning signs and marked safe distances; transmitter interlocks, permits to work and lock-off; radiating into a dummy load during maintenance; sector blanking; RF survey meters; never looking into an open waveguide or standing in front of the aerial.']]
+};
+PIDS.push('P16', 'P17', 'P18');
+/* ================= problems ================= */
+const GEN = GEN_SYS;
+boot(() => { renderCfg(); renderHm(); renderWG(); renderAnt(); renderRE(); renderHz(); });
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modulation and noise · QET3-057 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Modulation and noise <span>AM, FM, bandwidth, power and noise · QET3-057 LO1 (AC 1.1, 1.2)</span></h1>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vAM" aria-selected="true"><b>1 · Amplitude modulation</b><small>index, sidebands, power</small></button>
+    <button class="tab" role="tab" data-view="vFM" aria-selected="false"><b>2 · Frequency modulation</b><small>deviation, β, Bessel, Carson</small></button>
+    <button class="tab" role="tab" data-view="vNz" aria-selected="false"><b>3 · Noise and bandwidth</b><small>thermal noise, SNR, data rate</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>4 · Virtual practicals</b><small>P1 to P4 with lab records</small></button>
+    <button class="tab" role="tab" data-view="vPr" aria-selected="false"><b>5 · Practice problems</b><small>calculations with working</small></button>
+  </nav>
+</header>
+
+<!-- ================= AM ================= -->
+<section class="view" id="vAM">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>AM on the scope and the spectrum analyser</h2>
+        <p class="hint">Move the sliders and watch both views. The carrier is drawn far below its real frequency so you can see it.</p>
+        <div class="row">
+          <label class="f" style="flex:1">Modulation depth m = <b id="amMv"></b><input type="range" id="amM" min="0" max="1.5" step="0.01" value="0.5"></label>
+          <label class="f" style="flex:1">Audio frequency f<sub>m</sub> = <b id="amFv"></b><input type="range" id="amF" min="1" max="10" step="0.5" value="3"></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="amScope" viewBox="0 0 500 260"></svg></div>
+        <div class="scope" style="margin-top:8px"><svg id="amSpec" viewBox="0 0 500 200"></svg></div>
+        <div class="readout" id="amRead"></div>
+        <div id="amWarn"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>What AM is</h2>
+        <p><b>Modulation</b> is putting information onto a high-frequency <b>carrier</b> so it can be transmitted. In <b>amplitude modulation</b>, the carrier's <b>amplitude</b> follows the audio (modulating) signal. Its frequency stays the same.</p>
+        <p>The outline of the modulated wave is the <b>envelope</b>. It has the shape of the audio signal.</p>
+        <h3>Modulation index (depth)</h3>
+        <p class="big mono" style="text-align:center">m = E<sub>m</sub> ÷ E<sub>c</sub> = (V<sub>max</sub> − V<sub>min</sub>) ÷ (V<sub>max</sub> + V<sub>min</sub>)</p>
+        <p>E<sub>m</sub> and E<sub>c</sub> are the peak audio and carrier voltages. V<sub>max</sub> and V<sub>min</sub> are the largest and smallest peak-to-peak heights of the envelope on the scope. Multiply by 100 for percentage modulation.</p>
+        <details><summary>Where the V<sub>max</sub> / V<sub>min</sub> formula comes from</summary>
+          <p>The envelope peak is E<sub>c</sub> + E<sub>m</sub> and its trough is E<sub>c</sub> − E<sub>m</sub>. Peak-to-peak on the scope: V<sub>max</sub> = 2(E<sub>c</sub> + E<sub>m</sub>) and V<sub>min</sub> = 2(E<sub>c</sub> − E<sub>m</sub>).</p>
+          <p class="mono">V<sub>max</sub> − V<sub>min</sub> = 4E<sub>m</sub> &nbsp; and &nbsp; V<sub>max</sub> + V<sub>min</sub> = 4E<sub>c</sub><br>so (V<sub>max</sub> − V<sub>min</sub>) ÷ (V<sub>max</sub> + V<sub>min</sub>) = E<sub>m</sub> ÷ E<sub>c</sub> = m</p></details>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>m &lt; 1:</b> normal. Bigger m means a stronger signal at the receiver.</li>
+          <li><b>m = 1 (100 %):</b> the envelope just touches zero. This is the most you can use.</li>
+          <li><b>m &gt; 1: over-modulation.</b> The audio is too big for the carrier, so the carrier is cut off for part of each cycle. The envelope no longer matches the audio, causing distortion and extra sidebands that interfere with other stations.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Sidebands and bandwidth</h2>
+        <p>Modulating a carrier f<sub>c</sub> with a tone f<sub>m</sub> produces three frequencies: the carrier, the <b>upper side frequency</b> f<sub>c</sub> + f<sub>m</sub> and the <b>lower side frequency</b> f<sub>c</sub> − f<sub>m</sub>. Each side frequency has amplitude mE<sub>c</sub> ÷ 2.</p>
+        <details><summary>Show the derivation</summary>
+          <p class="mono" style="line-height:1.9">v = E<sub>c</sub>(1 + m cos ω<sub>m</sub>t) cos ω<sub>c</sub>t<br>= E<sub>c</sub> cos ω<sub>c</sub>t + mE<sub>c</sub> cos ω<sub>m</sub>t cos ω<sub>c</sub>t<br>using cos A cos B = ½[cos(A + B) + cos(A − B)]:<br>= E<sub>c</sub> cos ω<sub>c</sub>t + (mE<sub>c</sub>/2) cos(ω<sub>c</sub> + ω<sub>m</sub>)t + (mE<sub>c</sub>/2) cos(ω<sub>c</sub> − ω<sub>m</sub>)t</p>
+          <p>Carrier, upper side frequency and lower side frequency, each side frequency mE<sub>c</sub>/2.</p></details>
+        <p>Real audio covers a range of frequencies, so each side frequency spreads into a <b>sideband</b>. The signal occupies f<sub>c</sub> − f<sub>m(max)</sub> to f<sub>c</sub> + f<sub>m(max)</sub>:</p>
+        <p class="big mono" style="text-align:center">Bandwidth B = 2 f<sub>m(max)</sub></p>
+        <p class="hint">More information per second needs higher modulating frequencies, so it needs <b>more bandwidth</b>. That's why speech AM (about 4.5 kHz audio, 9 kHz channels) sounds poorer than wideband FM.</p>
+      </div>
+      <div class="card">
+        <h2>Power in AM</h2>
+        <p>Power goes as voltage squared, so each side frequency carries (m/2)² = m²/4 of the carrier power P<sub>c</sub>. Two of them give m²/2:</p>
+        <p class="big mono" style="text-align:center">P<sub>t</sub> = P<sub>c</sub>(1 + m²/2)</p>
+        <table class="tt" style="margin:6px 0"><tbody>
+          <tr><td style="text-align:left">Total sideband power</td><td class="mono">P<sub>SB</sub> = P<sub>c</sub> m²/2</td></tr>
+          <tr><td style="text-align:left">Each sideband</td><td class="mono">P<sub>c</sub> m²/4</td></tr>
+          <tr><td style="text-align:left">Modulation (transmission) efficiency</td><td class="mono">η = P<sub>SB</sub> ÷ P<sub>t</sub> = m² ÷ (2 + m²)</td></tr>
+          <tr><td style="text-align:left">Aerial current</td><td class="mono">I<sub>t</sub> = I<sub>c</sub> √(1 + m²/2)</td></tr></tbody></table>
+        <p>Even at m = 1 only a third of the power is in the sidebands, which carry the information. The carrier carries none. That's why <b>DSB-SC</b> (suppressed carrier) and <b>SSB</b> (one sideband only, half the bandwidth) are used where efficiency matters.</p>
+        <details><summary>Where η = m² ÷ (2 + m²) comes from</summary><p class="mono">η = (P<sub>c</sub>m²/2) ÷ (P<sub>c</sub>(1 + m²/2)) = (m²/2) ÷ ((2 + m²)/2) = m² ÷ (2 + m²)</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FM ================= -->
+<section class="view" id="vFM" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>FM on the scope and the spectrum analyser</h2>
+        <div class="row">
+          <label class="f" style="flex:1">Peak deviation Δf = <b id="fmDv"></b><input type="range" id="fmD" min="0" max="40" step="0.5" value="10"></label>
+          <label class="f" style="flex:1">Audio frequency f<sub>m</sub> = <b id="fmFv"></b><input type="range" id="fmF" min="1" max="10" step="0.5" value="4"></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="fmScope" viewBox="0 0 500 200"></svg></div>
+        <div class="scope" style="margin-top:8px"><svg id="fmSpec" viewBox="0 0 500 220"></svg></div>
+        <div class="readout" id="fmRead"></div>
+        <p class="hint">Side frequencies are spaced f<sub>m</sub> apart. Their heights come from Bessel functions of β. Lines below 1 % of the unmodulated carrier aren't significant (faint).</p>
+      </div>
+      <div class="card">
+        <h2>Bessel function values</h2>
+        <p class="hint">Relative amplitude of the carrier (J<sub>0</sub>) and of each pair of side frequencies (J<sub>1</sub>, J<sub>2</sub> …) for a given β. A negative value just means a phase reversal.</p>
+        <div style="overflow-x:auto" id="besselTbl"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>What FM is</h2>
+        <p>In <b>frequency modulation</b> the carrier's <b>frequency</b> follows the audio signal, and its amplitude stays constant.</p>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li>The audio <b>amplitude</b> sets how far the frequency moves: the <b>peak deviation Δf</b>.</li>
+          <li>The audio <b>frequency</b> sets how many times per second it moves.</li>
+          <li>The total swing from lowest to highest frequency (the <b>carrier swing</b>) is 2Δf.</li>
+        </ul>
+        <p class="big mono" style="text-align:center">β = Δf ÷ f<sub>m</sub></p>
+        <p>β is the <b>modulation index</b>. Unlike m in AM it can be larger than 1. The <b>deviation ratio</b> is the maximum permitted deviation divided by the highest audio frequency. For FM broadcast: 75 kHz ÷ 15 kHz = 5.</p>
+      </div>
+      <div class="card">
+        <h2>Bandwidth of FM</h2>
+        <p>FM produces <b>many</b> side frequencies at f<sub>c</sub> ± f<sub>m</sub>, f<sub>c</sub> ± 2f<sub>m</sub>, f<sub>c</sub> ± 3f<sub>m</sub> … in theory infinitely many. In practice only the <b>significant</b> ones (at least 1 % of the unmodulated carrier) count. Two ways to find the bandwidth:</p>
+        <ol class="inv">
+          <li><b>Bessel table:</b> count the significant pairs n, then B = 2nf<sub>m</sub>.</li>
+          <li><b>Carson's rule</b> (about 98 % of the power): <span class="mono">B ≈ 2(Δf + f<sub>m</sub>)</span>.</li>
+        </ol>
+        <p>Wideband FM broadcast: 2(75 + 15) = 180 kHz, so stations are spaced 200 kHz apart. <b>Narrowband FM</b> (β &lt; about 0.5, as in two-way radio) has just one significant pair, so B ≈ 2f<sub>m</sub>, the same as AM.</p>
+      </div>
+      <div class="card">
+        <h2>Power and the carrier null</h2>
+        <p>The amplitude of an FM signal never changes, so its <b>total power stays the same</b> whatever the modulation. Modulation just shares it out: power moves from the carrier into the side frequencies.</p>
+        <p>At some values of β the carrier term J<sub>0</sub> is zero and the carrier disappears completely. The first <b>carrier null</b> is at <b>β = 2.405</b> (then 5.52, 8.65 …). With a spectrum analyser this is an accurate way to set or measure deviation: Δf = 2.405 × f<sub>m</sub>. You'll use it in practical P3.</p>
+        <h3>FM compared with AM</h3>
+        <table class="tt"><thead><tr><th></th><th>AM</th><th>FM</th></tr></thead><tbody>
+          <tr><td>Bandwidth</td><td>narrow (2f<sub>m</sub>)</td><td>wide (Carson)</td></tr>
+          <tr><td>Noise performance</td><td>poorer: noise adds to the amplitude</td><td>better: a limiter strips amplitude noise</td></tr>
+          <tr><td>Transmitter</td><td>power varies; needs linear amplifiers</td><td>constant power; efficient class C amplifiers</td></tr>
+          <tr><td>Typical use</td><td>LW/MW broadcast, airband</td><td>VHF broadcast, two-way radio</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NOISE ================= -->
+<section class="view" id="vNz" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Thermal (Johnson) noise</h2>
+        <p>Every resistor generates a small random noise voltage, because its electrons move about with heat. It is spread evenly across all frequencies (<b>white noise</b>), so the more <b>bandwidth</b> a circuit has, the more noise gets through.</p>
+        <p class="big mono" style="text-align:center">V<sub>n</sub> = √(4kTRB) &nbsp;&nbsp; P<sub>n</sub> = kTB</p>
+        <table class="tt"><tbody>
+          <tr><td>k</td><td style="text-align:left">Boltzmann's constant, 1.38 × 10<sup>−23</sup> J/K</td></tr>
+          <tr><td>T</td><td style="text-align:left">temperature in <b>kelvin</b>: K = °C + 273</td></tr>
+          <tr><td>R</td><td style="text-align:left">resistance in ohms</td></tr>
+          <tr><td>B</td><td style="text-align:left">bandwidth in hertz</td></tr></tbody></table>
+        <div class="warn"><b>Common mistakes:</b> forgetting to convert °C to kelvin; entering kHz as Hz; forgetting the square root. Write every value in standard form before you start.</div>
+        <p>P<sub>n</sub> = kTB is the noise power a resistor delivers into a matched load, whatever its resistance. At room temperature it is −174 dBm per hertz of bandwidth.</p>
+      </div>
+      <div class="card">
+        <h2>Noise calculator</h2>
+        <div class="row">
+          <label class="f">R<select id="nzR"><option value="1e3">1 kΩ</option><option value="1e4">10 kΩ</option><option value="5e4">50 kΩ</option><option value="1e5" selected>100 kΩ</option><option value="4.7e5">470 kΩ</option><option value="2.2e6">2.2 MΩ</option></select></label>
+          <label class="f">B<select id="nzB"><option value="1e3">1 kHz</option><option value="5e3">5 kHz</option><option value="1e4" selected>10 kHz</option><option value="2e5">200 kHz</option><option value="6e6">6 MHz</option></select></label>
+          <label class="f">T<select id="nzT"><option value="-20">−20 °C</option><option value="17">17 °C</option><option value="20" selected>20 °C</option><option value="60">60 °C</option><option value="150">150 °C</option></select></label>
+        </div>
+        <div id="nzOut" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Signal-to-noise ratio and noise figure</h2>
+        <p class="big mono" style="text-align:center">SNR(dB) = 10 log(P<sub>s</sub>/P<sub>n</sub>) = 20 log(V<sub>s</sub>/V<sub>n</sub>)</p>
+        <p>Every amplifier adds some noise of its own, so the SNR at its output is <b>worse</b> than at its input. The <b>noise factor</b> F measures how much worse:</p>
+        <p class="big mono" style="text-align:center">F = SNR<sub>in</sub> ÷ SNR<sub>out</sub> (ratios) &nbsp;&nbsp; NF = 10 log F (dB)</p>
+        <p class="hint">With both SNRs in dB: NF = SNR<sub>in</sub>(dB) − SNR<sub>out</sub>(dB). A perfect amplifier has F = 1 and NF = 0 dB. The first stage of a receiver (the RF amplifier) matters most, so it is designed for low noise.</p>
+      </div>
+      <div class="card">
+        <h2>Information rate and bandwidth</h2>
+        <p>Sending information faster means the signal has to change faster. Faster changes contain higher frequencies, so the signal needs <b>more bandwidth</b>. Try it with a stream of data pulses:</p>
+        <label class="f">Data rate = <b id="drV"></b><input type="range" id="dr" min="1" max="8" step="1" value="2"></label>
+        <div class="scope" style="margin-top:8px"><svg id="drSvg" viewBox="0 0 500 230"></svg></div>
+        <p id="drTxt" class="hint"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRACTICALS ================= -->
+<section class="view" id="vLab" hidden>
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Your name (for your lab record)<input type="text" id="lname" placeholder="First name and surname" style="min-width:240px"></label>
+        <div class="seg" id="pSeg"></div>
+      </div>
+      <div class="hint" id="pProg"></div>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Each learner gets their own equipment values, generated from your name, so enter it before you start. Write your readings in your lab book too.</p>
+  </div>
+  <div id="pBody"></div>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section class="view" id="vPr" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card quiz" id="prob"></div>
+    <div class="col">
+      <div class="card"><h2>Topic</h2><div class="seg" id="probSeg" style="flex-wrap:wrap"><button data-t="mix">Mixed</button><button data-t="am">AM</button><button data-t="fm">FM</button><button data-t="nz">Noise</button><button data-t="cn">Concepts</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="probScore">0 / 0</b></p></div>
+      <div class="card"><h2>Exam technique</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Write the formula, then the values in <b>standard form</b> (3 kHz = 3 × 10<sup>3</sup> Hz).</li>
+        <li>Convert °C to kelvin and percentages to decimals (m = 60 % → 0.6) first.</li>
+        <li>The options are often far apart, e.g. pV vs µV. Check the power of ten of your answer.</li>
+        <li>Wrong options are usually common mistakes, so being close to one isn't proof you're right.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Learning material for EAL QET3-057 Radio and Radar Principles. Practice questions are written for this site; they are not the assessment papers. Your work is saved in this browser only.</footer>
+<script>const PAGE_KEY = "mod";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q57.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q57.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q57.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol></div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q57.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('input.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-057 Radio and Radar Principles</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p><h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+const GEN_MOD = {
+  am: [
+    () => { const m = pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.75, 0.8, 0.9]), Vx = rr(6, 20, 1), Vn = +(Vx * (1 - m) / (1 + m)).toFixed(2), mm = (Vx - Vn) / (Vx + Vn);
+      return { q: `An AM waveform on a scope has a maximum peak-to-peak envelope of ${Vx} V and a minimum of ${Vn} V. What is the depth of modulation?`, a: fmtP(mm), o: [fmtP((Vx - Vn) / Vx), fmtP(Vn / Vx), fmtP(Math.min(0.99, (Vx - Vn) / (2 * Vx)))], sol: `m = (V<sub>max</sub> − V<sub>min</sub>) ÷ (V<sub>max</sub> + V<sub>min</sub>) = (${Vx} − ${Vn}) ÷ (${Vx} + ${Vn}) = ${T_(Vx - Vn)} ÷ ${T_(Vx + Vn)} = ${T_(mm)} = ${fmtP(mm)}` }; },
+    () => { const Pc = pick([50, 120, 250, 400, 600, 800, 1500, 2500, 4000]), m = pick([0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 1]), Pt = Pc * (1 + m * m / 2);
+      return { q: `A transmitter has an unmodulated carrier power of ${si(Pc, 'W')}. It is amplitude modulated to a depth of ${Math.round(m * 100)} %. What is the total transmitted power?`, a: si(Pt, 'W'), o: [si(Pc * (1 + m * m), 'W'), si(Pc * (1 + m * m / 4), 'W'), si(Pc * (1 + m / 2), 'W'), si(Pc * m * m / 2, 'W'), si(Pc * (1 + m), 'W')], sol: `P<sub>t</sub> = P<sub>c</sub>(1 + m²/2) = ${si(Pc, 'W')} × (1 + ${m}²/2) = ${si(Pc, 'W')} × ${T_(1 + m * m / 2)} = ${si(Pt, 'W')}` }; },
+    () => { const m = pick([0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 1]), e = m * m / (2 + m * m);
+      return { q: `What is the modulation efficiency (fraction of total power in the sidebands) of an AM wave modulated to ${Math.round(m * 100)} %?`, a: fmtP(e), o: [fmtP(m * m / 2), fmtP(m * m / (1 + m * m)), fmtP(m / (2 + m)), fmtP(m / 2), fmtP(m * m / 4), fmtP(2 * m * m / (2 + m * m)), fmtP(m * m / (2 + m * m) / 2)], sol: `η = m² ÷ (2 + m²) = ${T_(m * m)} ÷ ${T_(2 + m * m)} = ${T_(e)} = ${fmtP(e)}` }; },
+    () => { const Pc = pick([200, 300, 500, 900, 1200, 2000]), m = pick([0.4, 0.5, 0.6, 0.8, 1]), each = Pc * m * m / 4;
+      return { q: `A ${si(Pc, 'W')} carrier is modulated to m = ${m}. What is the power in <b>each</b> sideband?`, a: si(each, 'W'), o: [si(Pc * m * m / 2, 'W'), si(Pc * m / 4, 'W'), si(Pc * m * m, 'W'), si(Pc * m * m / 8, 'W'), si(Pc * (1 + m * m / 2) / 2, 'W')], sol: `Each sideband = P<sub>c</sub> m²/4 = ${Pc} × ${T_(m * m)} ÷ 4 = ${si(each, 'W')}` }; },
+    () => { const fc = pick([198, 531, 693, 909, 1089, 1215, 1458]), fm = pick([3, 4, 4.5, 5, 6]);
+      return { q: `A ${fc} kHz carrier is amplitude modulated by audio up to ${fm} kHz. What range of frequencies does the signal occupy?`, a: `${fc - fm} to ${fc + fm} kHz`, o: [`${fc} to ${fc + fm} kHz`, `${fc - 2 * fm} to ${fc + 2 * fm} kHz`, `${fc - fm / 2} to ${fc + fm / 2} kHz`], sol: `Lower sideband reaches f<sub>c</sub> − f<sub>m</sub> = ${fc - fm} kHz; upper reaches f<sub>c</sub> + f<sub>m</sub> = ${fc + fm} kHz. Bandwidth = 2f<sub>m</sub> = ${2 * fm} kHz.` }; },
+    () => { const Ic = pick([2, 3, 4, 5, 6, 8]), m = pick([0.4, 0.6, 0.8, 0.9, 1]), It = Ic * Math.sqrt(1 + m * m / 2);
+      return { q: `The aerial current of an AM transmitter is ${Ic} A unmodulated. What is it when modulated to ${Math.round(m * 100)} %?`, a: si(It, 'A'), o: [si(Ic * (1 + m * m / 2), 'A'), si(Ic * (1 + m), 'A'), si(Ic * Math.sqrt(1 + m * m), 'A')], sol: `I<sub>t</sub> = I<sub>c</sub>√(1 + m²/2) = ${Ic} × √${T_(1 + m * m / 2)} = ${si(It, 'A')}` }; },
+    () => { const Ic = pick([4, 5, 8, 10]), m = pick([0.4, 0.6, 0.8]), It = +(Ic * Math.sqrt(1 + m * m / 2)).toFixed(2), mm = Math.sqrt(2 * ((It / Ic) ** 2 - 1));
+      return { q: `An aerial current rises from ${Ic} A to ${It} A when the carrier is modulated by a single tone. What is the modulation depth?`, a: fmtP(mm), o: [fmtP((It - Ic) / Ic), fmtP(Math.sqrt((It / Ic) ** 2 - 1)), fmtP(2 * (It - Ic) / Ic)], sol: `(I<sub>t</sub>/I<sub>c</sub>)² = 1 + m²/2 → m = √(2((I<sub>t</sub>/I<sub>c</sub>)² − 1)) = √(2 × (${T_((It / Ic) ** 2)} − 1)) = ${T_(mm)} = ${fmtP(mm)}` }; }
+  ],
+  fm: [
+    () => { const fm = pick([2, 2.5, 4, 5, 8, 10]), df = pick([5, 12.5, 15, 20, 25, 40, 50, 75].filter(d => d / fm !== 5 || fm !== 15)), b = df / fm;
+      return { q: `An FM signal has a peak deviation of ${df} kHz when modulated by a ${fm} kHz tone. What is the modulation index?`, a: String(T_(b)), o: [String(T_(fm / df)), String(T_(2 * b)), String(T_(df * fm)), String(T_(b / 2)), String(T_(df + fm))], sol: `β = Δf ÷ f<sub>m</sub> = ${df} ÷ ${fm} = ${T_(b)}` }; },
+    () => { const fm = pick([3, 4, 5, 8, 10, 12]), df = pick([10, 15, 20, 30, 50, 60]), B = 2 * (df + fm);
+      return { q: `Using Carson's rule, estimate the bandwidth of an FM signal with ${df} kHz deviation and a highest audio frequency of ${fm} kHz.`, a: `${B} kHz`, o: [`${2 * df} kHz`, `${df + fm} kHz`, `${2 * fm} kHz`, `${2 * df + fm} kHz`, `${4 * (df + fm)} kHz`], sol: `B ≈ 2(Δf + f<sub>m</sub>) = 2(${df} + ${fm}) = ${B} kHz` }; },
+    () => { const sw = pick([20, 30, 50, 80, 120]), fm = pick([2, 4, 5]), df = sw / 2;
+      return { q: `An FM carrier swings over a total range of ${sw} kHz with a ${fm} kHz modulating tone. What is the modulation index?`, a: String(T_(df / fm)), o: [String(T_(sw / fm)), String(T_(fm / df)), String(T_(df / fm / 2))], sol: `Carrier swing = 2Δf, so Δf = ${sw} ÷ 2 = ${df} kHz. β = ${df} ÷ ${fm} = ${T_(df / fm)}` }; },
+    () => { const fm = pick([1.5, 2, 3, 4, 6]), df = 2.405 * fm;
+      return { q: `On a spectrum analyser, the carrier of an FM signal first disappears when the modulating frequency is ${fm} kHz. What is the deviation?`, a: si(df * 1e3, 'Hz'), o: [si(fm * 1e3, 'Hz'), si(5.52 * fm * 1e3, 'Hz'), si(fm / 2.405 * 1e3, 'Hz')], sol: `The first carrier null is at β = 2.405, so Δf = 2.405 × ${fm} kHz = ${T_(df)} kHz.` }; },
+    () => { const b = pick([1, 2, 3, 4]), fm = pick([2, 3, 5]); let n = 0; for (let i = 1; i < 20; i++) if (Math.abs(J(i, b)) >= 0.01) n = i;
+      return { q: `An FM signal has β = ${b} with a ${fm} kHz tone. Using the Bessel table (significant = 1 % or more), what bandwidth does it occupy?`, a: `${2 * n * fm} kHz`, o: [`${2 * (b * fm + fm)} kHz`, `${2 * fm} kHz`, `${2 * (n + 2) * fm} kHz`].filter(x => x !== `${2 * n * fm} kHz`).concat([`${n * fm} kHz`]), sol: `At β = ${b} the table gives ${n} significant pairs (J<sub>${n}</sub> ≥ 0.01). B = 2nf<sub>m</sub> = 2 × ${n} × ${fm} = ${2 * n * fm} kHz.` }; }
+  ],
+  nz: [
+    () => { const R0 = pick([10e3, 47e3, 100e3, 220e3, 2.2e6, 4.7e6]), B = pick([2e3, 5e3, 10e3, 20e3, 100e3]), Tc = pick([17, 20, 25, 37, 50, 80]), V = Math.sqrt(4 * K * (Tc + 273) * R0 * B);
+      return { q: `Calculate the thermal noise voltage of a ${si(R0, 'Ω')} resistor at ${Tc} °C over a ${si(B, 'Hz')} bandwidth. (k = 1.38 × 10<sup>−23</sup> J/K)`, a: si(V, 'V'), o: [si(Math.sqrt(4 * K * Tc * R0 * B), 'V'), si(Math.sqrt(4 * K * (Tc + 273) * R0 * B / 1000), 'V'), si(4 * K * (Tc + 273) * R0 * B * 1e6, 'V')], sol: `T = ${Tc} + 273 = ${Tc + 273} K. V<sub>n</sub> = √(4kTRB) = √(4 × 1.38×10<sup>−23</sup> × ${Tc + 273} × ${R0.toExponential(1)} × ${B.toExponential(1)}) = √(${(4 * K * (Tc + 273) * R0 * B).toExponential(3)}) = ${si(V, 'V')}` }; },
+    () => { const B = pick([10e3, 200e3, 1e6, 6e6, 8e6]), Tc = pick([17, 20, 27, 290 - 273]), P = K * (Tc + 273) * B;
+      return { q: `What is the thermal noise power available over a ${si(B, 'Hz')} bandwidth at ${Tc} °C?`, a: sci(P) + ' W', o: [sci(K * Tc * B) + ' W', sci(4 * P) + ' W', sci(P * 1e3) + ' W'], sol: `P<sub>n</sub> = kTB = 1.38×10<sup>−23</sup> × ${Tc + 273} × ${B.toExponential(1)} = ${sci(P)} W` }; },
+    () => { const Vs = pick([2, 5, 10, 20, 50]), Vn = pick([10, 20, 50, 100]) * 1e-3, r = 20 * Math.log10(Vs * 1e-3 / (Vn * 1e-3));
+      return { q: `A receiver output contains ${Vs} mV of signal and ${si(Vn * 1e-3, 'V')} of noise. What is the signal-to-noise ratio?`, a: `${T_(r)} dB`, o: [`${T_(r / 2)} dB`, `${T_(Vs / Vn / 1000 * 1e3)} dB`, `${T_(r + 6)} dB`], sol: `With voltages use 20 log: SNR = 20 log(${Vs} mV ÷ ${si(Vn * 1e-3, 'V')}) = 20 log ${T_(Vs / Vn)} = ${T_(r)} dB` }; },
+    () => { const si_ = pick([30, 35, 40, 45, 50]), nf = pick([2, 3, 4, 6, 8, 10]), so = si_ - nf, F = Math.pow(10, nf / 10);
+      return { q: `An amplifier has an input SNR of ${si_} dB and an output SNR of ${so} dB. What is its noise factor F (as a ratio)?`, a: String(T_(F)), o: [String(nf), String(T_(si_ / so)), String(T_(Math.pow(10, nf / 20))), String(T_(Math.pow(10, nf / 10) * 2)), String(T_(nf / 10))], sol: `NF = ${si_} − ${so} = ${nf} dB. F = 10<sup>NF/10</sup> = 10<sup>${nf / 10}</sup> = ${T_(F)}` }; }
+  ]
+};
+
+const amPic = m => { let p = []; for (let x = 0; x <= 300; x += 0.5) { const th = 2 * Math.PI * 2 * x / 300 + 0.4, e = Math.max(0, 1 + m * Math.cos(th)); p.push(`${x},${(60 - e * 24 * Math.cos(2 * Math.PI * 34 * x / 300)).toFixed(1)}`); } return `<svg viewBox="0 0 300 120" style="width:100%;max-width:360px;display:block;margin:8px auto;background:#0b1416;border-radius:8px"><line x1="0" y1="60" x2="300" y2="60" stroke="#22383d"/><polyline points="${p.join(' ')}" fill="none" stroke="#facc15" stroke-width="1.1"/></svg>`; };
+const specPic = k => { const L = { am: [[0, 1], [-1, .35], [1, .35]], dsb: [[-1, .6], [1, .6]], ssb: [[1, .7]], fm: [[0, .3], [-1, .55], [1, .55], [-2, .45], [2, .45], [-3, .25], [3, .25], [-4, .1], [4, .1]] }[k]; return `<svg viewBox="0 0 300 110" style="width:100%;max-width:360px;display:block;margin:8px auto;background:#0b1416;border-radius:8px"><line x1="150" y1="0" x2="150" y2="110" stroke="#22383d" stroke-dasharray="3 3"/><text x="153" y="12" style="font:500 9px monospace;fill:#8fb3ad">f_c</text>${L.map(([n, a]) => `<line x1="${150 + n * 28}" y1="100" x2="${150 + n * 28}" y2="${100 - a * 80}" stroke="#22d3ee" stroke-width="3"/>`).join('')}<line x1="0" y1="100" x2="300" y2="100" stroke="#8fb3ad"/></svg>`; };
+GEN_MOD.am.push(
+  () => { const [m, a] = pick([[pick([0.3, 0.45, 0.6, 0.75]), 'Normal AM with m less than 1'], [1, '100 % modulation (m = 1)'], [pick([1.4, 1.7]), 'Over-modulation (m greater than 1)'], [0, 'An unmodulated carrier']]); return { q: `What does this oscilloscope trace show?${amPic(m)}`, a, o: ['Normal AM with m less than 1', '100 % modulation (m = 1)', 'Over-modulation (m greater than 1)', 'An unmodulated carrier'].filter(x => x !== a), sol: m === 0 ? 'Constant amplitude: no modulation.' : m < 1 ? 'The envelope never reaches zero, so m is less than 1. Estimate it from (V<sub>max</sub> − V<sub>min</sub>) ÷ (V<sub>max</sub> + V<sub>min</sub>).' : m === 1 ? 'The envelope just touches zero at its troughs: m = 1.' : 'The carrier is cut off (flat gaps) for part of each audio cycle: over-modulation, causing distortion and splatter.' }; },
+  () => { const [k, a] = pick([['am', 'Full-carrier AM (DSB)'], ['dsb', 'DSB suppressed carrier'], ['ssb', 'Single sideband (SSB)'], ['fm', 'Wideband FM']]); return { q: `A transmitter is modulated with a single audio tone. Which type of modulation gives this spectrum?${specPic(k)}`, a, o: ['Full-carrier AM (DSB)', 'DSB suppressed carrier', 'Single sideband (SSB)', 'Wideband FM'].filter(x => x !== a), sol: { am: 'Carrier plus one side frequency each side: ordinary AM.', dsb: 'Two side frequencies but no carrier: double sideband, suppressed carrier.', ssb: 'Only one side frequency: single sideband.', fm: 'Many side frequencies spaced f<sub>m</sub> apart: FM with a high modulation index.' }[k] }; }
+);
+GEN_MOD.cn = [
+  CQ('Why is audio modulated onto a radio-frequency carrier instead of being radiated directly?', 'Aerials of practical size only radiate efficiently at high frequencies, and many stations can share the spectrum on different carriers', ['Audio frequencies travel faster than RF', 'Modulation removes noise from the audio', 'It reduces the transmitter power needed to zero'], 'An efficient aerial is a sizeable fraction of a wavelength; audio wavelengths are many kilometres. Separate carriers allow frequency-division of the spectrum.'),
+  CQ('Doubling the rate at which information is sent will…', 'require roughly twice the bandwidth', ['halve the bandwidth needed', 'not affect the bandwidth', 'require four times the power but no extra bandwidth'], 'Faster changes need higher frequency components, so bandwidth is proportional to the information rate.'),
+  CQ('In AM, which part of the signal carries the information?', 'The sidebands', ['The carrier', 'The DC component', 'The aerial current'], 'The carrier is the same whether or not there is modulation.'),
+  CQ('What happens to the bandwidth of an AM signal if the highest audio frequency is doubled?', 'It doubles', ['It halves', 'It stays the same', 'It increases fourfold'], 'B = 2 f_m(max).'),
+  CQ('What happens to the total power of an FM signal as the deviation increases?', 'It stays the same', ['It increases', 'It decreases', 'It doubles'], 'FM has constant amplitude; power is only redistributed between carrier and side frequencies.'),
+  CQ('Why does wideband FM give better noise performance than AM?', 'Amplitude noise can be removed by a limiter and the wide deviation gives a signal-to-noise improvement', ['FM uses less bandwidth', 'FM transmitters use more power', 'FM signals are reflected by the ionosphere'], 'FM trades bandwidth for SNR.'),
+  CQ('What is the main advantage of SSB over full-carrier AM?', 'It needs half the bandwidth and no power is wasted in the carrier', ['It is simpler to demodulate', 'It gives better audio quality for music', 'It can use class C amplifiers'], 'One sideband only, no carrier.'),
+  CQ('Thermal noise voltage in a resistor increases with…', 'resistance, temperature and bandwidth', ['frequency only', 'signal level', 'current only'], 'V_n = √(4kTRB).'),
+  CQ('A receiver\'s noise figure tells you…', 'how much the receiver degrades the signal-to-noise ratio', ['the receiver\'s bandwidth', 'the image rejection ratio', 'the maximum input signal'], 'NF = SNR_in − SNR_out (dB).'),
+  CQ('In FM, the modulation index β is…', 'the peak deviation divided by the modulating frequency', ['the carrier frequency divided by the deviation', 'always less than 1', 'the ratio of sideband to carrier power'], 'β = Δf / f_m.'),
+  CQ('Carson\'s rule estimates…', 'the bandwidth containing about 98 % of an FM signal\'s power', ['the noise figure of an FM receiver', 'the efficiency of an AM transmitter', 'the image frequency of a superhet'], 'B ≈ 2(Δf + f_m).'),
+  CQ('An AM transmitter is over-modulated. A likely consequence is…', 'distortion and interference to adjacent channels', ['a reduction in bandwidth', 'improved efficiency', 'a lower carrier frequency'], 'Over-modulation creates extra side frequencies (splatter).')
+];
+
+/* AM envelope with clipping (real over-modulated transmitter) */
+const amEnv = (m, th) => Math.max(0, 1 + m * Math.cos(th));
+function amLines(m) { /* Fourier of clipped envelope: returns [a0, a1, a2...] */ const N = 512, out = []; for (let k = 0; k <= 6; k++) { let s = 0; for (let i = 0; i < N; i++) { const th = 2 * Math.PI * i / N; s += amEnv(m, th) * Math.cos(k * th); } out.push(k ? 2 * s / N : s / N); } return out; }
+function amWave(m, w, h, yc, scale, cycles = 2, carr = 70) { let p = []; for (let x = 0; x <= w; x += 1) { const th = 2 * Math.PI * cycles * x / w, e = amEnv(m, th), c = (x % 2 ? -1 : 1) * Math.abs(Math.cos(Math.PI * carr * x / w * 2)) ** 0.15; p.push(`${x},${(yc - e * scale * c).toFixed(1)}`); } return p.join(' '); }
+function amWaveDense(m, w, yc, scale, cycles = 2) { /* filled look: alternate +/- envelope each pixel */ const p = []; for (let x = 0; x <= w; x += 1.5) { const th = 2 * Math.PI * cycles * x / w, e = amEnv(m, th); p.push(`${x.toFixed(1)},${(yc - (Math.round(x / 1.5) % 2 ? -1 : 1) * e * scale).toFixed(1)}`); } return p.join(' '); }
+/* ================= AM theory ================= */
+function renderAM() {
+  const m = +$('amM').value, fm = +$('amF').value; $('amMv').textContent = `${m.toFixed(2)} (${Math.round(m * 100)} %)`; $('amFv').textContent = `${fm} kHz`;
+  let s = grid(500, 250, 10, 5), sc = 42;
+  const pts = []; for (let x = 0; x <= 500; x += 0.5) { const th = 2 * Math.PI * 2 * x / 500; pts.push(`${x},${(125 - amEnv(m, th) * sc * Math.cos(2 * Math.PI * 60 * x / 500)).toFixed(1)}`); }
+  s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1.1"/>`;
+  const e1 = [], e2 = []; for (let x = 0; x <= 500; x += 2) { const th = 2 * Math.PI * 2 * x / 500, e = amEnv(m, th); e1.push(`${x},${(125 - e * sc).toFixed(1)}`); e2.push(`${x},${(125 + e * sc).toFixed(1)}`); }
+  s += `<polyline points="${e1.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1.4" stroke-dasharray="5 4"/><polyline points="${e2.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  s += txt(6, 14, `AM wave (yellow) · envelope (cyan dashed) · ${(1 / fm / 5).toFixed(2)} ms/div`);
+  $('amScope').innerHTML = s;
+  // spectrum
+  const a = amLines(m), fc = 1000, span = 50, x0 = 250, px = 200 / 25;
+  let sp = grid(500, 180, 10, 4) + txt(6, 14, `Spectrum analyser · linear · centre ${fc} kHz · ${(span / 10).toFixed(0)} kHz/div`);
+  const bar = (f, v, lab, col) => { const x = x0 + (f - fc) * (500 / span), y = 170 - v * 120; return `<line x1="${x}" y1="170" x2="${x}" y2="${y}" stroke="${col}" stroke-width="3"/>` + (lab ? txt(x, y - 5, lab, col, 'middle', 10) : ''); };
+  sp += bar(fc, a[0], 'fc', SC.y);
+  for (let k = 1; k <= 6; k++) if (a[k] > 0.004 && fm * k < 25) { sp += bar(fc + k * fm, a[k] / 2, k === 1 ? 'USF' : '', k === 1 ? SC.c : '#f87171') + bar(fc - k * fm, a[k] / 2, k === 1 ? 'LSF' : '', k === 1 ? SC.c : '#f87171'); }
+  sp += `<line x1="${x0 - fm * 10}" y1="190" x2="${x0 + fm * 10}" y2="190" stroke="${SC.g}" stroke-width="1.5"/><path d="M${x0 - fm * 10},186 v8 M${x0 + fm * 10},186 v8" stroke="${SC.g}" stroke-width="1.5"/>` + txt(x0, 186, `B = ${2 * fm} kHz`, SC.g, 'middle', 10);
+  $('amSpec').innerHTML = sp;
+  const mm = Math.min(m, 1), Pt = 1 + mm * mm / 2, eta = mm * mm / (2 + mm * mm);
+  $('amRead').innerHTML = `<div>V<sub>max</sub> / V<sub>min</sub> (E<sub>c</sub> = 1)<b>${(2 * (1 + m)).toFixed(2)} / ${(2 * Math.max(0, 1 - m)).toFixed(2)}</b></div><div>Side frequency amplitude<b>${(m / 2).toFixed(3)} E<sub>c</sub></b></div><div>Bandwidth<b>${2 * fm} kHz</b></div><div>P<sub>t</sub> ÷ P<sub>c</sub><b>${m <= 1 ? Pt.toFixed(3) : '—'}</b></div><div>Efficiency η<b>${m <= 1 ? (eta * 100).toFixed(1) + ' %' : '—'}</b></div>`;
+  $('amWarn').innerHTML = m > 1 ? `<div class="warn"><b>Over-modulated (m &gt; 1).</b> The carrier is cut off for part of each audio cycle (flat gaps on the scope). The envelope is no longer the shape of the audio, and extra side frequencies (red) appear at f<sub>c</sub> ± 2f<sub>m</sub>, ± 3f<sub>m</sub> …, which widens the bandwidth and causes interference.</div>` : m === 0 ? `<div class="tip">m = 0: an unmodulated carrier, a single line on the spectrum.</div>` : m === 1 ? `<div class="tip">m = 1 (100 %): the envelope just touches zero. This is the maximum before distortion.</div>` : '';
+}
+['amM', 'amF'].forEach(id => $(id).oninput = renderAM);
+/* ================= FM theory ================= */
+function renderFM() {
+  const df = +$('fmD').value, fm = +$('fmF').value, b = df / fm; $('fmDv').textContent = `${df} kHz`; $('fmFv').textContent = `${fm} kHz`;
+  let s = grid(500, 200, 10, 4), ph = 0, p = [], fcv = 26, dv = 13 * Math.min(1, df / 40);
+  for (let x = 0; x <= 500; x += 0.5) { const u = x / 500, f = fcv + dv * Math.cos(2 * Math.PI * 2 * u); ph += 2 * Math.PI * f * 0.5 / 500; p.push(`${x},${(100 - 70 * Math.cos(ph)).toFixed(1)}`); }
+  s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1.2"/>` + txt(6, 14, 'FM wave: constant amplitude, frequency follows the audio (deviation exaggerated)');
+  $('fmScope').innerHTML = s;
+  const span = 120, x0 = 250, k = 500 / span; let sp = grid(500, 200, 12, 4) + txt(6, 14, `linear · centre f<tspan>c</tspan> · 10 kHz/div · β = ${b.toFixed(2)}`);
+  let n = 0, pw = 0; const N = Math.ceil(b + 12);
+  for (let i = -N; i <= N; i++) { const a = Math.abs(J(Math.abs(i), b)), x = x0 + i * fm * k; pw += a * a; if (Math.abs(i * fm) > span / 2) continue; const sig = a >= 0.01; if (sig && i > 0) n = Math.max(n, i); sp += `<line x1="${x}" y1="190" x2="${x}" y2="${(190 - a * 165).toFixed(1)}" stroke="${i === 0 ? SC.y : SC.c}" stroke-width="2.4" opacity="${sig ? 1 : .28}"/>`; }
+  for (let i = 1; i <= N; i++) if (Math.abs(J(i, b)) >= 0.01) n = Math.max(n, i);
+  const carson = 2 * (df + fm);
+  sp += `<path d="M${x0 - carson / 2 * k},196 H${x0 + carson / 2 * k}" stroke="${SC.g}" stroke-width="1.5"/>` + txt(x0, 214, `Carson: ${carson} kHz`, SC.g, 'middle', 10);
+  $('fmSpec').innerHTML = sp.replace('<tspan>c</tspan>', 'c');
+  $('fmRead').innerHTML = `<div>β = Δf ÷ f<sub>m</sub><b>${b.toFixed(2)}</b></div><div>Significant pairs n<b>${n}</b></div><div>Bandwidth 2nf<sub>m</sub><b>${2 * n * fm} kHz</b></div><div>Carson 2(Δf + f<sub>m</sub>)<b>${carson} kHz</b></div><div>Carrier J<sub>0</sub>(β)<b>${J(0, b).toFixed(3)}${Math.abs(J(0, b)) < 0.02 && b > 1 ? ' (null!)' : ''}</b></div><div>Total power Σ J<sub>n</sub>²<b>${pw.toFixed(3)}</b></div>`;
+}
+['fmD', 'fmF'].forEach(id => $(id).oninput = renderFM);
+{
+  const B = [0.25, 0.5, 1, 1.5, 2, 2.405, 3, 4, 5, 6];
+  $('besselTbl').innerHTML = `<table class="tt"><thead><tr><th>β</th>${[...Array(9)].map((_, i) => `<th>J<sub>${i}</sub></th>`).join('')}</tr></thead><tbody>${B.map(b => `<tr><td><b>${b}</b></td>${[...Array(9)].map((_, i) => { const v = J(i, b); return `<td style="${Math.abs(v) < 0.01 ? 'color:var(--mute);opacity:.45' : ''}">${Math.abs(v) < 0.005 ? '—' : v.toFixed(2)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+/* ================= Noise ================= */
+function renderNz() {
+  const R = +$('nzR').value, B = +$('nzB').value, Tc = +$('nzT').value, T = Tc + 273, V = Math.sqrt(4 * K * T * R * B), P = K * T * B;
+  $('nzOut').innerHTML = `<div class="work mono" style="font-size:14px;line-height:1.9">T = ${Tc} + 273 = ${T} K<br>V<sub>n</sub> = √(4 × 1.38×10<sup>−23</sup> × ${T} × ${R.toExponential(2).replace('e+', '×10^')} × ${B.toExponential(2).replace('e+', '×10^')})<br>V<sub>n</sub> = √(${(4 * K * T * R * B).toExponential(3)}) = <b>${si(V, 'V')}</b><br>P<sub>n</sub> = kTB = <b>${sci(P)} W</b> = ${(10 * Math.log10(P / 1e-3)).toFixed(1)} dBm</div>
+  <p class="hint">V<sub>n</sub> grows with the <b>square root</b> of R, T and B: four times the bandwidth gives twice the noise voltage. Noise power kTB grows in direct proportion to B.</p>`;
+}
+['nzR', 'nzB', 'nzT'].forEach(id => $(id).onchange = renderNz);
+const BITS = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1];
+function renderDR() {
+  const r = +$('dr').value; $('drV').textContent = `${r} kbit/s`;
+  let s = grid(500, 90, 10, 2), p = [], T = 4; // 4 ms window
+  for (let x = 0; x <= 500; x++) { const t = x / 500 * T, b = BITS[Math.floor(t * r) % BITS.length]; p.push(`${x},${b ? 18 : 72}`); }
+  s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/>` + txt(6, 86, `data, 0.4 ms/div`, SC.t, 'start', 10);
+  // spectrum sinc envelope 0..10 kHz
+  let q = [], yb = 220, sx = 500 / 10;
+  for (let x = 0; x <= 500; x++) { const f = x / sx, u = Math.PI * f / r, v = u === 0 ? 1 : Math.abs(Math.sin(u) / u); q.push(`${x},${(yb - v * 110).toFixed(1)}`); }
+  s += `<g transform="translate(0,0)"><rect y="100" width="500" height="130" fill="${SC.bg}"/>${[...Array(11)].map((_, i) => `<line x1="${i * 50}" y1="100" x2="${i * 50}" y2="230" stroke="${SC.grid}" stroke-width=".7"/>`).join('')}<rect x="0" y="105" width="${Math.min(500, r * sx)}" height="115" fill="${SC.g}" opacity=".12"/><polyline points="${q.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="2"/>${txt(6, 116, 'spectrum, 1 kHz/div', SC.t, 'start', 10)}${r * sx <= 495 ? txt(r * sx, 226, `${r} kHz`, SC.g, 'middle', 10) : ''}</g>`;
+  $('drSvg').innerHTML = s;
+  $('drTxt').innerHTML = `At ${r} kbit/s the shortest pulse lasts ${(1 / r).toFixed(r > 3 ? 3 : 2)} ms. Most of the signal's energy (shaded main lobe) lies below <b>${r} kHz</b>. Double the data rate and the pulses halve in width, so the bandwidth needed <b>doubles</b>.`;
+}
+$('dr').oninput = renderDR;
+/* ---------- P1: AM modulation index ---------- */
+PR.P1 = {
+  title: 'P1 · Measuring AM modulation index',
+  aim: 'Measure the modulation index of an AM signal in two ways (scope envelope and spectrum analyser) and see how it depends on the audio level.',
+  equip: ['AM signal generator: 500 kHz carrier, 1 kHz audio, audio level adjustable', 'Oscilloscope with voltage cursors (CH1, 2 V/div)', 'Spectrum analyser (linear scale) with peak marker'],
+  method: ['Set the audio level to the value in the first row of the table.', 'On the scope, put cursor Y1 on the highest point of the envelope and Y2 on the lowest point (bottom of the envelope). ΔV is V<sub>max</sub> (peak-to-peak). Record it.', 'Move the cursors to the narrowest part of the envelope (its "waist") to measure V<sub>min</sub> (peak-to-peak). Record it.', 'Calculate m = (V<sub>max</sub> − V<sub>min</sub>) ÷ (V<sub>max</sub> + V<sub>min</sub>).', 'On the spectrum analyser, use the marker to read the carrier amplitude E<sub>c</sub> and one side frequency amplitude E<sub>sf</sub>. Calculate m = 2E<sub>sf</sub> ÷ E<sub>c</sub>.', 'Repeat for the other audio levels.', 'Finally set the audio level to 5.0 V and observe both displays. Answer the questions.'],
+  rows: [1.0, 2.0, 3.0],
+  setup(r) { return { Ec: +(2.6 + r() * 0.8).toFixed(3), k: +(0.17 + r() * 0.06).toFixed(4) }; },
+  st: { va: 1.0 },
+  ui(c) {
+    return `<div class="card"><h3 style="margin-top:0">AM signal generator</h3><div class="row"><span class="chip">carrier 500 kHz</span><span class="chip">audio 1 kHz</span><label class="f" style="flex:1;min-width:220px">Audio level = <b id="p1va"></b><input type="range" id="p1lvl" min="0" max="5" step="0.1"></label></div></div>
+    <div class="card"><h3 style="margin-top:0">Oscilloscope · CH1 · 2 V/div · 0.2 ms/div</h3><div class="scope"><svg id="p1sc" viewBox="0 0 500 400" style="touch-action:none"></svg></div><div class="readout" id="p1scr"></div>${scBtns('p1')}</div>
+    <div class="card"><h3 style="margin-top:0">Spectrum analyser</h3><div class="scope"><svg id="p1sa" viewBox="0 0 500 240" style="cursor:crosshair"></svg></div><div class="readout" id="p1sar"></div>${saBtns('p1')}</div>`;
+  },
+  mount(c) {
+    const st = this.st, me = this;
+    me.sc = makeScope($('p1sc'), { h: 400, vdiv: 2, label: 'CH1 2 V/div · 0.2 ms/div · DC', read: $('p1scr'), cur: [60, 340] });
+    me.sa = makeSA($('p1sa'), { read: $('p1sar'), redraw: () => me.draw() });
+    me.sc.draw = () => me.draw();
+    $('p1lvl').value = st.va; $('p1lvl').oninput = () => { st.va = +$('p1lvl').value; me.draw(); };
+    me.draw();
+  },
+  draw() {
+    const c = this.c, m = c.k * this.st.va, sc = 50 / 2; $('p1va').textContent = this.st.va.toFixed(1) + ' V';
+    const p = []; for (let x = 0; x <= 500; x += 1.25) { const th = 2 * Math.PI * 2 * x / 500 + 0.6, e = c.Ec * amEnv(m, th); p.push(`${x.toFixed(2)},${(200 - (Math.round(x / 1.25) % 2 ? -1 : 1) * e * sc).toFixed(2)}`); }
+    this.sc.render(`<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1"/>`);
+    const a = amLines(m), jit = 1 + (hash(String(this.st.va)) % 100 - 50) / 20000, lines = [{ f: 0, v: c.Ec * a[0] * jit }];
+    for (let k = 1; k <= 4; k++) if (a[k] > 1e-4) { lines.push({ f: k, v: c.Ec * a[k] / 2 * jit }, { f: -k, v: c.Ec * a[k] / 2 * jit }); }
+    this.sa.render(lines, { fc: 0, span: 10, mode: 'lin', vmax: 4, fcLbl: '500 kHz', fAbs: f => (500 + f).toFixed(3) + ' kHz' });
+  },
+  table() {
+    return `<table class="tt"><thead><tr><th>Audio level (V)</th><th>V<sub>max</sub> p-p (V)</th><th>V<sub>min</sub> p-p (V)</th><th>m (scope)</th><th>E<sub>c</sub> (V)</th><th>E<sub>sf</sub> (V)</th><th>m (spectrum)</th></tr></thead><tbody>${this.rows.map((va, i) => `<tr><td>${va.toFixed(1)}</td>${['vx', 'vn', 'ms', 'ec', 'es', 'ma'].map(k => `<td data-c="P1:${i}${k}">${inp('P1', i + k, 70)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  },
+  check() {
+    const c = this.c, out = {};
+    this.rows.forEach((va, i) => { const m = c.k * va, g = k => num(R('P1', i + k)); out[i + 'vx'] = within(g('vx'), 2 * c.Ec * (1 + m), 0.03); out[i + 'vn'] = within(g('vn'), 2 * c.Ec * (1 - m), 0.12, false) || within(g('vn'), 2 * c.Ec * (1 - m), 0.04); out[i + 'ms'] = within(g('ms'), m, 0.025, false); out[i + 'ec'] = within(g('ec'), c.Ec, 0.02); out[i + 'es'] = within(g('es'), c.Ec * m / 2, 0.03); out[i + 'ma'] = within(g('ma'), m, 0.02, false); });
+    return out;
+  },
+  qs: [['How does the modulation index change as you increase the audio level? Use your results.', 'm is directly proportional to the audio level: doubling the audio level doubles m (the audio amplitude E<sub>m</sub> rises while E<sub>c</sub> stays fixed, and m = E<sub>m</sub>/E<sub>c</sub>).'],
+    ['Describe the scope and spectrum display with the audio level at 5.0 V. What has happened?', 'Depending on your generator, m is close to or above 1. Above 1 the carrier is cut off for part of each cycle (flat gaps on the scope), the envelope no longer matches the audio, and extra side frequencies appear at ±2 kHz, ±3 kHz …: over-modulation, causing distortion and a wider bandwidth.'],
+    ['Did the two methods agree? Which would be more accurate at small values of m, and why?', 'They should agree closely. At small m the envelope ripple is small and hard to read accurately with cursors, whereas the spectrum analyser measures the side frequency directly, so it is usually more accurate at low m.']]
+};
+/* ---------- P2: AM power and bandwidth ---------- */
+PR.P2 = {
+  title: 'P2 · AM power, efficiency and bandwidth',
+  aim: 'Measure the power in the carrier and sidebands of an AM signal, work out the modulation efficiency, and measure how bandwidth depends on the audio frequency.',
+  equip: ['AM signal generator: 500 kHz carrier into 50 Ω, audio level and frequency adjustable', 'Spectrum analyser in dBm (log) mode with marker'],
+  method: ['Part A: set the audio frequency to 1 kHz and the audio level to the first value in table A.', 'Use the marker to read the carrier, upper and lower side frequency powers in dBm.', 'Convert each to milliwatts: P(mW) = 10<sup>(dBm ÷ 10)</sup>.', 'Add the two side frequency powers to get P<sub>SB</sub>, then add the carrier to get P<sub>t</sub>.', 'Measured efficiency η = P<sub>SB</sub> ÷ P<sub>t</sub> × 100 %.', 'Find m from the difference between carrier and side frequency in dB: E<sub>sf</sub> ÷ E<sub>c</sub> = 10<sup>(difference ÷ 20)</sup>, and m = 2 × that ratio. Then work out the theoretical efficiency m² ÷ (2 + m²) × 100 %.', 'Repeat at the second audio level.', 'Part B: set the audio level to 2.5 V. For each audio frequency in table B, read the frequencies of the lower and upper side frequencies and calculate the bandwidth.'],
+  setup(r) { return { Ec: +(2.0 + r() * 1.2).toFixed(3), k: +(0.17 + r() * 0.06).toFixed(4) }; },
+  rowsA: [2.5, 4.0], rowsB: [2, 4.5],
+  st: { va: 2.5, fa: 1 },
+  ui() {
+    return `<div class="card"><h3 style="margin-top:0">AM signal generator · 500 kHz into 50 Ω</h3><div class="row"><label class="f">Audio level<select id="p2lvl">${[0, 1, 2.5, 4].map(v => `<option value="${v}">${v.toFixed(1)} V</option>`).join('')}</select></label><label class="f">Audio frequency<select id="p2fa">${[1, 2, 4.5].map(v => `<option value="${v}">${v} kHz</option>`).join('')}</select></label></div></div>
+    <div class="card"><h3 style="margin-top:0">Spectrum analyser · dBm</h3><div class="scope"><svg id="p2sa" viewBox="0 0 500 240" style="cursor:crosshair"></svg></div><div class="readout" id="p2sar"></div>${saBtns('p2')}</div>`;
+  },
+  mount() { const me = this; me.sa = makeSA($('p2sa'), { read: $('p2sar'), redraw: () => me.draw() }); $('p2lvl').value = me.st.va; $('p2fa').value = me.st.fa; $('p2lvl').onchange = () => { me.st.va = +$('p2lvl').value; me.draw(); }; $('p2fa').onchange = () => { me.st.fa = +$('p2fa').value; me.draw(); }; me.draw(); },
+  draw() {
+    const c = this.c, m = c.k * this.st.va, fa = this.st.fa, lines = [{ f: 0, v: c.Ec }];
+    if (m > 0) lines.push({ f: fa, v: c.Ec * m / 2 }, { f: -fa, v: c.Ec * m / 2 });
+    this.sa.render(lines, { fc: 0, span: 15, mode: 'db', ref: 30, floor: -60, fcLbl: '500 kHz', fAbs: f => (500 + f).toFixed(3) + ' kHz' });
+  },
+  table() {
+    const A = this.rowsA.map((va, i) => `<tr><td>${va.toFixed(1)}</td>${['pc', 'pu', 'pl', 'mc', 'ms', 'mt', 'em', 'm', 'et'].map(k => `<td data-c="P2:a${i}${k}">${inp('P2', 'a' + i + k, 64)}</td>`).join('')}</tr>`).join('');
+    const B = this.rowsB.map((f, i) => `<tr><td>${f}</td>${['lo', 'hi', 'bw'].map(k => `<td data-c="P2:b${i}${k}">${inp('P2', 'b' + i + k, 80)}</td>`).join('')}</tr>`).join('');
+    return `<h4>Table A · power (audio 1 kHz)</h4><div style="overflow-x:auto"><table class="tt"><thead><tr><th>Audio (V)</th><th>P<sub>c</sub> dBm</th><th>P<sub>USF</sub> dBm</th><th>P<sub>LSF</sub> dBm</th><th>P<sub>c</sub> mW</th><th>P<sub>SB</sub> mW</th><th>P<sub>t</sub> mW</th><th>η meas %</th><th>m</th><th>η theory %</th></tr></thead><tbody>${A}</tbody></table></div>
+      <h4>Table B · bandwidth (audio level 2.5 V)</h4><table class="tt"><thead><tr><th>Audio (kHz)</th><th>LSF (kHz)</th><th>USF (kHz)</th><th>Bandwidth (kHz)</th></tr></thead><tbody>${B}</tbody></table>`;
+  },
+  check() {
+    const c = this.c, out = {}, Pc = Math.pow(10, dBm(c.Ec) / 10);
+    this.rowsA.forEach((va, i) => { const m = c.k * va, Ps = Math.pow(10, dBm(c.Ec * m / 2) / 10), g = k => num(R('P2', 'a' + i + k)), eta = m * m / (2 + m * m) * 100;
+      out['a' + i + 'pc'] = within(g('pc'), dBm(c.Ec), 0.15, false); out['a' + i + 'pu'] = within(g('pu'), dBm(c.Ec * m / 2), 0.15, false); out['a' + i + 'pl'] = out['a' + i + 'pu'] && within(g('pl'), dBm(c.Ec * m / 2), 0.15, false);
+      out['a' + i + 'mc'] = within(g('mc'), Pc, 0.025); out['a' + i + 'ms'] = within(g('ms'), 2 * Ps, 0.03); out['a' + i + 'mt'] = within(g('mt'), Pc + 2 * Ps, 0.025);
+      out['a' + i + 'em'] = within(g('em'), eta, 1, false); out['a' + i + 'm'] = within(g('m'), m, 0.02, false); out['a' + i + 'et'] = within(g('et'), eta, 1, false); });
+    this.rowsB.forEach((f, i) => { const g = k => num(R('P2', 'b' + i + k)); out['b' + i + 'lo'] = within(g('lo'), 500 - f, 0.05, false); out['b' + i + 'hi'] = within(g('hi'), 500 + f, 0.05, false); out['b' + i + 'bw'] = within(g('bw'), 2 * f, 0.05, false); });
+    return out;
+  },
+  qs: [['Even at your higher audio level, what fraction of the total power carried the information? Why is AM called an inefficient system?', 'Only the sidebands carry information, and even at the higher level they hold only around a quarter (at most a third, at m = 1) of the total power. Most of the power goes into the carrier, which carries no information.'],
+    ['How did the bandwidth depend on the audio frequency? What bandwidth would speech limited to 4.5 kHz need?', 'Bandwidth = 2 × audio frequency, so it doubles when the audio frequency doubles. 4.5 kHz audio needs 9 kHz, which is why MW broadcast channels are 9 kHz apart.'],
+    ['Did changing the audio frequency change the sideband power? Explain.', 'No. The sideband power depends on m (the audio level), not the audio frequency. The audio frequency only changes where the side frequencies are.']]
+};
+/* ---------- P3: FM carrier null ---------- */
+PR.P3 = {
+  title: 'P3 · FM deviation by the carrier-null method',
+  aim: 'Use the first carrier null (β = 2.405) to measure the frequency deviation of an FM generator, find its deviation sensitivity, then compare the measured bandwidth with Carson\'s rule.',
+  equip: ['FM signal generator: 10.7 MHz carrier, audio frequency and level adjustable', 'Spectrum analyser in dBm mode with marker (the orange line marks 1 % of the unmodulated carrier, −40 dB)'],
+  method: ['Part A: set the audio frequency to 1 kHz and the audio level to 0 V. Put the marker on the carrier.', 'Slowly raise the audio level. The carrier falls as power moves into the side frequencies. Find the level where the carrier first disappears (lowest reading). Use the fine buttons. Record the audio level.', 'At this null β = 2.405, so Δf = 2.405 × f<sub>m</sub>. Calculate Δf, then the deviation sensitivity k = Δf ÷ audio level (kHz/V).', 'Repeat with a 2 kHz audio frequency. The two k values should agree.', 'Part B: set the audio frequency to 2 kHz. Using your k, set the audio level that gives Δf = 10 kHz (β = 5).', 'Count the pairs of side frequencies at or above the orange 1 % line: n. Bandwidth = 2nf<sub>m</sub>.', 'Calculate the Carson\'s rule bandwidth 2(Δf + f<sub>m</sub>) and compare.'],
+  setup(r) { return { kf: +(3 + r() * 3).toFixed(3) }; },
+  rowsA: [1, 2],
+  st: { va: 0, fa: 1 },
+  ui() {
+    return `<div class="card"><h3 style="margin-top:0">FM signal generator · 10.7 MHz</h3><div class="row"><label class="f">Audio frequency<select id="p3fa"><option value="1">1 kHz</option><option value="2">2 kHz</option></select></label><label class="f" style="flex:1;min-width:220px">Audio level = <b id="p3vv"></b><input type="range" id="p3lvl" min="0" max="5" step="0.01"></label>
+      <div class="row"><button class="btn sm" data-fine="-0.1">−0.1</button><button class="btn sm" data-fine="-0.01">−0.01</button><button class="btn sm" data-fine="0.01">+0.01</button><button class="btn sm" data-fine="0.1">+0.1</button></div></div></div>
+    <div class="card"><h3 style="margin-top:0">Spectrum analyser · dBm</h3><div class="scope"><svg id="p3sa" viewBox="0 0 500 240" style="cursor:crosshair"></svg></div><div class="readout" id="p3sar"></div>${saBtns('p3')}</div>`;
+  },
+  mount() {
+    const me = this; me.sa = makeSA($('p3sa'), { read: $('p3sar'), redraw: () => me.draw() }); me.sa.mk = null;
+    $('p3fa').value = me.st.fa; $('p3lvl').value = me.st.va;
+    $('p3fa').onchange = () => { me.st.fa = +$('p3fa').value; me.draw(); }; $('p3lvl').oninput = () => { me.st.va = +$('p3lvl').value; me.draw(); };
+    document.querySelectorAll('[data-fine]').forEach(b => b.onclick = () => { me.st.va = Math.max(0, Math.min(5, +(me.st.va + +b.dataset.fine).toFixed(2))); $('p3lvl').value = me.st.va; me.draw(); });
+    me.draw(); if (me.sa.mk == null) me.sa.peak();
+  },
+  draw() {
+    const c = this.c, fa = this.st.fa, b = c.kf * this.st.va / fa, lines = []; $('p3vv').textContent = this.st.va.toFixed(2) + ' V';
+    const N = Math.ceil(b + 10); for (let i = -N; i <= N; i++) lines.push({ f: i * fa, v: Math.sqrt(2 * 50 * 1e-3) * Math.max(1e-6, Math.abs(J(Math.abs(i), b))) });
+    this.sa.render(lines, { fc: 0, span: 40, mode: 'db', ref: 10, floor: -70, guide: -40, guideLbl: '1 % (−40 dBm)', fcLbl: '10.7 MHz', fAbs: f => (10700 + f).toFixed(1) + ' kHz' });
+  },
+  table() {
+    const A = this.rowsA.map((f, i) => `<tr><td>${f}</td>${['v', 'd', 'k'].map(k => `<td data-c="P3:a${i}${k}">${inp('P3', 'a' + i + k, 80)}</td>`).join('')}</tr>`).join('');
+    return `<h4>Table A · carrier null</h4><table class="tt"><thead><tr><th>f<sub>m</sub> (kHz)</th><th>Audio level at null (V)</th><th>Δf (kHz)</th><th>k (kHz/V)</th></tr></thead><tbody>${A}</tbody></table>
+      <h4>Table B · bandwidth at β = 5 (f<sub>m</sub> = 2 kHz)</h4><table class="tt"><thead><tr><th>Audio level set (V)</th><th>Significant pairs n</th><th>B = 2nf<sub>m</sub> (kHz)</th><th>Carson B (kHz)</th></tr></thead><tbody><tr>${['v', 'n', 'b', 'c'].map(k => `<td data-c="P3:b${k}">${inp('P3', 'b' + k, 80)}</td>`).join('')}</tr></tbody></table>`;
+  },
+  check() {
+    const c = this.c, out = {}, g = k => num(R('P3', k));
+    this.rowsA.forEach((f, i) => { out['a' + i + 'v'] = within(g('a' + i + 'v'), 2.405 * f / c.kf, 0.03); out['a' + i + 'd'] = within(g('a' + i + 'd'), 2.405 * f, 0.01); out['a' + i + 'k'] = within(g('a' + i + 'k'), c.kf, 0.04); });
+    out.bv = within(g('bv'), 10 / c.kf, 0.05); const n = g('bn'); out.bn = n != null && n >= 7 && n <= 9; out.bb = n != null && within(g('bb'), 2 * n * 2, 0.01) && out.bn; out.bc = within(g('bc'), 24, 0.02);
+    return out;
+  },
+  qs: [['At the carrier null, the carrier vanished but the signal did not. Where did the carrier power go? Did the total power change?', 'It moved into the side frequencies. FM has a constant amplitude, so the total power stays the same; modulation only redistributes it between the carrier and the side frequencies.'],
+    ['Compare your Bessel bandwidth with Carson\'s rule. Why are they different?', 'Counting every side frequency above 1 % gives a wider figure than Carson\'s rule. Carson\'s rule only covers about 98 % of the power, ignoring the small outer side frequencies. In practice Carson\'s rule is used to set channel bandwidth.'],
+    ['Why is the carrier-null method more accurate than reading deviation from a scope?', 'The null is a sharp, deep minimum that is easy to see on an analyser, and β = 2.405 is an exact mathematical value, so Δf = 2.405 f<sub>m</sub> depends only on the accurately known audio frequency.']]
+};
+/* ---------- P4: thermal noise ---------- */
+PR.P4 = {
+  title: 'P4 · Measuring thermal noise',
+  aim: 'Measure the thermal noise voltage of a resistor and find how it depends on bandwidth, resistance and temperature.',
+  equip: ['Resistor in a temperature-controlled oven', 'Low-noise amplifier with switchable bandpass filter (bandwidth B)', 'True-RMS noise voltmeter (reading referred to the input). Noise readings fluctuate: watch for a few seconds and estimate the average.'],
+  method: ['For each row of the table, set R, B and T on the test set.', 'Watch the meter for a few seconds and record the average reading in µV.', 'Calculate the theoretical value V<sub>n</sub> = √(4kTRB) in µV. Remember: T in kelvin, B in Hz.', 'Compare rows 1 and 2 (B × 4), rows 1 and 3 (R × 4.7) and rows 1 and 4 (higher T).'],
+  rows: [[1e5, 1e4, 20], [1e5, 4e4, 20], [4.7e5, 1e4, 20], [1e5, 1e4, 100]],
+  setup(r) { return { cal: 1 + (r() - 0.5) * 0.03 }; },
+  st: { R: 1e5, B: 1e4, T: 20 },
+  ui() {
+    return `<div class="card"><h3 style="margin-top:0">Noise test set</h3><div class="row">
+      <label class="f">Resistor<select id="p4R"><option value="1e4">10 kΩ</option><option value="1e5">100 kΩ</option><option value="4.7e5">470 kΩ</option><option value="1e6">1 MΩ</option></select></label>
+      <label class="f">Bandwidth<select id="p4B"><option value="2500">2.5 kHz</option><option value="1e4">10 kHz</option><option value="4e4">40 kHz</option></select></label>
+      <label class="f">Oven temperature<select id="p4T"><option value="20">20 °C</option><option value="60">60 °C</option><option value="100">100 °C</option></select></label></div>
+      <div class="row" style="margin-top:10px;align-items:center"><div class="meter"><small>True RMS · µV</small><span id="p4V">---</span></div><div class="hint" style="max-width:300px">The reading jumps about because noise is random. Estimate the average.</div></div></div>`;
+  },
+  mount() {
+    const me = this; ['R', 'B', 'T'].forEach(k => { $('p4' + k).value = String(me.st[k] === 1e4 ? '1e4' : me.st[k] === 1e5 ? '1e5' : me.st[k] === 4.7e5 ? '4.7e5' : me.st[k] === 1e6 ? '1e6' : me.st[k] === 4e4 ? '4e4' : me.st[k]); $('p4' + k).onchange = () => { me.st[k] = +$('p4' + k).value; me.draw(); }; });
+    clearInterval(me.tm); me.tm = setInterval(() => { if (!document.body.contains($('p4V'))) return clearInterval(me.tm); me.draw(); }, 700); me.draw();
+  },
+  draw() { const { R: Rr, B, T } = this.st, v = Math.sqrt(4 * K * (T + 273) * Rr * B) * 1e6 * this.c.cal * (1 + (Math.random() - 0.5) * 0.06); $('p4V').textContent = v.toFixed(2); },
+  table() {
+    const lab = ([Rr, B, T]) => `${si(Rr, 'Ω')}, ${si(B, 'Hz')}, ${T} °C`;
+    return `<table class="tt"><thead><tr><th>Row</th><th>R, B, T</th><th>V<sub>n</sub> measured (µV)</th><th>V<sub>n</sub> theory (µV)</th></tr></thead><tbody>${this.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${lab(r)}</td><td data-c="P4:${i}m">${inp('P4', i + 'm')}</td><td data-c="P4:${i}t">${inp('P4', i + 't')}</td></tr>`).join('')}</tbody></table>`;
+  },
+  check() { const out = {}; this.rows.forEach(([Rr, B, T], i) => { const v = Math.sqrt(4 * K * (T + 273) * Rr * B) * 1e6; out[i + 'm'] = within(num(R('P4', i + 'm')), v * this.c.cal, 0.05); out[i + 't'] = within(num(R('P4', i + 't')), v, 0.015); }); return out; },
+  qs: [['What happened to the noise voltage when the bandwidth was made 4 times wider? Explain using the formula.', 'It doubled. V<sub>n</sub> is proportional to √B, and √4 = 2.'],
+    ['Why do receivers use no more bandwidth than the signal needs?', 'Noise power rises with bandwidth (P = kTB). Any bandwidth beyond what the signal needs only lets in extra noise, which lowers the signal-to-noise ratio.'],
+    ['Why are some very sensitive receivers (e.g. radio telescopes, satellite ground stations) cooled?', 'Thermal noise depends on absolute temperature, so cooling the first amplifier stage reduces the noise it generates and improves the signal-to-noise ratio.']]
+};
+/* ---------- render practical ---------- */
+PIDS.push('P1', 'P2', 'P3', 'P4');
+const GEN = GEN_MOD;
+boot(() => { renderAM(); renderFM(); renderNz(); renderDR(); });
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

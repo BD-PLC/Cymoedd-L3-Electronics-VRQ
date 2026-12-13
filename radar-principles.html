@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar principles · QET3-057 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Radar principles <span>Range, PRF, CW, FMCW, pulsed, pulse compression, Doppler, height · QET3-057 LO3 (AC 3.1 to 3.3)</span></h1>
+  <a class="btn sm" href="radar-systems.html" style="text-decoration:none">Radar systems →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vBas" aria-selected="true"><b>1 · Pulse radar and range</b><small>timing, PRF, resolution</small></button>
+    <button class="tab" role="tab" data-view="vTyp" aria-selected="false"><b>2 · Radar types</b><small>CW, FMCW, pulsed, compression</small></button>
+    <button class="tab" role="tab" data-view="vDop" aria-selected="false"><b>3 · Doppler effect</b><small>measuring velocity</small></button>
+    <button class="tab" role="tab" data-view="vHt" aria-selected="false"><b>4 · Height finding</b><small>range and elevation</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>5 · Virtual practicals</b><small>P12 to P15 with lab records</small></button>
+    <button class="tab" role="tab" data-view="vPr" aria-selected="false"><b>6 · Practice problems</b><small>calculations and concepts</small></button>
+  </nav>
+</header>
+
+<!-- ================= BASICS ================= -->
+<section class="view" id="vBas">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>A-scope and PPI</h2>
+        <div class="row">
+          <label class="f" style="flex:1">PRF = <b id="bPv"></b><input type="range" id="bP" min="0" max="5" step="1" value="1"></label>
+          <label class="f" style="flex:1">Pulse width τ = <b id="bTv"></b><input type="range" id="bT" min="0" max="4" step="1" value="1"></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="bA" viewBox="0 0 500 200"></svg></div>
+        <div class="row" style="margin-top:8px;align-items:flex-start">
+          <div class="scope" style="flex:0 0 220px"><svg id="bPPI" viewBox="0 0 220 220"></svg></div>
+          <div style="flex:1;min-width:200px"><div class="readout" id="bRead" style="grid-template-columns:1fr 1fr"></div><p class="hint" id="bTxt"></p></div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Primary radar</h2>
+        <p><b>RA</b>dio <b>D</b>etection <b>A</b>nd <b>R</b>anging. A <b>primary</b> radar transmits RF energy and detects the small part reflected back by a target. The target doesn't have to cooperate. A <b>secondary</b> radar (SSR, IFF) instead interrogates a transponder on the target, which replies with a coded signal.</p>
+        <p>A pulsed radar transmits a short burst of RF (the <b>pulse</b>, width τ), then listens. The time t until the echo returns gives the range. The pulse goes there <b>and back</b>, so:</p>
+        <p class="big mono" style="text-align:center">R = c t ÷ 2</p>
+        <p class="hint">Every microsecond of delay is 150 m of range; 1 km of range takes 6.67 µs. The "radar mile": 1 nautical mile (1852 m) takes 12.36 µs.</p>
+        <p>The direction of the aerial when the echo arrives gives the <b>bearing</b>. A rotating aerial and a <b>PPI</b> (plan position indicator) display draw a map of targets around the radar. An <b>A-scope</b> plots echo strength against time (range).</p>
+      </div>
+      <div class="card">
+        <h2>Pulse timing</h2>
+        <table class="tt"><tbody>
+          <tr><td style="text-align:left">Pulse repetition frequency</td><td style="text-align:left">PRF: pulses per second</td></tr>
+          <tr><td style="text-align:left">Pulse repetition time</td><td class="mono">PRT = 1 ÷ PRF</td></tr>
+          <tr><td style="text-align:left">Maximum unambiguous range</td><td class="mono">R<sub>max</sub> = c ÷ (2 × PRF)</td></tr>
+          <tr><td style="text-align:left">Range resolution</td><td class="mono">ΔR = c τ ÷ 2</td></tr>
+          <tr><td style="text-align:left">Minimum range</td><td class="mono">R<sub>min</sub> ≈ c (τ + t<sub>recovery</sub>) ÷ 2</td></tr>
+          <tr><td style="text-align:left">Duty cycle</td><td class="mono">τ × PRF</td></tr></tbody></table>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Maximum unambiguous range:</b> the echo must return before the next pulse is sent. An echo from beyond R<sub>max</sub> arrives after the next pulse and is plotted at the wrong (short) range: a <b>second-time-around</b> echo. Lower PRF means longer range.</li>
+          <li><b>Range resolution:</b> two targets closer together than cτ/2 give overlapping echoes and look like one. Shorter pulses resolve better, but carry less energy, which reduces detection range.</li>
+          <li><b>Minimum range:</b> the receiver is switched off (protected by the duplexer) while the pulse is transmitted and while it recovers, so very close targets are not seen.</li>
+        </ul>
+        <div class="tip"><b>Worked example.</b> PRF = 800 Hz: R<sub>max</sub> = 3×10⁸ ÷ (2 × 800) = 187.5 km. τ = 2 µs: ΔR = 3×10⁸ × 2×10⁻⁶ ÷ 2 = 300 m.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TYPES ================= -->
+<section class="view" id="vTyp" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>CW radar</h2>
+        <p>A <b>continuous wave</b> radar transmits all the time and receives at the same time (often with separate aerials). A moving target returns the signal shifted by the <b>Doppler frequency</b>; mixing the echo with the transmitter gives a beat at f<sub>d</sub>, which gives the target's radial speed.</p>
+        <p>With no pulses there's no timing mark, so a simple CW radar measures <b>velocity but not range</b>, and it ignores stationary objects. It is simple, low-power and good for speed guns, intruder alarms, sports radar and missile illuminators.</p>
+      </div>
+      <div class="card">
+        <h2>FMCW radar</h2>
+        <p><b>Frequency-modulated CW</b> adds a timing mark by sweeping the transmitted frequency in a ramp. The echo arrives late, so at any instant it is at a slightly different frequency from what is being transmitted. The difference, the <b>beat frequency</b> f<sub>b</sub>, is proportional to range:</p>
+        <p class="big mono" style="text-align:center">f<sub>b</sub> = 2 R Δf ÷ (c T) &nbsp; ⇒ &nbsp; R = c T f<sub>b</sub> ÷ (2 Δf)</p>
+        <p class="hint">Δf = sweep width, T = time for one ramp. With a triangular sweep, the beat frequencies on the up and down ramps also give the Doppler shift, so FMCW measures <b>range and velocity</b>.</p>
+        <label class="f">Target range = <b id="fmRv"></b><input type="range" id="fmR" min="50" max="1500" step="10" value="600"></label>
+        <div class="scope" style="margin-top:8px"><svg id="fmSvg" viewBox="0 0 500 220"></svg></div>
+        <div class="readout" id="fmRead"></div>
+        <p class="hint">Used in radar altimeters, car radar (77 GHz), level gauges and short-range surveillance: low power and very good short-range accuracy.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Pulsed (pulse-modulated AM) radar</h2>
+        <p>The transmitter is switched on for short pulses (amplitude modulated on/off), usually from a magnetron or klystron at high peak power. Echo timing gives <b>range</b>, and aerial direction gives <b>bearing</b>. Adding Doppler processing (<b>MTI</b> or pulse-Doppler) also gives velocity and removes stationary clutter. The workhorse of air traffic control, marine and weather radar.</p>
+      </div>
+      <div class="card">
+        <h2>Pulse compression</h2>
+        <p>A long pulse carries more energy (better detection) but gives poor range resolution. <b>Pulse compression</b> gets both: transmit a <b>long, coded pulse</b> (usually a linear frequency <b>chirp</b>, or a phase code), then pass the echo through a <b>matched filter</b> that squeezes it into a short, tall spike.</p>
+        <p class="big mono" style="text-align:center">compression ratio = τ × B &nbsp;&nbsp; ΔR = c ÷ (2B)</p>
+        <label class="f">Chirp bandwidth B = <b id="pcBv"></b><input type="range" id="pcB" min="0.2" max="10" step="0.2" value="2"></label>
+        <div class="scope" style="margin-top:8px"><svg id="pcSvg" viewBox="0 0 500 220"></svg></div>
+        <div class="readout" id="pcRead"></div>
+        <p class="hint">Allows solid-state transmitters with modest peak power to match the performance of high-power magnetron radars.</p>
+      </div>
+      <div class="card">
+        <h2>Which radar measures what?</h2>
+        <table class="tt"><thead><tr><th>Type</th><th>Range</th><th>Velocity</th><th>Notes</th></tr></thead><tbody>
+          <tr><td><b>CW</b></td><td class="no">no</td><td class="v1">yes (Doppler)</td><td style="text-align:left">simple; sees only moving targets</td></tr>
+          <tr><td><b>FMCW</b></td><td class="v1">yes</td><td class="v1">yes</td><td style="text-align:left">low power, short range, very precise</td></tr>
+          <tr><td><b>Pulsed</b></td><td class="v1">yes</td><td>only with Doppler processing</td><td style="text-align:left">high peak power, long range</td></tr>
+          <tr><td><b>Pulse compression</b></td><td class="v1">yes, fine resolution</td><td>with Doppler processing</td><td style="text-align:left">long pulse energy + short pulse resolution</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DOPPLER ================= -->
+<section class="view" id="vDop" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Doppler speed measurement</h2>
+        <div class="row">
+          <label class="f" style="flex:1">Target speed = <b id="dVv"></b><input type="range" id="dV" min="-60" max="60" step="1" value="30"></label>
+          <label class="f" style="flex:1">Angle off the beam θ = <b id="dAv"></b><input type="range" id="dA" min="0" max="85" step="1" value="0"></label>
+          <label class="f">Radar<select id="dF"><option value="10.525e9">X band 10.525 GHz</option><option value="24.125e9" selected>K band 24.125 GHz</option><option value="34.7e9">Ka band 34.7 GHz</option></select></label>
+        </div>
+        <svg id="dSvg" viewBox="0 0 500 160" class="fit" style="margin-top:8px;background:#e8f1f7;border-radius:8px"></svg>
+        <div class="scope" style="margin-top:8px"><svg id="dSpec" viewBox="0 0 500 180"></svg></div>
+        <div class="readout" id="dRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>The Doppler effect</h2>
+        <p>When a source and an observer move relative to each other, the received frequency changes: higher when they approach, lower when they separate. You hear it as an ambulance siren drops in pitch as it passes.</p>
+        <p>For radar the shift happens <b>twice</b> (on the way to the target and on the way back), so the Doppler shift is:</p>
+        <p class="big mono" style="text-align:center">f<sub>d</sub> = 2 v<sub>r</sub> f ÷ c = 2 v<sub>r</sub> ÷ λ</p>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li>v<sub>r</sub> is the <b>radial</b> velocity, the part of the target's velocity directly towards or away from the radar: v<sub>r</sub> = v cos θ.</li>
+          <li>Approaching targets give a <b>positive</b> shift (higher frequency), receding ones a negative shift.</li>
+          <li>A target crossing at 90° to the beam has no radial velocity, so <b>no Doppler shift</b>: a radar "blind" direction.</li>
+          <li>A higher radar frequency gives a bigger shift for the same speed, so it measures speed more precisely.</li>
+        </ul>
+        <div class="tip"><b>Worked example.</b> 10 GHz radar, car at 25 m/s straight towards it: f<sub>d</sub> = 2 × 25 × 10×10⁹ ÷ 3×10⁸ = 1667 Hz.</div>
+        <p>Doppler is used in speed guns, weather radar (wind speeds in storms), MTI and pulse-Doppler radar (separating moving aircraft from stationary ground clutter), and missile fuzes and guidance.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HEIGHT ================= -->
+<section class="view" id="vHt" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Height from range and elevation</h2>
+        <div class="row">
+          <label class="f" style="flex:1">Slant range R = <b id="hRv"></b><input type="range" id="hR" min="10" max="400" step="5" value="150"></label>
+          <label class="f" style="flex:1">Elevation θ = <b id="hEv"></b><input type="range" id="hE" min="0.5" max="30" step="0.5" value="4"></label>
+        </div>
+        <svg id="hSvg" viewBox="0 0 500 260" class="fit" style="margin-top:8px;background:#e8f1f7;border-radius:8px"></svg>
+        <div class="readout" id="hRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Height finding</h2>
+        <p>A radar measures <b>slant range R</b> (the straight-line distance to the target) and, with a suitable aerial, the <b>elevation angle θ</b>. For a flat Earth:</p>
+        <p class="big mono" style="text-align:center">h = R sin θ</p>
+        <p>At long range the Earth curves away below the beam, so the target is higher than R sin θ suggests. Using the standard 4/3 Earth radius (8500 km) to allow for atmospheric bending, the correction is:</p>
+        <p class="big mono" style="text-align:center">h ≈ R sin θ + R² ÷ (2 × 8500 km)</p>
+        <p class="hint">Keep units consistent: with R in km, R² ÷ 17 000 is in km. At 200 km the correction is 2.35 km. It can't be ignored for long-range radar.</p>
+        <h3>Ways of measuring elevation</h3>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Nodding height finder:</b> a narrow, fan-shaped beam is "nodded" up and down; the elevation of the strongest echo is read off.</li>
+          <li><b>Stacked beam (3D) radar:</b> several beams at different elevations; comparing the echo strength in neighbouring beams gives elevation.</li>
+          <li><b>Monopulse / phased array:</b> compares signals from parts of the aerial on each pulse, or steers the beam electronically in elevation.</li>
+          <li><b>V-beam:</b> one vertical and one slanted fan beam; the time between a target crossing them gives its height.</li>
+        </ul>
+        <p class="hint">Air traffic control mainly gets aircraft height from the aircraft's own transponder (secondary radar, Mode C/S). Military air defence radars measure it directly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRACTICALS ================= -->
+<section class="view" id="vLab" hidden>
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Your name (for your lab record)<input type="text" id="lname" placeholder="First name and surname" style="min-width:240px"></label>
+        <div class="seg" id="pSeg"></div>
+      </div>
+      <div class="hint" id="pProg"></div>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Each learner gets their own targets, generated from your name. Write your readings in your lab book too.</p>
+  </div>
+  <div id="pBody"></div>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section class="view" id="vPr" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card quiz" id="prob"></div>
+    <div class="col">
+      <div class="card"><h2>Topic</h2><div class="seg" id="probSeg" style="flex-wrap:wrap"><button data-t="mix">Mixed</button><button data-t="rg">Range and PRF</button><button data-t="dp">Doppler</button><button data-t="fm">FMCW and compression</button><button data-t="ht">Height</button><button data-t="cn">Concepts</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="probScore">0 / 0</b></p></div>
+      <div class="card"><h2>Exam technique</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Radar range: don't forget to <b>halve</b> (there and back).</li>
+        <li>Doppler: the factor of <b>2</b> is there for the same reason.</li>
+        <li>Convert km/h to m/s (÷ 3.6) and knots to m/s (× 0.514) first.</li>
+        <li>Check µs vs ms: 1 µs = 150 m of range.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Learning material for EAL QET3-057 Radio and Radar Principles. Practice questions are written for this site; they are not the assessment papers. Your work is saved in this browser only.</footer>
+<script>const PAGE_KEY = "rad";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q57.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q57.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q57.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol></div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q57.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('input.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-057 Radio and Radar Principles</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p><h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+const GEN_RAD = {
+  rg: [
+    () => { const t = pick([40, 120, 250, 400, 666.7, 1000, 1500]); const R = C0 * t * 1e-6 / 2; return { q: `An echo returns ${t} µs after the pulse is transmitted. What is the target range?`, a: si(R, 'm'), o: [si(C0 * t * 1e-6, 'm'), si(R / 1000, 'm'), si(R * 4, 'm'), si(C0 * t * 1e-6 / 4, 'm')], sol: `R = ct ÷ 2 = 3×10⁸ × ${t}×10⁻⁶ ÷ 2 = ${si(R, 'm')}` }; },
+    () => { const R = pick([15, 30, 45, 90, 150, 240]); const t = 2 * R * 1000 / C0; return { q: `How long after transmission does the echo from a target ${R} km away arrive?`, a: si(t, 's'), o: [si(t / 2, 's'), si(t * 1000, 's'), si(R * 1000 / C0 / 4, 's'), si(t * 10, 's')], sol: `t = 2R ÷ c = 2 × ${R}×10³ ÷ 3×10⁸ = ${si(t, 's')}` }; },
+    () => { const p = pick([250, 400, 600, 750, 1200, 1500, 3000]); const R = C0 / (2 * p); return { q: `A radar has a PRF of ${p} Hz. What is its maximum unambiguous range?`, a: si(R, 'm'), o: [si(C0 / p, 'm'), si(R / 2, 'm'), si(C0 * p / 2, 'm'), si(R * 10, 'm')], sol: `R<sub>max</sub> = c ÷ (2 × PRF) = 3×10⁸ ÷ (2 × ${p}) = ${si(R, 'm')}` }; },
+    () => { const R = pick([60, 100, 150, 250, 300]); const p = C0 / (2 * R * 1000); return { q: `What is the highest PRF a radar can use if it must have an unambiguous range of ${R} km?`, a: si(p, 'Hz'), o: [si(C0 / (R * 1000), 'Hz'), si(p / 2, 'Hz'), si(p * 1000, 'Hz'), si(p * 4, 'Hz')], sol: `PRF = c ÷ (2R<sub>max</sub>) = 3×10⁸ ÷ (2 × ${R}×10³) = ${si(p, 'Hz')}` }; },
+    () => { const tau = pick([0.2, 0.5, 0.8, 1.5, 3, 4]); const d = C0 * tau * 1e-6 / 2; return { q: `A radar transmits ${tau} µs pulses. What is its range resolution?`, a: si(d, 'm'), o: [si(d * 2, 'm'), si(d / 2, 'm'), si(d * 10, 'm'), si(tau * 300 * 3, 'm')], sol: `ΔR = cτ ÷ 2 = 3×10⁸ × ${tau}×10⁻⁶ ÷ 2 = ${si(d, 'm')}` }; },
+    () => { const p = pick([1000, 1500, 2000]), R = pick([110, 130, 170, 190]), Rm = C0 / (2 * p) / 1000; if (R < Rm) return GEN_RAD.rg[0](); const a = R % Rm; return { q: `A radar with a PRF of ${p} Hz detects a target that is really ${R} km away. At what range does the target appear on the display?`, a: `${T_(a)} km`, o: [`${R} km`, `${T_(Rm)} km`, `${T_(R - a)} km`, `${T_(R / 2)} km`], sol: `R<sub>max</sub> = ${T_(Rm)} km. The echo arrives after the next pulse, so it appears at ${R} − ${T_(R - a)} = ${T_(a)} km (second-time-around).` }; },
+    () => { const tau = pick([1, 2, 5]), p = pick([500, 1000, 2000]), Pp = pick([100, 250, 500, 1000]) * 1e3, d = tau * 1e-6 * p; return { q: `A radar with ${si(Pp, 'W')} peak power uses ${tau} µs pulses at ${p} Hz. What is its average power?`, a: si(Pp * d, 'W'), o: [si(Pp * d * 10, 'W'), si(Pp / p, 'W'), si(Pp * tau * 1e-6, 'W'), si(Pp * d / 10, 'W')], sol: `Duty cycle = τ × PRF = ${tau}×10⁻⁶ × ${p} = ${T_(d)}. P<sub>av</sub> = P<sub>peak</sub> × duty = ${si(Pp * d, 'W')}` }; }
+  ],
+  dp: [
+    () => { const v = pick([15, 22, 30, 40, 55, 250]), f = pick([3, 5.6, 9.4, 10.525, 24.125, 34.7]), fd = 2 * v * f * 1e9 / C0; return { q: `A ${f} GHz radar observes a target approaching directly at ${v} m/s. What is the Doppler shift?`, a: si(fd, 'Hz'), o: [si(fd / 2, 'Hz'), si(fd * 1000, 'Hz'), si(v * f * 1e9 / C0 / 4, 'Hz'), si(fd * 2, 'Hz')], sol: `f<sub>d</sub> = 2vf ÷ c = 2 × ${v} × ${f}×10⁹ ÷ 3×10⁸ = ${si(fd, 'Hz')}` }; },
+    () => { const f = pick([10.525, 24.125]), fd = pick([1500, 2400, 3300, 4800, 6400]), v = fd * C0 / (2 * f * 1e9); return { q: `A ${f} GHz speed gun measures a Doppler shift of ${fd} Hz from a car heading straight towards it. How fast is the car?`, a: `${T_(v)} m/s (${T_(v * 3.6)} km/h)`, o: [`${T_(2 * v)} m/s (${T_(7.2 * v)} km/h)`, `${T_(v / 2)} m/s (${T_(1.8 * v)} km/h)`, `${T_(v * 3.6)} m/s (${T_(v * 12.96)} km/h)`], sol: `v = f<sub>d</sub> c ÷ (2f) = ${fd} × 3×10⁸ ÷ (2 × ${f}×10⁹) = ${T_(v)} m/s = ${T_(v * 3.6)} km/h` }; },
+    () => { const v = pick([20, 30, 40, 100, 200]), th = pick([30, 45, 60]), f = pick([3, 10]), fd = 2 * v * Math.cos(th * Math.PI / 180) * f * 1e9 / C0; return { q: `A ${f} GHz radar sees a target moving at ${v} m/s at ${th}° to the line of sight. What is the Doppler shift?`, a: si(fd, 'Hz'), o: [si(2 * v * f * 1e9 / C0, 'Hz'), si(2 * v * Math.sin(th * Math.PI / 180) * f * 1e9 / C0, 'Hz'), si(fd / 2, 'Hz'), si(fd * 3, 'Hz')], sol: `v<sub>r</sub> = v cos θ = ${v} × cos ${th}° = ${T_(v * Math.cos(th * Math.PI / 180))} m/s. f<sub>d</sub> = 2v<sub>r</sub>f ÷ c = ${si(fd, 'Hz')}` }; },
+    () => { const lam = pick([3, 3.2, 10, 1.25]), v = pick([10, 25, 50]), fd = 2 * v / (lam / 100); return { q: `A radar operates at a wavelength of ${lam} cm. What Doppler shift does a target closing at ${v} m/s produce?`, a: si(fd, 'Hz'), o: [si(v / (lam / 100), 'Hz'), si(2 * v / lam, 'Hz'), si(2 * v * lam / 100, 'Hz'), si(fd * 4, 'Hz')], sol: `f<sub>d</sub> = 2v ÷ λ = 2 × ${v} ÷ ${lam / 100} m = ${si(fd, 'Hz')}` }; }
+  ],
+  fm: [
+    () => { const R = pick([100, 300, 500, 1000, 2000]), df = pick([50, 100, 150]) * 1e6, T = pick([1, 2, 5]) * 1e-3, fb = 2 * R * df / (C0 * T); return { q: `An FMCW radar sweeps ${si(df, 'Hz')} in ${si(T, 's')}. What beat frequency does a target at ${R} m produce?`, a: si(fb, 'Hz'), o: [si(fb / 2, 'Hz'), si(fb * 1000, 'Hz'), si(R * df / (C0 * T) / 10, 'Hz'), si(fb * 4, 'Hz')], sol: `f<sub>b</sub> = 2RΔf ÷ (cT) = 2 × ${R} × ${df.toExponential(1)} ÷ (3×10⁸ × ${T.toExponential(0)}) = ${si(fb, 'Hz')}` }; },
+    () => { const fb = pick([20, 40, 75, 120]) * 1e3, df = pick([100, 150]) * 1e6, T = pick([1, 2]) * 1e-3, R = C0 * T * fb / (2 * df); return { q: `An FMCW altimeter (Δf = ${si(df, 'Hz')}, T = ${si(T, 's')}) measures a beat of ${si(fb, 'Hz')}. What is the height?`, a: si(R, 'm'), o: [si(R * 2, 'm'), si(R / 2, 'm'), si(R * 1000, 'm'), si(R * 10, 'm')], sol: `h = cTf<sub>b</sub> ÷ (2Δf) = 3×10⁸ × ${T.toExponential(0)} × ${fb.toExponential(1)} ÷ (2 × ${df.toExponential(1)}) = ${si(R, 'm')}` }; },
+    () => { const tau = pick([10, 20, 50, 100]), B = pick([1, 2, 5, 10]); return { q: `A ${tau} µs pulse is chirped over ${B} MHz and compressed. What is the compression ratio and the compressed range resolution?`, a: `${tau * B} and ${si(C0 / (2 * B * 1e6), 'm')}`, o: [`${tau * B} and ${si(C0 * tau * 1e-6 / 2, 'm')}`, `${tau / B} and ${si(C0 / (2 * B * 1e6), 'm')}`, `${T_(tau * B / 2)} and ${si(C0 / (B * 1e6), 'm')}`, `${tau * B * 2} and ${si(C0 / (4 * B * 1e6), 'm')}`, `${tau + B} and ${si(C0 / (2 * B * 1e6), 'm')}`], sol: `Ratio = τB = ${tau} × ${B} = ${tau * B}. ΔR = c ÷ 2B = 3×10⁸ ÷ (2 × ${B}×10⁶) = ${si(C0 / (2 * B * 1e6), 'm')}` }; }
+  ],
+  ht: [
+    () => { const R = pick([20, 40, 60, 80]), th = pick([2, 5, 8, 10, 15]), h = R * Math.sin(th * Math.PI / 180); return { q: `A target is at a slant range of ${R} km and an elevation of ${th}°. Ignoring Earth curvature, what is its height?`, a: si(h * 1000, 'm'), o: [si(R * Math.cos(th * Math.PI / 180) * 1000, 'm'), si(R * Math.tan(th * Math.PI / 180) * 1000 * 1.3, 'm'), si(R * th / 10 * 1000, 'm'), si(h * 100, 'm')], sol: `h = R sin θ = ${R} × sin ${th}° = ${R} × ${T_(Math.sin(th * Math.PI / 180))} = ${T_(h)} km` }; },
+    () => { const R = pick([150, 200, 250, 300]), th = pick([1, 2, 3, 4]), hf = R * Math.sin(th * Math.PI / 180), c = R * R / 17000; return { q: `A long-range radar sees a target at ${R} km slant range and ${th}° elevation. Including the 4/3 Earth curvature correction (R²/17 000 km), what is its height?`, a: `${T_(hf + c)} km`, o: [`${T_(hf)} km`, `${T_(hf + c * 2)} km`, `${T_(c)} km`, `${T_(hf - c)} km`].filter(x => !x.startsWith('-')), sol: `R sin θ = ${T_(hf)} km. Correction = ${R}² ÷ 17 000 = ${T_(c)} km. h = ${T_(hf + c)} km` }; }
+  ],
+  cn: [
+    CQ('A simple CW radar can measure a target\'s…', 'velocity only', ['range only', 'range and velocity', 'height and range'], 'With no timing mark it cannot measure range; Doppler gives radial velocity.'),
+    CQ('Which radar uses a swept transmitter frequency to measure range?', 'FMCW', ['Simple CW', 'Secondary surveillance radar', 'Nodding height finder'], 'The beat between transmitted and received frequencies is proportional to range.'),
+    CQ('What limits the maximum unambiguous range of a pulse radar?', 'The pulse repetition frequency', ['The pulse width', 'The aerial beamwidth', 'The receiver noise figure'], 'R_max = c/(2·PRF): echoes must return before the next pulse.'),
+    CQ('What determines the range resolution of a simple pulse radar?', 'The pulse width', ['The PRF', 'The peak power', 'The scan rate'], 'ΔR = cτ/2.'),
+    CQ('Pulse compression allows a radar to…', 'have the energy of a long pulse and the resolution of a short one', ['use a higher PRF without ambiguity', 'detect targets without any transmitter', 'measure height without an elevation beam'], 'A coded long pulse is compressed by a matched filter.'),
+    CQ('A target flies at 90° across the radar beam. Its Doppler shift is…', 'zero', ['a maximum', 'twice normal', 'negative'], 'Radial velocity v cos 90° = 0.'),
+    CQ('An approaching target returns an echo that is…', 'higher in frequency than transmitted', ['lower in frequency than transmitted', 'the same frequency', 'shifted by exactly 1 kHz'], 'Closing targets give a positive Doppler shift.'),
+    CQ('Why is the Doppler shift in radar 2v/λ rather than v/λ?', 'The shift happens on the way to the target and again on the way back', ['The echo is twice as strong', 'The aerial is used twice', 'Radar waves travel at twice the speed of light'], 'Two-way path.'),
+    CQ('A primary radar differs from a secondary radar because it…', 'relies on reflected energy and needs no cooperation from the target', ['interrogates a transponder on the aircraft', 'only works on ships', 'uses sound waves'], 'Secondary radar (SSR/IFF) needs a transponder reply.'),
+    CQ('What is a second-time-around echo?', 'An echo from beyond R_max that arrives after the next pulse and appears at a false short range', ['A reflection from the ionosphere', 'An echo from the same target on the next scan', 'Interference from another radar'], 'Ranges fold back by multiples of R_max.'),
+    CQ('Why does a pulse radar have a minimum range?', 'The receiver is blanked while transmitting and recovering', ['The aerial cannot point downwards', 'Close targets are too strong to measure', 'The PRF is too low'], 'R_min ≈ c(τ + recovery)/2.'),
+    CQ('Height finding requires measuring slant range and…', 'elevation angle', ['Doppler shift', 'PRF', 'azimuth only'], 'h = R sin θ (plus curvature correction).'),
+    CQ('Why is an Earth-curvature correction added in height finding?', 'The Earth curves away beneath a long-range beam, so the target is higher than R sin θ', ['The atmosphere slows radar waves', 'Aircraft fly in curved paths', 'Radar beams travel in arcs at all ranges'], 'The 4/3 Earth model allows for curvature and refraction.'),
+    CQ('Which of these would increase a pulse radar\'s maximum unambiguous range?', 'Reducing the PRF', ['Reducing the pulse width', 'Increasing the PRF', 'Using a higher frequency'], 'R_max = c/(2·PRF).')
+  ]
+};
+
+/* ================= Radar principles page ================= */
+/* ---- A-scope / PPI demo ---- */
+const PRFS = [250, 500, 1000, 2000, 4000, 8000], TAUS = [0.5, 1, 2, 5, 10];
+const DT = [{ n: 'A', R: 22, b: 50 }, { n: 'B1', R: 58, b: 140 }, { n: 'B2', R: 58.4, b: 140 }, { n: 'C', R: 130, b: 230 }, { n: 'D', R: 255, b: 315 }];
+let sweepA = 0, ppiTimer = null;
+function echoTrace(targets, Rmax, tauUs, w, y0, h, Rview) { /* returns polyline points of video vs range */ const dR = C0 * tauUs * 1e-6 / 2 / 1000, pts = []; for (let x = 0; x <= w; x += 0.5) { const R = x / w * Rview; let v = 0.03 * Math.sin(x * 7.3) ** 2; if (R < dR) v = 1.1; targets.forEach(t => { const ra = t.R % Rmax; if (R >= ra && R <= ra + dR) v += t.a; }); pts.push(`${x},${(y0 - Math.min(1.15, v) * h).toFixed(1)}`); } return pts.join(' '); }
+function renderBas() {
+  const prf = PRFS[+$('bP').value], tau = TAUS[+$('bT').value], Rmax = C0 / (2 * prf) / 1000, dR = C0 * tau * 1e-6 / 2;
+  $('bPv').textContent = `${prf} Hz`; $('bTv').textContent = `${tau} µs`;
+  const tg = DT.map(t => ({ ...t, a: Math.min(0.85, 0.5 * Math.pow(60 / t.R, 0.7)) }));
+  let s = grid(500, 200, 10, 4) + `<polyline points="${echoTrace(tg, Rmax, tau, 500, 185, 150, Rmax)}" fill="none" stroke="${SC.y}" stroke-width="1.6"/>`;
+  tg.forEach(t => { const ra = t.R % Rmax, x = ra / Rmax * 500, sec = t.R >= Rmax; if (t.n === 'B2') return; s += sec ? txt(x + 3, 197, `${t.n} (2nd trace)`, '#f472b6', 'start', 9) : txt(x + 3, 185 - t.a * 150 - 6, t.n === 'B1' ? 'B' : t.n, SC.t, 'start', 10); });
+  s += txt(6, 14, `A-scope · 0 to ${Rmax.toFixed(1)} km (${(Rmax / 10).toFixed(1)} km/div)`) + txt(4, 196, 'TX', '#f97316', 'start', 9);
+  $('bA').innerHTML = s;
+  const pairOk = dR / 1000 < 0.4, sec = tg.filter(t => t.R >= Rmax && t.n !== 'B2').map(t => t.n.replace('B1', 'B'));
+  $('bRead').innerHTML = `<div>PRT<b>${si(1 / prf, 's')}</b></div><div>R<sub>max</sub><b>${Rmax.toFixed(1)} km</b></div><div>Range resolution<b>${si(dR, 'm')}</b></div><div>Duty cycle<b>${(tau * 1e-6 * prf * 100).toPrecision(2)} %</b></div>`;
+  $('bTxt').innerHTML = `Target B is two aircraft 400 m apart: ${pairOk ? '<b>resolved</b> as two echoes (look closely).' : '<b>not resolved</b>: cτ/2 is more than 400 m, so they merge into one echo.'} ${sec.length ? `Target${sec.length > 1 ? 's' : ''} ${sec.join(', ')} ${sec.length > 1 ? 'are' : 'is'} beyond R<sub>max</sub> and appear${sec.length > 1 ? '' : 's'} at the wrong range (second-time-around).` : 'All targets are within R<sub>max</sub>.'}`;
+  drawPPI(tg, Rmax);
+}
+function drawPPI(tg, Rmax) {
+  const c = 110, r = 100; let s = `<rect width="220" height="220" fill="${SC.bg}"/>`; [0.25, 0.5, 0.75, 1].forEach(k => s += `<circle cx="${c}" cy="${c}" r="${r * k}" fill="none" stroke="${SC.grid}"/>`);
+  const a = sweepA * Math.PI / 180; s += `<path d="M${c},${c} L${c + r * Math.sin(a)},${c - r * Math.cos(a)}" stroke="${SC.g}" stroke-width="2"/>`;
+  tg.forEach(t => { const ra = t.R % Rmax, b = t.b * Math.PI / 180, d = ((sweepA - t.b) % 360 + 360) % 360, glow = Math.max(0.15, 1 - d / 300); s += `<circle cx="${c + ra / Rmax * r * Math.sin(b)}" cy="${c - ra / Rmax * r * Math.cos(b)}" r="3" fill="${t.R >= Rmax ? '#f472b6' : SC.y}" opacity="${glow}"/>`; });
+  s += txt(4, 12, 'PPI', SC.t, 'start', 9) + txt(216, 216, `ring = ${(Rmax / 4).toFixed(0)} km`, SC.t, 'end', 9);
+  $('bPPI').innerHTML = s;
+}
+function ppiLoop() { sweepA = (sweepA + 2) % 360; if (!$('vBas').hidden) { const prf = PRFS[+$('bP').value], Rmax = C0 / (2 * prf) / 1000; drawPPI(DT.map(t => ({ ...t })), Rmax); } ppiTimer = requestAnimationFrame(ppiLoop); }
+$('bP').oninput = renderBas; $('bT').oninput = renderBas;
+/* ---- FMCW ---- */
+function renderFMCW() {
+  const R = +$('fmR').value, df = 150e6, T = 1e-3, fb = 2 * R * df / (C0 * T), td = 2 * R / C0; $('fmRv').textContent = R + ' m';
+  let s = grid(500, 220, 10, 4); const dvis = R / 1500 * 90, tx = [], rx = [];
+  for (let x = 0; x <= 500; x += 2) { const ph = (x % 200) / 200; tx.push(`${x},${(200 - ph * 170).toFixed(1)}`); const xr = x - dvis, phr = ((xr % 200) + 200) % 200 / 200; rx.push(`${x},${(200 - phr * 170).toFixed(1)}`); }
+  s += `<polyline points="${tx.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/><polyline points="${rx.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="2" stroke-dasharray="6 4"/>`;
+  const xm = 120, y1 = 200 - (xm % 200) / 200 * 170, y2 = 200 - ((xm - dvis + 200) % 200) / 200 * 170; s += `<line x1="${xm}" y1="${y1}" x2="${xm}" y2="${y2}" stroke="#f472b6" stroke-width="2.5"/>${txt(xm + 5, (y1 + y2) / 2, 'f_b', '#f472b6', 'start', 11)}<line x1="${xm - dvis}" y1="${y2 - 6}" x2="${xm}" y2="${y2 - 6}" stroke="#f97316" stroke-width="1.5"/>${txt(xm - dvis / 2, y2 - 10, 'delay', '#f97316', 'middle', 9)}`;
+  s += txt(6, 14, 'frequency vs time · transmitted (yellow) · echo (cyan, delay exaggerated)');
+  $('fmSvg').innerHTML = s;
+  $('fmRead').innerHTML = `<div>Sweep Δf / time T<b>150 MHz / 1 ms</b></div><div>Echo delay<b>${(td * 1e6).toFixed(2)} µs</b></div><div>Beat frequency f<sub>b</sub><b>${si(fb, 'Hz')}</b></div>`;
+}
+$('fmR').oninput = renderFMCW;
+/* ---- pulse compression ---- */
+function renderPC() {
+  const B = +$('pcB').value, tau = 10, w = 1 / B; $('pcBv').textContent = B + ' MHz';
+  let s = grid(500, 220, 10, 4), p = [], q = [];
+  for (let x = 0; x <= 500; x += 0.5) { const t = x / 500 * 20 - 5, inP = t >= 0 && t <= tau, ph = Math.PI * (B / tau) * t * t * 6 + t * 3; p.push(`${x},${(60 - (inP ? Math.sin(ph) : 0) * 38).toFixed(1)}`); const u = (t - tau / 2) / w * Math.PI, sinc = u === 0 ? 1 : Math.sin(u) / u; q.push(`${x},${(205 - Math.abs(sinc) * 85).toFixed(1)}`); }
+  s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1.2"/>${txt(6, 14, `transmitted chirp: τ = ${tau} µs, frequency sweeps ${B} MHz`)}<polyline points="${q.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="2"/>${txt(6, 126, `after the matched filter: width ≈ 1/B = ${w.toPrecision(2)} µs`)}<rect x="125" y="180" width="250" height="25" fill="none" stroke="#f97316" stroke-dasharray="4 3"/>${txt(380, 196, 'uncompressed 10 µs', '#f97316', 'start', 9)}`;
+  $('pcSvg').innerHTML = s;
+  $('pcRead').innerHTML = `<div>Compression ratio τB<b>${(tau * B).toFixed(0)}</b></div><div>Resolution, uncompressed<b>${si(C0 * tau * 1e-6 / 2, 'm')}</b></div><div>Resolution, compressed<b>${si(C0 / (2 * B * 1e6), 'm')}</b></div>`;
+}
+$('pcB').oninput = renderPC;
+/* ---- Doppler ---- */
+function renderDop() {
+  const v = +$('dV').value, th = +$('dA').value, f = +$('dF').value, vr = v * Math.cos(th * Math.PI / 180), fd = 2 * vr * f / C0;
+  $('dVv').textContent = `${Math.abs(v)} m/s ${v > 0 ? 'approaching' : v < 0 ? 'receding' : ''}`; $('dAv').textContent = th + '°';
+  const gx = 40, gy = 80, cx = 330, cy = 80 + Math.tan(th * Math.PI / 180) * 0 ; let s = '';
+  const a = th * Math.PI / 180, tx = gx + 260 * Math.cos(a), ty = gy + 260 * Math.sin(a) * 0.25;
+  s += `<rect x="${gx - 26}" y="${gy - 12}" width="30" height="24" rx="4" fill="#333"/><path d="M${gx + 4},${gy - 8} L${gx + 14},${gy - 14} L${gx + 14},${gy + 14} L${gx + 4},${gy + 8}Z" fill="#555"/>`;
+  s += `<path d="M${gx + 14},${gy} L${tx},${ty}" stroke="#f97316" stroke-width="2" stroke-dasharray="6 4"/><path d="M${gx + 14},${gy} L${gx + 300},${gy}" stroke="#999" stroke-width="1" stroke-dasharray="2 4"/>`;
+  const dir = v >= 0 ? -1 : 1; s += `<g transform="translate(${tx},${ty})"><rect x="-22" y="-11" width="44" height="22" rx="7" fill="#1f5fd1"/><circle cx="-12" cy="12" r="5" fill="#222"/><circle cx="12" cy="12" r="5" fill="#222"/></g>`;
+  if (v) s += `<path d="M${tx},${ty - 22} l${dir * 40},0" stroke="#16a34a" stroke-width="3" marker-end="url(#ar)"/>`;
+  s += `<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#16a34a"/></marker></defs><text x="${gx - 10}" y="${gy + 34}" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">radar</text>${th ? `<text x="${gx + 60}" y="${gy + 18}" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#f97316">θ = ${th}°</text>` : ''}`;
+  $('dSvg').innerHTML = s;
+  let sp = grid(500, 180, 10, 4); const X = d => 250 + d / 20000 * 500;
+  sp += `<line x1="250" y1="170" x2="250" y2="30" stroke="${SC.y}" stroke-width="3"/>${txt(250, 24, 'transmitted f', SC.y, 'middle', 10)}`;
+  if (Math.abs(fd) > 1) sp += `<line x1="${X(fd)}" y1="170" x2="${X(fd)}" y2="80" stroke="${SC.c}" stroke-width="3"/>${txt(X(fd), 74, `echo ${fd > 0 ? '+' : ''}${fd.toFixed(0)} Hz`, SC.c, 'middle', 10)}`;
+  sp += txt(6, 14, 'spectrum around the transmitted frequency · 2 kHz/div');
+  $('dSpec').innerHTML = sp;
+  $('dRead').innerHTML = `<div>Speed<b>${Math.abs(v)} m/s = ${(Math.abs(v) * 3.6).toFixed(0)} km/h</b></div><div>Radial v<sub>r</sub> = v cos θ<b>${Math.abs(vr).toFixed(1)} m/s</b></div><div>λ<b>${si(C0 / f, 'm')}</b></div><div>Doppler f<sub>d</sub><b>${fd > 0 ? '+' : ''}${fd.toFixed(0)} Hz</b></div>`;
+}
+['dV', 'dA'].forEach(id => $(id).oninput = renderDop); $('dF').onchange = renderDop;
+/* ---- Height ---- */
+function renderHt() {
+  const R = +$('hR').value, th = +$('hE').value, hf = R * Math.sin(th * Math.PI / 180), cor = R * R / 17000, h = hf + cor; $('hRv').textContent = R + ' km'; $('hEv').textContent = th + '°';
+  const W = 500, X0 = 30, Y0 = 230, sx = 440 / 400, sy = 180 / 60; /* exaggerated vertical */
+  const earth = x => -(x * x) / 17000; /* drop of earth surface (km) below tangent at distance x */
+  let s = `<path d="M${X0},${Y0} ${[...Array(41)].map((_, i) => { const x = i * 10; return `L${X0 + x * sx},${(Y0 - earth(x) * sy).toFixed(1)}`; }).join(' ')} L${X0 + 400 * sx},260 L${X0},260 Z" fill="#7cb46b"/><line x1="${X0}" y1="${Y0}" x2="${X0 + 440}" y2="${Y0}" stroke="#666" stroke-dasharray="4 4"/>`;
+  const gx = R * Math.cos(th * Math.PI / 180), tx = X0 + gx * sx, ty = Y0 - hf * sy;
+  s += `<line x1="${X0}" y1="${Y0}" x2="${tx}" y2="${ty}" stroke="#f97316" stroke-width="2"/><line x1="${tx}" y1="${ty}" x2="${tx}" y2="${Y0 - earth(gx) * sy}" stroke="#1f5fd1" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${tx}" cy="${ty}" r="5" fill="#dc2626"/>`;
+  s += `<text x="${(X0 + tx) / 2}" y="${(Y0 + ty) / 2 - 8}" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#c2410c">R = ${R} km</text><text x="${tx + 6}" y="${(ty + Y0) / 2}" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#1f5fd1">h</text><text x="${X0 + 4}" y="${Y0 + 22}" style="font:600 10px 'IBM Plex Sans',sans-serif;fill:#333">radar</text><text x="490" y="16" text-anchor="end" style="font:500 10px 'IBM Plex Sans',sans-serif;fill:#555">heights exaggerated ×${(sy / sx).toFixed(1)}</text>`;
+  $('hSvg').innerHTML = s;
+  $('hRead').innerHTML = `<div>R sin θ (flat Earth)<b>${hf.toFixed(2)} km</b></div><div>Curvature correction R²/17 000<b>${cor.toFixed(2)} km</b></div><div>Height h<b>${h.toFixed(2)} km = ${Math.round(h * 3281).toLocaleString()} ft</b></div>`;
+}
+$('hR').oninput = renderHt; $('hE').oninput = renderHt;
+/* ================= practicals ================= */
+PR.P12 = {
+  title: 'P12 · Pulse radar: range, PRF and resolution',
+  aim: 'Measure target ranges from echo timing, see how the PRF limits the unambiguous range, and test range resolution at two pulse widths.',
+  equip: ['Pulse radar trainer with A-scope display (time cursors)', 'PRF selector: 500, 1000, 2000 Hz', 'Pulse width selector: 1 µs and 5 µs', 'Expanded-sweep display for close targets'],
+  method: ['Part A: set PRF = 500 Hz, pulse width 1 µs, normal sweep. Put cursor X1 on the leading edge of the transmitted pulse and X2 on the leading edge of an echo. Δt is the echo time t.', 'Calculate the range R = ct/2 for targets T1, T2 and T3 (left to right).', 'Part B: calculate R<sub>max</sub> = c/(2 × PRF) for each PRF. Switch to each PRF and measure the apparent range of T3 (the range at which it now appears).', 'Part C: select the expanded sweep. The pair of targets P1 and P2 are close together. Note whether they appear as two echoes with 1 µs and with 5 µs pulses. Calculate ΔR = cτ/2 for each.'],
+  setup(r) { const t1 = 20 + r() * 40, t2 = 70 + r() * 60, t3 = 160 + r() * 120, pr = 40 + r() * 20, sep = 0.25 + r() * 0.3; return { T: [t1, t2, t3].map(x => +x.toFixed(2)), P: +pr.toFixed(2), sep: +sep.toFixed(3) }; },
+  st: { prf: 500, tau: 1, exp: false },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Radar controls</h3><div class="row"><span class="hint">PRF</span><div class="seg" id="p12prf">${[500, 1000, 2000].map(v => `<button data-v="${v}">${v} Hz</button>`).join('')}</div><span class="hint">τ</span><div class="seg" id="p12tau">${[1, 5].map(v => `<button data-v="${v}">${v} µs</button>`).join('')}</div><div class="seg" id="p12exp"><button data-v="0">Normal sweep</button><button data-v="1">Expanded sweep</button></div></div></div>
+    <div class="card"><h3 style="margin-top:0">A-scope <span id="p12lab" class="hint"></span></h3><div class="scope"><svg id="p12sc" viewBox="0 0 500 300" style="touch-action:none"></svg></div><div class="readout" id="p12scr"></div>${scBtns('p12')}</div>`; },
+  mount() { const me = this; me.sc = makeScope($('p12sc'), { h: 300, vdiv: 1, tdiv: 200, mode: 't', label: '', read: $('p12scr'), curX: [2, 100], tfmt: t => `${t.toFixed(2)} µs` }); me.sc.draw = () => me.draw();
+    ['prf', 'tau', 'exp'].forEach(k => on('p12' + k, 'click', e => { const b = e.target.closest('button'); if (!b) return; me.st[k] = k === 'exp' ? b.dataset.v === '1' : +b.dataset.v; me.draw(); })); me.draw(); },
+  draw() {
+    const c = this.c, st = this.st, Rmax = C0 / (2 * st.prf) / 1000, PRT = 1e6 / st.prf, dR = C0 * st.tau * 1e-6 / 2 / 1000;
+    ['prf', 'tau'].forEach(k => document.querySelectorAll(`#p12${k} button`).forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === st[k]))); document.querySelectorAll('#p12exp button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === st.exp));
+    const tg = [...c.T.map((R, i) => ({ R, a: 0.75 - i * 0.12 })), { R: c.P, a: 0.6 }, { R: c.P + c.sep, a: 0.55 }];
+    let t0 = 0, span = PRT; if (st.exp) { t0 = Math.floor(2 * c.P / C0 * 1e9 / 1000 / 20) * 20 - 20; span = 100; }
+    this.sc.render(''); /* set grid */
+    const o = this.sc; o.tdivSet = span / 10;
+    const dRv = Math.max(dR, 2.5 * span / 500 * 0.15), tw = Math.max(st.tau, 2.5 * span / 500), pts = []; for (let x = 0; x <= 500; x += 0.5) { const t = t0 + x / 500 * span, R = C0 * t * 1e-6 / 2 / 1000; let v = 0.03 * Math.abs(Math.sin(x * 5.1)); if (t < tw && t >= 0) v = 1.1; tg.forEach(g => { const ra = g.R % Rmax; if (R >= ra && R <= ra + dRv) v += g.a; }); pts.push(`${x},${(280 - Math.min(1.2, v) * 210).toFixed(1)}`); }
+    this.sc.opt_t0 = t0;
+    this.sc.render(`<polyline points="${pts.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1.5"/>`);
+    $('p12lab').textContent = st.exp ? `· expanded: ${t0} to ${t0 + span} µs (10 µs/div)` : `· 0 to ${PRT} µs (${PRT / 10} µs/div)`;
+  },
+  table() { return `<h4>Table A · ranges (PRF 500 Hz)</h4><table class="tt"><thead><tr><th>Target</th><th>t (µs)</th><th>R (km)</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>T${i + 1}</td><td data-c="P12:${i}t">${inp('P12', i + 't')}</td><td data-c="P12:${i}r">${inp('P12', i + 'r')}</td></tr>`).join('')}</tbody></table>
+    <h4>Table B · PRF and unambiguous range</h4><table class="tt"><thead><tr><th>PRF (Hz)</th><th>R<sub>max</sub> (km)</th><th>Apparent range of T3 (km)</th></tr></thead><tbody>${[500, 1000, 2000].map((p, i) => `<tr><td>${p}</td><td data-c="P12:b${i}m">${inp('P12', 'b' + i + 'm')}</td><td data-c="P12:b${i}a">${inp('P12', 'b' + i + 'a')}</td></tr>`).join('')}</tbody></table>
+    <h4>Table C · range resolution (pair P1, P2)</h4><table class="tt"><thead><tr><th>τ (µs)</th><th>ΔR (m)</th><th>Resolved? (Y/N)</th></tr></thead><tbody>${[1, 5].map((t, i) => `<tr><td>${t}</td><td data-c="P12:c${i}d">${inp('P12', 'c' + i + 'd')}</td><td data-c="P12:c${i}y">${sel('P12', 'c' + i + 'y', ['Y', 'N'], 70)}</td></tr>`).join('')}</tbody></table>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P12', k)); c.T.forEach((R, i) => { out[i + 't'] = within(g(i + 't'), 2 * R * 1000 / C0 * 1e6, 0.015); out[i + 'r'] = within(g(i + 'r'), R, 0.015); }); [500, 1000, 2000].forEach((p, i) => { const Rm = C0 / (2 * p) / 1000; out['b' + i + 'm'] = within(g('b' + i + 'm'), Rm, 0.01); out['b' + i + 'a'] = within(g('b' + i + 'a'), c.T[2] % Rm, 0.02 * Rm, false); }); [1, 5].forEach((t, i) => { const d = C0 * t * 1e-6 / 2; out['c' + i + 'd'] = within(g('c' + i + 'd'), d, 0.01); out['c' + i + 'y'] = R('P12', 'c' + i + 'y') === (d < c.sep * 1000 ? 'Y' : 'N'); }); return out; },
+  qs: [['Explain what happened to T3 as the PRF was increased.', 'At 500 Hz T3 was within R<sub>max</sub> and shown at its true range. At higher PRFs R<sub>max</sub> fell below T3\'s range, so its echo returned after the next pulse had been sent and was displayed at a false, shorter range (range minus a multiple of R<sub>max</sub>): a second-time-around echo.'],
+    ['Why might a radar designer want a high PRF despite this problem?', 'A high PRF puts more pulses on each target per scan (better detection and averaging) and gives better Doppler/velocity measurement, and the average power is higher. It suits short-range radars.'],
+    ['The 1 µs pulse resolved the pair but the 5 µs pulse did not. What is the disadvantage of using very short pulses?', 'Short pulses carry less energy (energy = peak power × τ), which reduces detection range, and they need a wider receiver bandwidth, letting in more noise. Pulse compression is the solution.']]
+};
+/* fix: P12 uses a variable timebase; patch makeScope tOf after creation */
+const _p12draw = PR.P12.draw;
+PR.P12.draw = function () { const st = this.st, PRT = 1e6 / st.prf, c = this.c; const t0 = st.exp ? Math.floor(2 * c.P / C0 * 1e9 / 1000 / 20) * 20 - 20 : 0, span = st.exp ? 100 : PRT; this.sc.opt = this.sc.opt || null; patchScope(this.sc, $('p12sc'), { h: 300, tdiv: span / 10, t0, label: st.exp ? 'expanded sweep · 10 µs/div' : `A-scope · ${PRT / 10} µs/div`, read: $('p12scr'), tfmt: t => `${t.toFixed(2)} µs` }); _p12draw.call(this); };
+PR.P13 = {
+  title: 'P13 · CW Doppler radar speed measurement',
+  aim: 'Measure the Doppler shift from moving vehicles with a CW radar and calculate their speeds, including a vehicle moving at an angle to the beam.',
+  equip: ['24.125 GHz CW Doppler radar (K band) aimed along the road', 'FFT spectrum analyser on the Doppler (beat) output, with marker'],
+  method: ['Select vehicle 1. Use the marker on the Doppler line and record f<sub>d</sub>.', 'Calculate the radial speed v<sub>r</sub> = f<sub>d</sub> c ÷ (2f) in m/s, then convert to km/h (× 3.6).', 'Repeat for vehicles 2 and 3, which travel straight towards the radar.', 'Vehicle 4 travels at the angle shown to the beam. Measure f<sub>d</sub>, calculate v<sub>r</sub>, then its true speed v = v<sub>r</sub> ÷ cos θ.'],
+  setup(r) { const v = [0, 1, 2, 3].map(() => +(12 + r() * 30).toFixed(2)), th = [15, 20, 25, 30, 35][Math.floor(r() * 5)]; return { v, th }; },
+  st: { i: 0 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Traffic</h3><div class="seg" id="p13v">${[1, 2, 3, 4].map(i => `<button data-i="${i - 1}">Vehicle ${i}</button>`).join('')}</div><p class="hint" id="p13txt" style="margin:8px 0 0"></p></div>
+    <div class="card"><h3 style="margin-top:0">FFT of Doppler output · 0 to 10 kHz</h3><div class="scope"><svg id="p13sa" viewBox="0 0 500 240" style="cursor:crosshair"></svg></div><div class="readout" id="p13sar"></div>${saBtns('p13')}</div>`; },
+  mount() { const me = this; me.sa = makeSA($('p13sa'), { read: $('p13sar'), redraw: () => me.draw() }); on('p13v', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.sa.mkF = null; me.sa.mk = null; me.draw(); } }); me.draw(); },
+  fd(i) { const c = this.c, th = i === 3 ? c.th : 0; return 2 * c.v[i] * Math.cos(th * Math.PI / 180) * 24.125e9 / C0; },
+  draw() { const i = this.st.i, fd = this.fd(i); document.querySelectorAll('#p13v button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i)); $('p13txt').innerHTML = i === 3 ? `Vehicle 4 is travelling at <b>θ = ${this.c.th}°</b> to the radar beam.` : 'Travelling straight towards the radar.';
+    const lines = [{ f: fd / 1000 - 5, v: dv(-30) }, { f: 2 * fd / 1000 - 5, v: dv(-62) }, { f: -4.9, v: dv(-58) }];
+    this.sa.render(lines, { fc: 0, span: 10, mode: 'db', ref: 0, floor: -80, fcLbl: '5 kHz', fAbs: f => `${((f + 5) * 1000).toFixed(0)} Hz` }); },
+  table() { return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th>Vehicle</th><th>f<sub>d</sub> (Hz)</th><th>v<sub>r</sub> (m/s)</th><th>v<sub>r</sub> (km/h)</th><th>True v (m/s)</th></tr></thead><tbody>${[0, 1, 2, 3].map(i => `<tr><td>${i + 1}</td>${['f', 'v', 'k', 't'].map(k => `<td data-c="P13:${i}${k}">${inp('P13', i + k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P13', k)); [0, 1, 2, 3].forEach(i => { const fd = this.fd(i), vr = fd * C0 / (2 * 24.125e9); out[i + 'f'] = within(g(i + 'f'), fd, 0.01); out[i + 'v'] = within(g(i + 'v'), vr, 0.015); out[i + 'k'] = within(g(i + 'k'), vr * 3.6, 0.015); out[i + 't'] = within(g(i + 't'), c.v[i], 0.02); }); return out; },
+  qs: [['Why did vehicle 4 give a smaller Doppler shift than its speed suggests? What happens if a vehicle crosses at 90° to the beam?', 'Only the radial component v cos θ causes a Doppler shift. At 90°, cos θ = 0, so there is no Doppler shift at all and the radar cannot see its speed.'],
+    ['A small line also appeared at twice the main Doppler frequency, and another very close to 0 Hz. What might they be?', 'The 2 × f<sub>d</sub> line is a harmonic, generated by non-linearity in the mixer/detector. The near-0 Hz line is from stationary or slow-moving clutter (e.g. swaying trees).'],
+    ['Why can\'t this CW radar tell you how far away the vehicle is?', 'A CW signal has no timing mark: it is transmitted continuously, so the echo delay cannot be measured. Range needs pulses or frequency modulation (FMCW).']]
+};
+PR.P14 = {
+  title: 'P14 · FMCW radar altimeter',
+  aim: 'Measure the beat frequency of an FMCW radar altimeter at three heights and calculate the height above ground.',
+  equip: ['4.3 GHz FMCW radar altimeter: linear sweep Δf = 120 MHz in T = 5 ms (sawtooth)', 'Spectrum analyser on the beat (IF) output, 0 to 250 kHz, with marker'],
+  method: ['Select height 1. Use the marker to read the beat frequency f<sub>b</sub> (the strongest line).', 'Calculate the height h = c T f<sub>b</sub> ÷ (2 Δf).', 'Repeat for heights 2 and 3.', 'Note how f<sub>b</sub> changes with height.'],
+  setup(r) { return { h: [0, 1, 2].map(i => +(100 + i * 350 + r() * 300).toFixed(1)) }; },
+  st: { i: 0 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Aircraft</h3><div class="seg" id="p14h">${[1, 2, 3].map(i => `<button data-i="${i - 1}">Height ${i}</button>`).join('')}</div></div>
+    <div class="card"><h3 style="margin-top:0">Beat frequency spectrum</h3><div class="scope"><svg id="p14sa" viewBox="0 0 500 240" style="cursor:crosshair"></svg></div><div class="readout" id="p14sar"></div>${saBtns('p14')}</div>`; },
+  mount() { const me = this; me.sa = makeSA($('p14sa'), { read: $('p14sar'), redraw: () => me.draw() }); on('p14h', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.sa.mkF = null; me.sa.mk = null; me.draw(); } }); me.draw(); },
+  fb(i) { return 2 * this.c.h[i] * 120e6 / (C0 * 5e-3); },
+  draw() { const i = this.st.i, fb = this.fb(i) / 1000; document.querySelectorAll('#p14h button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
+    const lines = [{ f: fb - 125, v: dv(-20) }, { f: fb - 125 - 0.2, v: dv(-32) }, { f: fb - 125 + 0.2, v: dv(-32) }, { f: 2 * fb - 125, v: dv(-55) }, { f: 3 - 125, v: dv(-45) }];
+    this.sa.render(lines, { fc: 0, span: 250, mode: 'db', ref: 0, floor: -80, fcLbl: '125 kHz', fAbs: f => `${(f + 125).toFixed(2)} kHz` }); },
+  table() { return `<table class="tt"><thead><tr><th>Height</th><th>f<sub>b</sub> (kHz)</th><th>h (m)</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>${i + 1}</td><td data-c="P14:${i}f">${inp('P14', i + 'f')}</td><td data-c="P14:${i}h">${inp('P14', i + 'h')}</td></tr>`).join('')}</tbody></table>`; },
+  check() { const out = {}, g = k => num(R('P14', k)); [0, 1, 2].forEach(i => { out[i + 'f'] = within(g(i + 'f'), this.fb(i) / 1000, 0.01); out[i + 'h'] = within(g(i + 'h'), this.c.h[i], 0.015); }); return out; },
+  qs: [['How does the beat frequency depend on height? Use your results.', 'It is directly proportional: doubling the height doubles the echo delay and so doubles the beat frequency (f<sub>b</sub> = 2hΔf ÷ cT).'],
+    ['Why is FMCW preferred to pulsed radar for a radar altimeter at low heights?', 'Pulsed radar has a minimum range (the receiver is blanked during the pulse), so it cannot measure very small heights. FMCW transmits and receives continuously, works down to very short ranges with low power, and is very accurate.'],
+    ['What would happen to the beat frequency if the sweep width Δf were doubled? Why might a designer do that?', 'The beat frequency would double for the same height. A wider sweep gives finer range resolution (ΔR = c ÷ 2Δf), so heights can be measured more precisely.']]
+};
+PR.P15 = {
+  title: 'P15 · Height finding radar',
+  aim: 'Use a nodding height-finder to measure the elevation of three aircraft, then calculate their heights with and without the Earth-curvature correction.',
+  equip: ['Nodding height-finder radar: elevation scan 0° to 20°, echo strength display with angle cursors', 'Slant range readout (km) from the radar\'s range tracker'],
+  method: ['Select target 1 and record the slant range R shown.', 'The display plots echo strength against elevation. Place a cursor on the peak and read the elevation angle θ.', 'Calculate h<sub>flat</sub> = R sin θ and the curvature correction R² ÷ 17 000 (R in km, answer in km).', 'Add them to find the true height. Convert to metres.', 'Repeat for targets 2 and 3.'],
+  setup(r) { return { t: [0, 1, 2].map(() => ({ R: +(60 + r() * 260).toFixed(1), e: +(1 + r() * 12).toFixed(2) })) }; },
+  st: { i: 0 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Targets</h3><div class="seg" id="p15t">${[1, 2, 3].map(i => `<button data-i="${i - 1}">Target ${i}</button>`).join('')}</div><div class="row" style="margin-top:10px"><div class="meter"><small>Slant range · km</small><span id="p15R">---</span></div></div></div>
+    <div class="card"><h3 style="margin-top:0">Elevation scan · 2°/div</h3><div class="scope"><svg id="p15sc" viewBox="0 0 500 250" style="touch-action:none"></svg></div><div class="readout" id="p15scr"></div>${scBtns('p15')}</div>`; },
+  mount() { const me = this; me.sc = makeScope($('p15sc'), { h: 250, vdiv: 1, tdiv: 2, mode: 't', label: 'echo strength vs elevation angle · 2°/div', read: $('p15scr'), curX: [100, 300], tfmt: t => `${t.toFixed(2)}°` }); me.sc.draw = () => me.draw(); on('p15t', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.draw(); } }); me.draw(); },
+  draw() { const t = this.c.t[this.st.i], p = []; document.querySelectorAll('#p15t button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === this.st.i)); $('p15R').textContent = t.R.toFixed(1);
+    for (let x = 0; x <= 500; x += 1) { const el = x / 25, a = Math.exp(-(((el - t.e) / 1.1) ** 2)) + 0.04 * Math.abs(Math.sin(x * 3.7)) + (el < 0.8 ? 0.25 * (0.8 - el) : 0); p.push(`${x},${(235 - a * 190).toFixed(1)}`); }
+    this.sc.render(`<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/>`); },
+  table() { return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th>Target</th><th>R (km)</th><th>θ (°)</th><th>h<sub>flat</sub> (km)</th><th>Correction (km)</th><th>h (m)</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>${i + 1}</td>${['r', 'e', 'f', 'c', 'h'].map(k => `<td data-c="P15:${i}${k}">${inp('P15', i + k, 74)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; },
+  check() { const out = {}, g = k => num(R('P15', k)); this.c.t.forEach((t, i) => { const hf = t.R * Math.sin(t.e * Math.PI / 180), cor = t.R * t.R / 17000; out[i + 'r'] = within(g(i + 'r'), t.R, 0.002); out[i + 'e'] = within(g(i + 'e'), t.e, 0.15, false); out[i + 'f'] = within(g(i + 'f'), hf, 0.03); out[i + 'c'] = within(g(i + 'c'), cor, 0.02); out[i + 'h'] = within(g(i + 'h'), (hf + cor) * 1000, 0.03); }); return out; },
+  qs: [['For which of your targets was the curvature correction most significant? Why?', 'The most distant target: the correction grows with R², so at long range it can add several kilometres, while at short range it is small.'],
+    ['Why does an error of just 0.1° in elevation matter at long range?', 'Height ≈ R × θ (in radians), so the height error is R × 0.1° ≈ R × 0.00175. At 300 km that is about 520 m of height error.'],
+    ['Name another way a radar can measure target elevation.', 'A stacked-beam (3D) radar comparing echoes in adjacent elevation beams; monopulse; an electronically scanned phased array; a V-beam radar.']]
+};
+PIDS.push('P12', 'P13', 'P14', 'P15');
+/* ================= problems ================= */
+const GEN = GEN_RAD;
+boot(() => { renderBas(); renderFMCW(); renderPC(); renderDop(); renderHt(); ppiLoop(); });
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

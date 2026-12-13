@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmitters and receivers · QET3-057 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Transmitters and receivers <span>Power amplifiers, modulators, superhet, PLL · QET3-057 LO2 (AC 2.1 to 2.4)</span></h1>
+  <a class="btn sm" href="modulation.html" style="text-decoration:none">Modulation →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vPA" aria-selected="true"><b>1 · Power amplifiers</b><small>classes A, B, AB, C</small></button>
+    <button class="tab" role="tab" data-view="vMod" aria-selected="false"><b>2 · Transmitters and modulators</b><small>AM and FM</small></button>
+    <button class="tab" role="tab" data-view="vRx" aria-selected="false"><b>3 · Superhet receiver</b><small>RF, mixer, IF, detector</small></button>
+    <button class="tab" role="tab" data-view="vPLL" aria-selected="false"><b>4 · Phase locked loop</b><small>PLL and synthesiser</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>5 · Virtual practicals</b><small>P8 to P11 with lab records</small></button>
+    <button class="tab" role="tab" data-view="vPr" aria-selected="false"><b>6 · Practice problems</b><small>calculations and concepts</small></button>
+  </nav>
+</header>
+
+<!-- ================= PA ================= -->
+<section class="view" id="vPA">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Bias sets the class</h2>
+        <p class="hint">Move the bias. The input is a sine wave; the transistor only conducts while the input is above its turn-on point (dashed line).</p>
+        <label class="f">Bias = <b id="paBv"></b><input type="range" id="paB" min="-0.8" max="1.2" step="0.01" value="1.1"></label>
+        <div class="scope" style="margin-top:8px"><svg id="paSvg" viewBox="0 0 500 330"></svg></div>
+        <div class="readout" id="paRead"></div>
+        <label class="f" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="paTank" checked> show tuned (tank) circuit output</label>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>The power amplifier (PA)</h2>
+        <p>The <b>power amplifier</b> is the final stage of a transmitter. It raises the signal to the power needed at the aerial, from milliwatts in a handheld to megawatts in a broadcast or radar transmitter. Because it handles the most power, its <b>efficiency</b> matters most:</p>
+        <p class="big mono" style="text-align:center">η = P<sub>out</sub> ÷ P<sub>DC</sub> × 100 % &nbsp;&nbsp; P<sub>DC</sub> = V<sub>CC</sub> × I<sub>C</sub></p>
+        <p>Power that isn't delivered to the load is lost as heat in the transistor or valve (P<sub>diss</sub> = P<sub>DC</sub> − P<sub>out</sub>), which needs heat sinks and cooling.</p>
+        <table class="tt"><thead><tr><th>Class</th><th>Conducts for</th><th>Max efficiency</th><th>Linear?</th><th>Use</th></tr></thead><tbody>
+          <tr><td><b>A</b></td><td>360° (the whole cycle)</td><td>50 %</td><td>yes, very</td><td>low-level stages, low-distortion linear amps</td></tr>
+          <tr><td><b>AB</b></td><td>180° to 360°</td><td>50 to 78.5 %</td><td>yes (push-pull)</td><td>SSB and AM linear PAs, audio</td></tr>
+          <tr><td><b>B</b></td><td>180° (half cycle)</td><td>78.5 %</td><td>yes, in push-pull</td><td>push-pull linear PAs, audio</td></tr>
+          <tr><td><b>C</b></td><td>less than 180°</td><td>up to 90 % or more</td><td>no</td><td>FM and CW transmitters, high-level AM, frequency multipliers</td></tr></tbody></table>
+        <p class="hint">Theoretical maxima for an ideal transistor. Real amplifiers achieve less.</p>
+      </div>
+      <div class="card">
+        <h2>Why class C works for RF</h2>
+        <p>A class C amplifier only conducts for short pulses near the peak of each cycle, so the output current is nothing like a sine wave. It works because the collector load is a <b>tuned LC (tank) circuit</b> resonant at the carrier frequency. The pulses top up the energy in the tank once per cycle, and the tank "rings" (the <b>flywheel effect</b>), giving a clean sine wave out. The tank also filters out the harmonics.</p>
+        <p>A class C amplifier destroys amplitude information, so it can't amplify an AM or SSB signal that has already been modulated. It is fine for <b>FM</b> (constant amplitude), and for AM when the modulation is applied at the PA itself (<b>high-level modulation</b>). Signals with amplitude variations need <b>linear</b> amplifiers (class A, AB or B push-pull).</p>
+        <p>Tuning the tank to a <b>multiple</b> of the input frequency makes a class C stage a <b>frequency multiplier</b> (doubler, tripler), used in FM transmitters to multiply both the carrier and the deviation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MODULATORS ================= -->
+<section class="view" id="vMod" hidden>
+  <div class="card">
+    <h2>Transmitter block diagrams</h2>
+    <div class="seg" id="txSeg"><button data-t="am" aria-pressed="true">AM (high-level)</button><button data-t="aml" aria-pressed="false">AM (low-level)</button><button data-t="fm" aria-pressed="false">FM (direct)</button></div>
+    <div id="txDia" style="overflow-x:auto;margin-top:8px"></div>
+    <div id="txTxt"></div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="col">
+      <div class="card">
+        <h2>AM modulators</h2>
+        <p><b>High-level (collector) modulation:</b> the audio is applied to the supply of the final class C PA through a modulation transformer. The PA's output amplitude follows its supply voltage, so the envelope follows the audio. The PA can run efficiently in class C, but the audio <b>modulator</b> must supply the sideband power:</p>
+        <p class="big mono" style="text-align:center">P<sub>audio</sub> = P<sub>DC</sub> × m² ÷ 2</p>
+        <p>For 100 % modulation the modulator must provide half the PA's DC input power. That means a big audio amplifier.</p>
+        <label class="f">Audio level (m) = <b id="hlMv"></b><input type="range" id="hlM" min="0" max="1" step="0.05" value="0.7"></label>
+        <div class="scope" style="margin-top:8px"><svg id="hlSvg" viewBox="0 0 500 220"></svg></div>
+        <p><b>Low-level modulation:</b> modulation is applied at an earlier, low-power stage, e.g. the base of a transistor. The modulator is small and cheap, but every stage after it must be <b>linear</b> (class A/AB/B), so the transmitter is less efficient.</p>
+        <p><b>Balanced modulator:</b> produces the two sidebands but cancels the carrier (DSB-SC). Filtering off one sideband gives <b>SSB</b>, which saves power and halves the bandwidth.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>FM modulators: the varactor diode</h2>
+        <p>A <b>varactor</b> (varicap) diode is reverse biased, and its junction capacitance falls as the reverse voltage rises. Put it in the tuned circuit of an oscillator and the audio voltage varies the capacitance, and so the frequency:</p>
+        <p class="big mono" style="text-align:center">f = 1 ÷ (2π √(LC))</p>
+        <div class="row">
+          <label class="f" style="flex:1">DC bias = <b id="vrBv"></b><input type="range" id="vrB" min="1" max="8" step="0.1" value="4"></label>
+          <label class="f" style="flex:1">Audio peak = <b id="vrAv"></b><input type="range" id="vrA" min="0" max="1" step="0.05" value="0.5"></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="vrSvg" viewBox="0 0 500 220"></svg></div>
+        <div class="readout" id="vrRead"></div>
+        <p class="hint">Small audio swings give a nearly linear (undistorted) frequency change. Large swings make it non-linear, so practical modulators keep the deviation small and use <b>frequency multipliers</b> to increase it.</p>
+        <p><b>Reactance modulator:</b> a transistor circuit arranged so that it appears as a capacitance (or inductance) across the tank, whose value is varied by the audio. <b>Indirect FM</b> (Armstrong) phase-modulates a crystal oscillator and multiplies up, giving very good frequency stability. Most modern sets use a <b>PLL</b> with the audio applied to the VCO.</p>
+        <p><b>Pre-emphasis</b> boosts the higher audio frequencies before modulation (de-emphasis cuts them again in the receiver), which improves the signal-to-noise ratio.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RECEIVER ================= -->
+<section class="view" id="vRx" hidden>
+  <div class="card">
+    <h2>Superheterodyne receiver: trace the signal</h2>
+    <div class="row">
+      <label class="f">Tune to<select id="rxTune"></select></label>
+      <label class="f">RF stage selectivity<select id="rxSel"><option value="good">good (tuned RF amplifier)</option><option value="poor">poor (no RF amplifier)</option></select></label>
+    </div>
+    <div id="rxDia" style="overflow-x:auto;margin-top:8px"></div>
+    <div class="g2" style="margin-top:8px">
+      <div><div class="scope"><svg id="rxSpec" viewBox="0 0 500 240"></svg></div></div>
+      <div id="rxTxt"></div>
+    </div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="col">
+      <div class="card">
+        <h2>The stages</h2>
+        <table class="tt"><tbody>
+          <tr><td style="text-align:left"><b>RF amplifier</b></td><td style="text-align:left">Tuned to the wanted signal. Gives some gain, improves the <b>signal-to-noise ratio</b> (it is the first stage, so it is designed for low noise), rejects the <b>image frequency</b>, and stops the local oscillator leaking out of the aerial.</td></tr>
+          <tr><td style="text-align:left"><b>Local oscillator (LO)</b></td><td style="text-align:left">Ganged to the RF tuning so it always sits one IF above the wanted signal: f<sub>LO</sub> = f<sub>s</sub> + f<sub>IF</sub>.</td></tr>
+          <tr><td style="text-align:left"><b>Mixer</b></td><td style="text-align:left">A non-linear stage that multiplies the signal and LO, producing the <b>sum</b> (f<sub>LO</sub> + f<sub>s</sub>) and <b>difference</b> (f<sub>LO</sub> − f<sub>s</sub>) frequencies. The difference is the IF. The modulation is carried over unchanged.</td></tr>
+          <tr><td style="text-align:left"><b>IF amplifier</b></td><td style="text-align:left">Fixed-frequency, so it can be designed for high gain and sharp <b>selectivity</b> (rejecting adjacent channels) using ceramic or crystal filters. Most of the receiver's gain is here. Typical IF: <b>455 kHz</b> (AM broadcast), <b>10.7 MHz</b> (FM broadcast).</td></tr>
+          <tr><td style="text-align:left"><b>Detector</b></td><td style="text-align:left">Recovers the audio. AM: a diode <b>envelope detector</b> (diode plus RC filter). FM: a <b>limiter</b> to remove amplitude noise, then a discriminator, ratio detector, quadrature detector or PLL.</td></tr>
+          <tr><td style="text-align:left"><b>AGC</b></td><td style="text-align:left">Automatic gain control: a DC voltage from the detector turns down the RF and IF gain on strong signals, so the volume stays steady.</td></tr>
+          <tr><td style="text-align:left"><b>Audio amplifier</b></td><td style="text-align:left">Drives the loudspeaker.</td></tr></tbody></table>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Image frequency</h2>
+        <p>With f<sub>LO</sub> = f<sub>s</sub> + f<sub>IF</sub>, a second signal at f<sub>LO</sub> + f<sub>IF</sub> also produces a difference of exactly f<sub>IF</sub>. Once it reaches the IF it can't be removed. This unwanted signal is the <b>image</b>:</p>
+        <p class="big mono" style="text-align:center">f<sub>image</sub> = f<sub>s</sub> + 2 f<sub>IF</sub></p>
+        <p>It can only be rejected <b>before the mixer</b>, by the tuned RF stages. A higher IF puts the image further from the wanted signal, making it easier to reject; a lower IF gives better adjacent-channel selectivity. Some receivers use two IFs (<b>double conversion</b>) to get both.</p>
+        <p class="hint">Try it above: set the RF selectivity to poor and tune to a station whose image frequency has another station on it. You'll hear both.</p>
+        <h3>Why superhet?</h3>
+        <p>A simple tuned radio frequency (TRF) receiver has to keep several tuned circuits in step across the band, and its selectivity and gain change as you tune. The superhet converts every station to the <b>same</b> IF, so the high-gain, highly selective amplifier never needs retuning.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLL ================= -->
+<section class="view" id="vPLL" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Phase locked loop</h2>
+        <div id="pllDia" style="overflow-x:auto"></div>
+        <div class="row" style="margin-top:8px">
+          <label class="f">Reference f<sub>ref</sub><select id="pllRef"><option value="12.5">12.5 kHz</option><option value="25" selected>25 kHz</option><option value="100">100 kHz</option></select></label>
+          <label class="f">Divide by N<input type="number" id="pllN" value="4000" min="1" step="1" style="width:110px"></label>
+          <button class="btn sm" id="pllUp">N + 1</button><button class="btn sm" id="pllDn">N − 1</button>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="pllSvg" viewBox="0 0 500 220"></svg></div>
+        <div class="readout" id="pllRead"></div>
+        <p class="hint">The VCO in this demo can tune from 88 to 108 MHz. Ask for a frequency outside that range and the loop cannot lock.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>How it works</h2>
+        <ol class="inv">
+          <li>The <b>phase detector</b> compares the phase of the reference with the phase of the (divided) VCO signal, and outputs a voltage proportional to the difference.</li>
+          <li>The <b>loop filter</b> (a low-pass filter) smooths this into a steady DC control voltage, and sets how quickly and smoothly the loop responds.</li>
+          <li>The control voltage tunes the <b>VCO</b> (voltage-controlled oscillator, usually tuned by a varactor).</li>
+          <li>The loop keeps correcting the VCO until the two inputs to the phase detector are at the <b>same frequency</b> with a constant phase difference. The loop is then <b>locked</b>.</li>
+        </ol>
+        <p>With a <b>÷N divider</b> between the VCO and the phase detector, the loop locks when f<sub>out</sub> ÷ N = f<sub>ref</sub>:</p>
+        <p class="big mono" style="text-align:center">f<sub>out</sub> = N × f<sub>ref</sub></p>
+        <p>This is a <b>frequency synthesiser</b>. Changing N steps the output in steps of f<sub>ref</sub>, so the <b>channel spacing = f<sub>ref</sub></b>, with the accuracy and stability of a single crystal reference.</p>
+        <h3>Lock range and capture range</h3>
+        <p><b>Lock (hold-in) range:</b> how far the input can move while the loop stays locked. <b>Capture (pull-in) range:</b> how close the input must be for an unlocked loop to acquire lock. The capture range is never wider than the lock range.</p>
+        <h3>Uses</h3>
+        <ul style="padding-left:20px;font-size:14.5px;margin:4px 0"><li>Frequency synthesisers for transmitter and receiver LOs</li><li>FM demodulation: the VCO control voltage follows the deviation, so it <b>is</b> the audio</li><li>Clock and carrier recovery, and motor speed control</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRACTICALS ================= -->
+<section class="view" id="vLab" hidden>
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Your name (for your lab record)<input type="text" id="lname" placeholder="First name and surname" style="min-width:240px"></label>
+        <div class="seg" id="pSeg"></div>
+      </div>
+      <div class="hint" id="pProg"></div>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Each learner gets their own equipment values, generated from your name. Write your readings in your lab book too.</p>
+  </div>
+  <div id="pBody"></div>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section class="view" id="vPr" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card quiz" id="prob"></div>
+    <div class="col">
+      <div class="card"><h2>Topic</h2><div class="seg" id="probSeg" style="flex-wrap:wrap"><button data-t="mix">Mixed</button><button data-t="rx">Receivers</button><button data-t="tx">Transmitters and PAs</button><button data-t="pll">PLL</button><button data-t="cn">Concepts</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="probScore">0 / 0</b></p></div>
+      <div class="card"><h2>Exam technique</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Unless told otherwise, the LO is <b>above</b> the signal: f<sub>LO</sub> = f<sub>s</sub> + f<sub>IF</sub>.</li>
+        <li>Image = f<sub>s</sub> + 2f<sub>IF</sub>, i.e. as far above the LO as the signal is below it.</li>
+        <li>Efficiency uses the <b>DC input</b> power, not the drive power.</li>
+        <li>A frequency multiplier multiplies the deviation as well as the carrier.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Learning material for EAL QET3-057 Radio and Radar Principles. Practice questions are written for this site; they are not the assessment papers. Your work is saved in this browser only.</footer>
+<script>const PAGE_KEY = "tx";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q57.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q57.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q57.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol></div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q57.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('input.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-057 Radio and Radar Principles</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p><h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+const MW = [...Array(120)].map((_, i) => 531 + 9 * i).filter(f => f <= 1602);
+const GEN_TX = {
+  rx: [
+    () => { const fs = pick(MW), IF = pick([455, 470]); return { q: `A superhet with a ${IF} kHz IF and its local oscillator above the signal is tuned to ${fs} kHz. What is the local oscillator frequency?`, a: `${fs + IF} kHz`, o: [`${fs - IF} kHz`, `${fs + 2 * IF} kHz`, `${IF} kHz`, `${2 * fs + IF} kHz`], sol: `f<sub>LO</sub> = f<sub>s</sub> + f<sub>IF</sub> = ${fs} + ${IF} = ${fs + IF} kHz` }; },
+    () => { const fs = pick(MW), IF = pick([455, 465, 470]); return { q: `A receiver with a ${IF} kHz IF is tuned to ${fs} kHz (LO above the signal). What is the image frequency?`, a: `${fs + 2 * IF} kHz`, o: [`${fs + IF} kHz`, `${fs - 2 * IF} kHz`, `${2 * fs + IF} kHz`, `${fs + IF / 2} kHz`].filter(x => !x.startsWith('-')), sol: `f<sub>image</sub> = f<sub>s</sub> + 2f<sub>IF</sub> = ${fs} + ${2 * IF} = ${fs + 2 * IF} kHz` }; },
+    () => { const fs = pick([88.9, 92.4, 95.8, 98.1, 101.3, 104.6]), IF = 10.7; return { q: `An FM receiver with a 10.7 MHz IF is tuned to ${fs} MHz, LO above the signal. What is the image frequency?`, a: `${(fs + 21.4).toFixed(1)} MHz`, o: [`${(fs + 10.7).toFixed(1)} MHz`, `${(fs - 21.4).toFixed(1)} MHz`, `${(2 * fs + 10.7).toFixed(1)} MHz`, `${(fs + 5.35).toFixed(2)} MHz`], sol: `Image = ${fs} + 2 × 10.7 = ${(fs + 21.4).toFixed(1)} MHz` }; },
+    () => { const fs = pick(MW), fl = fs + pick([455, 465, 470]); return { q: `A receiver tuned to ${fs} kHz has its LO at ${fl} kHz. What frequencies appear at the mixer output (ignoring the inputs)?`, a: `${fl - fs} kHz and ${fl + fs} kHz`, o: [`${fl - fs} kHz only`, `${fl} kHz and ${fs} kHz`, `${(fl + fs) / 2} kHz and ${fl - fs} kHz`, `${2 * fl} kHz and ${2 * fs} kHz`], sol: `A mixer produces the difference ${fl} − ${fs} = ${fl - fs} kHz (the IF) and the sum ${fl} + ${fs} = ${fl + fs} kHz.` }; },
+    () => { const lo = pick([522, 531, 540]), hi = pick([1602, 1611, 1620]), IF = 455; return { q: `A receiver covers ${lo} to ${hi} kHz with a ${IF} kHz IF (LO above). What range must the local oscillator tune over?`, a: `${lo + IF} to ${hi + IF} kHz`, o: [`${lo - IF} to ${hi - IF} kHz`, `${lo} to ${hi} kHz`, `${lo + 2 * IF} to ${hi + 2 * IF} kHz`], sol: `The LO is always one IF above the signal: ${lo} + ${IF} = ${lo + IF} kHz to ${hi} + ${IF} = ${hi + IF} kHz.` }; }
+  ],
+  tx: [
+    () => { const Po = pick([5, 12, 25, 40, 75, 150]), Pd = +(Po / pick([0.45, 0.6, 0.7, 0.75, 0.8])).toFixed(1), e = Po / Pd; return { q: `A transmitter PA delivers ${Po} W of RF from a DC input of ${Pd} W. What is its efficiency?`, a: fmtP(e), o: [fmtP(1 - e), fmtP(Pd / Po / 2), fmtP(e / 2)], sol: `η = P<sub>out</sub> ÷ P<sub>DC</sub> = ${Po} ÷ ${Pd} = ${T_(e)} = ${fmtP(e)}` }; },
+    () => { const V = pick([12, 13.8, 24, 28, 50]), I = pick([0.5, 1.5, 2, 3.5, 6]), e = pick([0.5, 0.6, 0.65, 0.7, 0.8]), Pd = V * I; return { q: `A PA runs from ${V} V and draws ${I} A. Its efficiency is ${Math.round(e * 100)} %. What RF power does it deliver?`, a: si(Pd * e, 'W'), o: [si(Pd, 'W'), si(Pd * (1 - e), 'W'), si(V * e, 'W'), si(Pd / e, 'W'), si(Pd * e / 2, 'W'), si(Pd * e * 10, 'W')], sol: `P<sub>DC</sub> = V × I = ${V} × ${I} = ${T_(Pd)} W. P<sub>out</sub> = η × P<sub>DC</sub> = ${e} × ${T_(Pd)} = ${si(Pd * e, 'W')}` }; },
+    () => { const Pd = pick([20, 50, 100, 200]), e = pick([0.6, 0.7, 0.75, 0.8]); return { q: `A ${Pd} W DC input PA is ${Math.round(e * 100)} % efficient. How much power is dissipated as heat in the transistor?`, a: si(Pd * (1 - e), 'W'), o: [si(Pd * e, 'W'), si(Pd, 'W'), si(Pd * (1 - e) / 2, 'W')], sol: `P<sub>out</sub> = ${T_(Pd * e)} W, so P<sub>diss</sub> = ${Pd} − ${T_(Pd * e)} = ${si(Pd * (1 - e), 'W')}` }; },
+    () => { const [a, c] = pick([[360, 'A'], [250, 'AB'], [180, 'B'], [120, 'C'], [300, 'AB'], [150, 'C']]); return { q: `An amplifier's output device conducts for ${a}° of each input cycle. What class is it?`, a: `Class ${c}`, o: ['Class A', 'Class AB', 'Class B', 'Class C'].filter(x => x !== `Class ${c}`), sol: 'A = 360°, AB = between 180° and 360°, B = 180°, C = less than 180°.' }; },
+    () => { const Pd = pick([100, 200, 500, 1000, 2000]), m = pick([0.6, 0.8, 0.9, 1]); return { q: `A high-level modulated class C PA has a DC input of ${si(Pd, 'W')}. How much audio power must the modulator supply for m = ${m}?`, a: si(Pd * m * m / 2, 'W'), o: [si(Pd * m, 'W'), si(Pd * m * m, 'W'), si(Pd * m / 2, 'W'), si(Pd * m * m / 4, 'W'), si(Pd * (1 + m * m / 2), 'W'), si(Pd * m * m / 8, 'W')], sol: `P<sub>audio</sub> = P<sub>DC</sub> × m²/2 = ${Pd} × ${T_(m * m)}/2 = ${si(Pd * m * m / 2, 'W')}` }; },
+    () => { const L = pick([0.5, 1, 2.2, 4.7]), C = pick([10, 22, 47, 100, 220]), f = 1 / (2 * Math.PI * Math.sqrt(L * 1e-6 * C * 1e-12)); return { q: `An oscillator tank has L = ${L} µH and C = ${C} pF. What is its frequency?`, a: si(f, 'Hz'), o: [si(1 / (Math.PI * Math.sqrt(L * 1e-6 * C * 1e-12)), 'Hz'), si(1 / (2 * Math.PI * L * 1e-6 * C * 1e-12) / 1e6, 'Hz'), si(f / 1000, 'Hz'), si(f * 2 * Math.PI, 'Hz')], sol: `f = 1 ÷ (2π√(LC)) = 1 ÷ (2π√(${L}×10⁻⁶ × ${C}×10⁻¹²)) = ${si(f, 'Hz')}` }; },
+    () => { const fo = pick([6, 8, 12, 12.5]), d = pick([1, 1.5, 2, 2.5]), n = pick([6, 8, 12]); return { q: `An FM oscillator at ${fo} MHz with ${d} kHz deviation feeds a ×${n} frequency multiplier chain. What are the output carrier and deviation?`, a: `${T_(fo * n)} MHz, ${T_(d * n)} kHz`, o: [`${T_(fo * n)} MHz, ${d} kHz`, `${fo} MHz, ${T_(d * n)} kHz`, `${T_(fo + n)} MHz, ${T_(d + n)} kHz`, `${T_(fo * n)} MHz, ${T_(d / n)} kHz`], sol: `A multiplier multiplies both the carrier and the deviation: ${fo} × ${n} = ${T_(fo * n)} MHz, ${d} × ${n} = ${T_(d * n)} kHz.` }; }
+  ],
+  pll: [
+    () => { const r = pick([5, 6.25, 12.5, 25]), N = pick([5000, 11592, 11760, 6080, 34400]); return { q: `A PLL synthesiser has a ${r} kHz reference and divides by N = ${N}. What is the output frequency when locked?`, a: si(N * r * 1e3, 'Hz', 6), o: [si(N / r * 1e3, 'Hz', 6), si(N * r * 1e3 / 2, 'Hz', 6), si(N * 1e3, 'Hz', 6), si((N + 1) * r * 1e3, 'Hz', 6)], sol: `f<sub>out</sub> = N × f<sub>ref</sub> = ${N} × ${r} kHz = ${si(N * r * 1e3, 'Hz', 6)}` }; },
+    () => { const r = pick([12.5, 25]), f = pick([145.5, 146.0125, 156.8, 162.025, 433.075]), N = f * 1000 / r; if (Math.abs(N - Math.round(N)) > 1e-6) return GEN_TX.pll[0](); return { q: `What value of N is needed for a synthesiser with a ${r} kHz reference to produce ${f} MHz?`, a: String(Math.round(N)), o: [String(Math.round(N / 1000)), String(Math.round(N * 2)), String(Math.round(N + r)), String(Math.round(f * r))], sol: `N = f<sub>out</sub> ÷ f<sub>ref</sub> = ${f}×10⁶ ÷ ${r}×10³ = ${Math.round(N)}` }; },
+    () => { const r = pick([5, 6.25, 8.33, 12.5, 25]); return { q: `A synthesiser uses a ${r} kHz reference. What is the smallest step (channel spacing) it can tune in?`, a: `${r} kHz`, o: [`${r * 2} kHz`, `${r / 2} kHz`, `1 kHz`, `${r * 10} kHz`], sol: 'Each step of N changes the output by f<sub>ref</sub>, so the channel spacing equals the reference frequency.' }; }
+  ],
+  cn: [
+    CQ('Which class of amplifier has the highest efficiency?', 'Class C', ['Class A', 'Class AB', 'Class B'], 'Class C conducts for less than half a cycle, giving efficiencies of 80 to 90 % or more.'),
+    CQ('Why is class C suitable for an FM transmitter PA?', 'FM has a constant amplitude, so the non-linearity does not matter', ['Class C has the lowest distortion', 'Class C conducts for the whole cycle', 'FM needs an amplifier with a wide bandwidth'], 'FM information is in the frequency, not the amplitude.'),
+    CQ('What produces a sine-wave output from a class C amplifier?', 'The tuned (tank) circuit in the collector', ['The negative bias', 'A low-pass audio filter', 'The push-pull output pair'], 'The tank rings at resonance (flywheel effect) between current pulses.'),
+    CQ('In high-level AM, where is the modulation applied?', 'To the supply of the final power amplifier', ['To the crystal oscillator', 'To the buffer amplifier', 'To the aerial matching unit'], 'High-level modulation varies the PA supply, so the PA can be class C.'),
+    CQ('Why must the stages after a low-level AM modulator be linear?', 'So that the amplitude envelope is not distorted', ['So that the carrier frequency stays stable', 'So that the PA runs cooler', 'To reduce the bandwidth'], 'Non-linear stages would distort the envelope carrying the information.'),
+    CQ('How does a varactor diode produce FM?', 'Its capacitance varies with the applied voltage, changing the oscillator frequency', ['It switches the carrier on and off', 'It varies the oscillator\'s output amplitude', 'It multiplies the carrier frequency'], 'The audio voltage changes the reverse bias, and so the junction capacitance in the tuned circuit.'),
+    CQ('Which stage of a superhet gives most of the receiver\'s gain and selectivity?', 'The IF amplifier', ['The RF amplifier', 'The mixer', 'The audio amplifier'], 'The fixed-frequency IF stage can use sharp filters and high gain.'),
+    CQ('The image frequency of a superhet must be rejected by…', 'the tuned RF stages before the mixer', ['the IF filter', 'the detector', 'the AGC circuit'], 'After mixing, the image is at exactly the IF and cannot be separated.'),
+    CQ('What does the mixer in a superhet do?', 'Combines the signal and LO to produce sum and difference frequencies', ['Removes the carrier', 'Recovers the audio from the IF', 'Amplifies the RF signal linearly'], 'The difference product is the IF.'),
+    CQ('What is the purpose of AGC in a receiver?', 'To keep the output level steady as signal strength changes', ['To tune the local oscillator', 'To reject the image frequency', 'To remove noise from FM signals'], 'AGC reduces RF/IF gain on strong signals.'),
+    CQ('An AM envelope detector consists mainly of…', 'a diode with an RC filter', ['a phase locked loop', 'a limiter and discriminator', 'a balanced modulator'], 'The diode rectifies the IF and the RC follows the envelope.'),
+    CQ('Why does an FM receiver use a limiter before the detector?', 'To remove amplitude variations (noise) from the signal', ['To limit the bandwidth', 'To reduce the deviation', 'To protect the speaker'], 'FM information is in the frequency, so clipping amplitude noise improves SNR.'),
+    CQ('In a PLL, what does the phase detector output?', 'A voltage proportional to the phase difference between its inputs', ['A frequency equal to the sum of its inputs', 'A fixed reference frequency', 'The divided VCO frequency'], 'Its output becomes the VCO control voltage after the loop filter.'),
+    CQ('In a PLL synthesiser, the output frequency is…', 'N times the reference frequency', ['the reference divided by N', 'equal to the reference', 'set only by the VCO tuning capacitor'], 'Locked: f_out / N = f_ref.'),
+    CQ('The capture range of a PLL is…', 'the range of input frequencies over which an unlocked loop can acquire lock', ['always wider than the lock range', 'the range of the reference oscillator', 'the bandwidth of the VCO output'], 'Capture range ≤ lock range.'),
+    CQ('Which of these is a use of a PLL in a receiver?', 'FM demodulation', ['Image rejection', 'Envelope detection of AM', 'Audio amplification'], 'The VCO control voltage follows the frequency deviation, giving the audio.')
+  ]
+};
+
+/* ================= Transmitters and receivers page ================= */
+/* ---- power amplifier demo ---- */
+const paEta = th => th >= Math.PI ? 0.5 : (2 * th - Math.sin(2 * th)) / (4 * (Math.sin(th) - th * Math.cos(th)));
+const paClass = b => b >= 1 ? 'A' : Math.abs(b) < 0.03 ? 'B' : b > 0 ? 'AB' : 'C';
+function renderPA() {
+  const b = +$('paB').value, th = b >= 1 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, -b))), cls = paClass(b);
+  $('paBv').textContent = `${b.toFixed(2)} (relative to the turn-on point, input peak = 1)`;
+  let s = grid(500, 150, 10, 3), y0 = 84, sc = 31;
+  const pin = [], conduct = []; for (let x = 0; x <= 500; x += 1) { const ph = 2 * Math.PI * 2 * x / 500, v = b + Math.cos(ph); pin.push(`${x},${(y0 - v * sc).toFixed(1)}`); }
+  for (let x = 0; x <= 500; x += 2) { const ph = 2 * Math.PI * 2 * x / 500, v = b + Math.cos(ph); if (v > 0) conduct.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${(y0 - v * sc).toFixed(1)}" stroke="${SC.g}" stroke-width="2" opacity=".25"/>`); }
+  s += conduct.join('') + `<line x1="0" y1="${y0}" x2="500" y2="${y0}" stroke="#f97316" stroke-dasharray="6 4"/>${txt(496, y0 - 4, 'turn-on point', '#f97316', 'end', 10)}<polyline points="${pin.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/>${txt(6, 14, 'input drive (bias + signal) · shaded = transistor conducting')}`;
+  s += `<rect y="160" width="500" height="170" fill="${SC.bg}"/>`; for (let i = 0; i <= 10; i++) s += `<line x1="${i * 50}" y1="160" x2="${i * 50}" y2="330" stroke="${SC.grid}" stroke-width=".7"/>`;
+  const yb = 305, ic = [], tank = [], a1 = (th - Math.sin(2 * th) / 2) / Math.PI; /* fundamental of clipped cosine scaled */
+  const peak = Math.max(0.01, b + 1);
+  for (let x = 0; x <= 500; x += 1) { const ph = 2 * Math.PI * 2 * x / 500, v = Math.max(0, b + Math.cos(ph)); ic.push(`${x},${(yb - v / peak * 120).toFixed(1)}`); tank.push(`${x},${(245 - Math.cos(ph) * 55).toFixed(1)}`); }
+  s += `<polyline points="${ic.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="2"/>` + ($('paTank').checked ? `<polyline points="${tank.join(' ')}" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-dasharray="5 4"/>` : '') + txt(6, 176, 'collector current (cyan)' + ($('paTank').checked ? ' · tank circuit output (pink)' : ''));
+  $('paSvg').innerHTML = s;
+  $('paRead').innerHTML = `<div>Class<b>${cls}</b></div><div>Conduction angle<b>${Math.round(2 * th * 180 / Math.PI)}°</b></div><div>Max theoretical efficiency<b>${(paEta(th) * 100).toFixed(1)} %</b></div><div>Output current<b>${cls === 'A' ? 'whole sine' : cls === 'B' ? 'half sine' : cls === 'AB' ? 'more than half' : 'short pulses'}</b></div>`;
+}
+$('paB').oninput = renderPA; $('paTank').onchange = renderPA;
+/* ---- transmitter block diagrams ---- */
+const TXD = {
+  am: { b: [{ id: 'osc', t: 'Crystal|oscillator', x: 10, y: 30 }, { id: 'buf', t: 'Buffer', x: 125, y: 30 }, { id: 'mul', t: 'Frequency|multiplier', x: 240, y: 30 }, { id: 'drv', t: 'Driver', x: 355, y: 30 }, { id: 'pa', t: 'Class C PA', x: 470, y: 30, col: 'light-dark(#e0f2f1,#12353a)' }, { id: 'mic', t: 'Microphone', x: 240, y: 130 }, { id: 'af', t: 'Audio amp', x: 355, y: 130 }, { id: 'mod', t: 'Modulator|(audio PA)', x: 470, y: 130, col: 'light-dark(#fff7e0,#3a3012)' }, { id: 'ant', t: 'Aerial', x: 590, y: 30, w: 70 }],
+    a: [[100, 53, 125, 53], [215, 53, 240, 53], [330, 53, 355, 53], [445, 53, 470, 53], [560, 53, 590, 53], [330, 153, 355, 153], [445, 153, 470, 153], [515, 130, 515, 76]],
+    t: 'The audio modulator varies the supply to the final class C PA (high-level modulation). The PA runs efficiently, but the modulator must be a powerful audio amplifier.' },
+  aml: { b: [{ id: 'osc', t: 'Crystal|oscillator', x: 10, y: 30 }, { id: 'buf', t: 'Buffer', x: 125, y: 30 }, { id: 'mod', t: 'Modulated|stage', x: 240, y: 30, col: 'light-dark(#fff7e0,#3a3012)' }, { id: 'lin1', t: 'Linear amp|(class A/AB)', x: 355, y: 30, w: 100 }, { id: 'lin2', t: 'Linear PA|(class AB/B)', x: 480, y: 30, w: 100 }, { id: 'ant', t: 'Aerial', x: 600, y: 30, w: 60 }, { id: 'mic', t: 'Microphone', x: 125, y: 130 }, { id: 'af', t: 'Audio amp', x: 240, y: 130 }],
+    a: [[100, 53, 125, 53], [215, 53, 240, 53], [330, 53, 355, 53], [455, 53, 480, 53], [580, 53, 600, 53], [215, 153, 240, 153], [285, 130, 285, 76]],
+    t: 'Low-level modulation: the modulator is small, but every stage after the modulation must be linear so the envelope is not distorted. This is less efficient.' },
+  fm: { b: [{ id: 'mic', t: 'Microphone', x: 10, y: 130 }, { id: 'af', t: 'Audio amp +|pre-emphasis', x: 125, y: 130, w: 100 }, { id: 'vco', t: 'Varactor|oscillator', x: 125, y: 30, col: 'light-dark(#fff7e0,#3a3012)' }, { id: 'mul', t: 'Frequency|multipliers', x: 245, y: 30, w: 100 }, { id: 'drv', t: 'Driver', x: 370, y: 30 }, { id: 'pa', t: 'Class C PA', x: 485, y: 30, col: 'light-dark(#e0f2f1,#12353a)' }, { id: 'ant', t: 'Aerial', x: 600, y: 30, w: 60 }],
+    a: [[100, 153, 125, 153], [170, 130, 170, 76], [215, 53, 245, 53], [345, 53, 370, 53], [460, 53, 485, 53], [575, 53, 600, 53]],
+    t: 'Direct FM: the audio varies a varactor in the oscillator. Multipliers raise the carrier and the deviation to the final values. In practice an AFC or PLL loop (not shown) holds the centre frequency steady. A constant-amplitude FM signal can use an efficient class C PA.' }
+};
+let txT = 'am'; function renderTx() { const d = TXD[txT]; $('txDia').innerHTML = blockSVG(670, 190, d.b, d.a); $('txTxt').innerHTML = `<p>${d.t}</p>`; document.querySelectorAll('#txSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === txT)); }
+on('txSeg', 'click', e => { const b = e.target.closest('button'); if (b) { txT = b.dataset.t; renderTx(); } });
+function renderHL() {
+  const m = +$('hlM').value; $('hlMv').textContent = `${m.toFixed(2)} · audio power needed = ${(m * m / 2 * 100).toFixed(1)} % of the PA's DC input`;
+  let s = grid(500, 220, 10, 4), sup = [], rf = [];
+  for (let x = 0; x <= 500; x++) { const ph = 2 * Math.PI * 2 * x / 500, vs = 1 + m * Math.cos(ph); sup.push(`${x},${(100 - vs * 40).toFixed(1)}`); }
+  for (let x = 0; x <= 500; x += 1.2) { const ph = 2 * Math.PI * 2 * x / 500, e = 1 + m * Math.cos(ph); rf.push(`${x.toFixed(1)},${(165 - (Math.round(x / 1.2) % 2 ? -1 : 1) * e * 25).toFixed(1)}`); }
+  s += `<polyline points="${sup.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/>${txt(6, 14, 'PA supply voltage: V_CC + audio')}<line x1="0" y1="60" x2="500" y2="60" stroke="#f97316" stroke-dasharray="4 4"/>${txt(496, 56, 'V_CC', '#f97316', 'end', 10)}<polyline points="${rf.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1"/>${txt(6, 122, 'RF output: amplitude follows the supply')}`;
+  $('hlSvg').innerHTML = s;
+}
+$('hlM').oninput = renderHL;
+const varC = V => 60 / Math.sqrt(1 + V / 0.7), varF = V => 1 / (2 * Math.PI * Math.sqrt(1e-6 * (20 + varC(V)) * 1e-12));
+function renderVar() {
+  const B = +$('vrB').value, A = +$('vrA').value; $('vrBv').textContent = B.toFixed(1) + ' V'; $('vrAv').textContent = A.toFixed(2) + ' V';
+  let s = grid(500, 220, 10, 4); const X = v => 30 + v / 9 * 450, Y = c => 200 - c / 60 * 180, p = [];
+  for (let v = 0; v <= 9; v += 0.05) p.push(`${X(v).toFixed(1)},${Y(varC(v)).toFixed(1)}`);
+  s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2.2"/><rect x="${X(B - A)}" y="0" width="${X(B + A) - X(B - A)}" height="220" fill="${SC.g}" opacity=".12"/><circle cx="${X(B)}" cy="${Y(varC(B))}" r="5" fill="#f0f0f0"/>${txt(6, 14, 'varactor capacitance (pF) vs reverse voltage (V) · green = audio swing')}`;
+  [0, 3, 6, 9].forEach(v => s += txt(X(v), 214, v + ' V', SC.t, 'middle', 10)); [20, 40, 60].forEach(c => s += txt(4, Y(c) + 4, c + ' pF', SC.t, 'start', 10));
+  $('vrSvg').innerHTML = s;
+  const f0 = varF(B), fh = varF(B + A), fl = varF(B - A);
+  $('vrRead').innerHTML = `<div>C at bias<b>${varC(B).toFixed(1)} pF</b></div><div>Centre frequency<b>${(f0 / 1e6).toFixed(3)} MHz</b></div><div>Swing<b>+${((fh - f0) / 1e3).toFixed(0)} / −${((f0 - fl) / 1e3).toFixed(0)} kHz</b></div><div>Peak deviation<b>${((fh - fl) / 2e3).toFixed(0)} kHz</b></div>`;
+}
+$('vrB').oninput = renderVar; $('vrA').oninput = renderVar;
+/* ---- superhet tracer ---- */
+const STN = [[585, -60, 1], [693, -55, 1.5], [909, -58, 0.6], [1053, -62, 2], [1215, -57, 1.2], [1495, -42, 3]];
+const RXB = [{ id: 'ant', t: 'Aerial', x: 8, y: 36, w: 60 }, { id: 'rf', t: 'RF amp', x: 100, y: 36 }, { id: 'mix', t: 'Mixer', x: 225, y: 36 }, { id: 'lo', t: 'Local osc.', x: 225, y: 130 }, { id: 'if', t: 'IF amp', x: 350, y: 36 }, { id: 'det', t: 'Detector', x: 475, y: 36 }, { id: 'af', t: 'Audio amp', x: 600, y: 36 }, { id: 'spk', t: 'Speaker', x: 725, y: 36, w: 70 }];
+const RXA = [[68, 59, 100, 59], [190, 59, 225, 59], [270, 130, 270, 82], [315, 59, 350, 59], [440, 59, 475, 59], [565, 59, 600, 59], [690, 59, 725, 59]];
+const RXTP = [{ n: 1, x: 84, y: 30 }, { n: 2, x: 207, y: 30 }, { n: 3, x: 290, y: 112 }, { n: 4, x: 332, y: 30 }, { n: 5, x: 457, y: 30 }, { n: 6, x: 582, y: 30 }, { n: 7, x: 707, y: 30 }];
+function rxModel(fs, IF, sel, fault, gen) {
+  /* returns spectra at TP1..7 as arrays [{f (kHz or Hz for audio), d (dBm), lab}] */
+  const fLO = fs + IF, Q = sel === 'good' ? 40 : 3, rfG = sel === 'good' ? 20 : 0, att = f => 10 * Math.log10(1 + (2 * Q * (f - fs) / fs) ** 2);
+  const src = gen ? [[gen.f, gen.d, gen.tone]] : STN;
+  const S = { 1: src.map(([f, d, t]) => ({ f, d, t })) };
+  S[2] = fault === 'rf' ? [] : S[1].map(x => ({ ...x, d: x.d + rfG - att(x.f) }));
+  S[3] = fault === 'lo' ? [] : [{ f: fLO, d: 7, lab: 'LO' }];
+  const lo = fault !== 'lo';
+  S[4] = fault === 'mix' ? [] : lo ? [...S[2].flatMap(x => [{ f: Math.abs(fLO - x.f), d: x.d - 6, t: x.t }, { f: fLO + x.f, d: x.d - 6, t: x.t }]), { f: fLO, d: -48, lab: 'LO leak' }] : S[2].map(x => ({ ...x }));
+  const ifAtt = f => 10 * Math.log10(1 + (2 * (f - IF) / 9) ** 4);
+  S[5] = fault === 'if' || fault === 'mix' || !lo ? [] : S[4].filter(x => !x.lab).map(x => ({ ...x, d: x.d + 60 - ifAtt(x.f) })).filter(x => x.d > -95);
+  const inIF = S[5].filter(x => x.d > -60);
+  S[6] = fault === 'det' || !inIF.length ? [] : inIF.map(x => ({ f: x.t * 1000, d: x.d - 30, t: x.t }));
+  S[7] = fault === 'af' ? [] : S[6].map(x => ({ ...x, d: x.d + 20 }));
+  return { S, fLO };
+}
+const TPSPAN = (tp, fs, IF, fLO) => ({ 1: [450, 1650], 2: [450, 1650], 3: [fLO - 100, fLO + 100], 4: [0, 4000], 5: [IF - 40, IF + 40], 6: [0, 4000], 7: [0, 4000] }[tp]);
+function specStatic(svg, lines, [f0, f1], unit, title) {
+  let s = grid(500, 240, 10, 8); const X = f => (f - f0) / (f1 - f0) * 500, Y = d => (10 - d) / 10 * 30;
+  lines.forEach(l => { if (l.f < f0 || l.f > f1) return; const x = X(l.f), y = Math.max(4, Y(Math.max(-70, l.d))); s += `<line x1="${x}" y1="240" x2="${x}" y2="${y}" stroke="${l.lab ? '#f472b6' : SC.c}" stroke-width="2.4"/>`; if (l.d > -66) s += txt(x, y - 4, l.lab || (unit === 'Hz' ? (l.f / 1000) + ' kHz' : l.f), l.lab ? '#f472b6' : SC.t, 'middle', 9); });
+  if (!lines.some(l => l.f >= f0 && l.f <= f1 && l.d > -70)) s += txt(250, 130, '— no signal —', '#f87171', 'middle', 14);
+  s += txt(6, 14, `${title} · REF +10 dBm · 10 dB/div · ${unit === 'Hz' ? '0–4 kHz' : f0.toFixed(0) + '–' + f1.toFixed(0) + ' kHz'}`);
+  svg.innerHTML = s;
+}
+let rxTP = 1;
+const RXTXT = { 1: 'At the aerial: every station in the band, all weak (microvolts).', 2: 'After the tuned RF amplifier: the wanted station is amplified, and signals far from it (including the image) are reduced. Set selectivity to poor to see the difference.', 3: 'The local oscillator: a steady carrier one IF above the wanted station.', 4: 'Mixer output: for every input signal there is a difference (f<sub>LO</sub> − f) and a sum (f<sub>LO</sub> + f) component, plus LO leakage. Only one difference lands on the IF: the wanted station (and the image, if it got through).', 5: 'After the IF amplifier: only signals within a few kHz of the IF pass, with plenty of gain. Everything else is rejected.', 6: 'Detector output: the audio of whatever got through the IF. If the image station got through, its audio tone is heard too.', 7: 'Audio amplifier output to the loudspeaker.' };
+function renderRx() {
+  const fs = +$('rxTune').value, sel = $('rxSel').value, IF = 455, { S, fLO } = rxModel(fs, IF, sel);
+  $('rxDia').innerHTML = blockSVG(800, 190, RXB, RXA, RXTP, rxTP);
+  const span = TPSPAN(rxTP, fs, IF, fLO);
+  specStatic($('rxSpec'), S[rxTP], span, rxTP >= 6 ? 'Hz' : 'kHz', `TP${rxTP}`);
+  const img = fs + 2 * IF, imgSt = STN.find(s => Math.abs(s[0] - img) < 6), aud = S[6];
+  $('rxTxt').innerHTML = `<p><b>Tuned to ${fs} kHz.</b> LO = ${fs} + ${IF} = <b>${fLO} kHz</b>. Image = ${fs} + 2 × ${IF} = <b>${img} kHz</b>${imgSt ? ' (there is a station there!)' : ' (no station there)'}.</p><p><b>TP${rxTP}:</b> ${RXTXT[rxTP]}</p>${rxTP >= 6 && aud.length > 1 ? `<div class="warn">Two audio tones: the wanted station <b>and</b> the image station are both being heard. This is image interference.</div>` : ''}<p class="hint">Click a numbered test point on the diagram.</p>`;
+}
+$('rxTune').innerHTML = STN.slice(0, 5).map(s => `<option value="${s[0]}">${s[0]} kHz</option>`).join('');
+$('rxTune').onchange = renderRx; $('rxSel').onchange = renderRx;
+on('rxDia', 'click', e => { const t = e.target.closest('.tp'); if (t) { rxTP = +t.dataset.tp; renderRx(); } });
+/* ---- PLL ---- */
+let pllPrev = 100, pllT0 = 0;
+function renderPLL(changed) {
+  const ref = +$('pllRef').value, N = Math.max(1, Math.round(+$('pllN').value || 1)), want = N * ref / 1000, lock = want >= 88 && want <= 108, out = lock ? want : (want < 88 ? 88 : 108);
+  $('pllDia').innerHTML = blockSVG(660, 170, [{ id: 'ref', t: 'Crystal|reference', x: 8, y: 30 }, { id: 'pd', t: 'Phase|detector', x: 140, y: 30 }, { id: 'lf', t: 'Loop|filter', x: 270, y: 30 }, { id: 'vco', t: 'VCO', x: 400, y: 30, col: 'light-dark(#fff7e0,#3a3012)' }, { id: 'div', t: '÷ N', x: 270, y: 112, w: 90, h: 40 }], [[98, 53, 140, 53], [230, 53, 270, 53], [360, 53, 400, 53], [490, 53, 560, 53], [520, 53, 360, 132, 520, 132], [270, 132, 185, 76, 185, 132]]) .replace('</svg>', `<text x="565" y="58" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">f<tspan font-size="9">out</tspan></text><text x="105" y="44" style="font:500 10px 'IBM Plex Mono',monospace;fill:var(--mute)">${ref} kHz</text></svg>`);
+  const s0 = pllPrev; let s = grid(500, 220, 10, 4); const Y = f => 200 - (f - 85) / 26 * 190, p = [];
+  for (let x = 0; x <= 500; x++) { const t = x / 500 * 10, w = 2.2, z = 0.45, wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * t) * (Math.cos(wd * t) + z / Math.sqrt(1 - z * z) * Math.sin(wd * t)), f = out + (s0 - out) * e; p.push(`${x},${Y(Math.max(85, Math.min(111, f))).toFixed(1)}`); }
+  s += `<line x1="0" y1="${Y(88)}" x2="500" y2="${Y(88)}" stroke="#f97316" stroke-dasharray="4 4"/><line x1="0" y1="${Y(108)}" x2="500" y2="${Y(108)}" stroke="#f97316" stroke-dasharray="4 4"/>${txt(496, Y(108) - 4, 'VCO max 108 MHz', '#f97316', 'end', 10)}${txt(496, Y(88) + 12, 'VCO min 88 MHz', '#f97316', 'end', 10)}<polyline points="${p.join(' ')}" fill="none" stroke="${lock ? SC.g : '#f87171'}" stroke-width="2.4"/>${txt(6, 14, 'VCO frequency after the last change of N (time →)')}`;
+  $('pllSvg').innerHTML = s;
+  $('pllRead').innerHTML = `<div>N × f<sub>ref</sub><b>${want.toFixed(4)} MHz</b></div><div>VCO output<b>${out.toFixed(4)} MHz</b></div><div>Status<b style="color:${lock ? 'var(--good)' : 'var(--bad)'}">${lock ? 'LOCKED' : 'UNLOCKED'}</b></div><div>Channel spacing<b>${ref} kHz</b></div>`;
+  if (changed) pllPrev = out;
+}
+$('pllRef').onchange = () => { const r = +$('pllRef').value; $('pllN').value = Math.round(100e3 / r); renderPLL(true); };
+$('pllN').onchange = () => renderPLL(true); $('pllUp').onclick = () => { $('pllN').value = +$('pllN').value + 1; renderPLL(true); }; $('pllDn').onclick = () => { $('pllN').value = +$('pllN').value - 1; renderPLL(true); };
+/* ================= practicals ================= */
+PR.P8 = {
+  title: 'P8 · Superhet receiver: LO, IF, mixer products and image',
+  aim: 'Measure the local oscillator and mixer output frequencies of a superhet receiver, find its intermediate frequency, and calculate the image frequency for three stations.',
+  equip: ['AM superhet receiver with test points TP1 to TP7 (IF not marked)', 'Spectrum analyser with a high-impedance probe and marker'],
+  method: ['Tune the receiver to station 1. Probe TP3 (local oscillator) and use the marker to read f<sub>LO</sub>.', 'Calculate the IF: f<sub>IF</sub> = f<sub>LO</sub> − f<sub>s</sub>.', 'Probe TP4 (mixer output). Find the sum product and read its frequency. Check it equals f<sub>LO</sub> + f<sub>s</sub>. Also confirm a product at the IF.', 'Calculate the image frequency f<sub>s</sub> + 2f<sub>IF</sub>.', 'Repeat for stations 2 and 3. Is the IF the same each time?'],
+  setup(r) { const IF = [455, 465, 470][Math.floor(r() * 3)], st = shuffle_r(MW, r).slice(0, 3).sort((a, b) => a - b); return { IF, st }; },
+  st: { i: 0, tp: 3 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Receiver</h3><div class="row"><span class="hint">Tune to:</span><div class="seg" id="p8st"></div></div><div id="p8dia" style="overflow-x:auto;margin-top:8px"></div></div>
+    <div class="card"><h3 style="margin-top:0">Spectrum analyser at <span id="p8tpl"></span></h3><div class="scope"><svg id="p8sa" viewBox="0 0 500 240" style="cursor:crosshair"></svg></div><div class="readout" id="p8sar"></div>${saBtns('p8')}</div>`; },
+  mount() { const me = this; me.sa = makeSA($('p8sa'), { read: $('p8sar'), redraw: () => me.draw() });
+    $('p8st').innerHTML = me.c.st.map((f, i) => `<button data-i="${i}">Station ${i + 1}: ${f} kHz</button>`).join('');
+    on('p8st', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.sa.mkF = null; me.sa.mk = null; me.draw(); } });
+    on('p8dia', 'click', e => { const t = e.target.closest('.tp'); if (t) { me.st.tp = +t.dataset.tp; me.sa.mkF = null; me.sa.mk = null; me.draw(); } }); me.draw(); },
+  draw() {
+    const c = this.c, fs = c.st[this.st.i], { S, fLO } = rxModel(fs, c.IF, 'good', null, { f: fs, d: -50, tone: 1 }), tp = this.st.tp;
+    document.querySelectorAll('#p8st button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === this.st.i));
+    $('p8dia').innerHTML = blockSVG(800, 190, RXB, RXA, RXTP, tp); $('p8tpl').textContent = 'TP' + tp;
+    const [f0, f1] = TPSPAN(tp, fs, 460, fLO), span = tp === 5 ? [c.IF - 40, c.IF + 40] : [f0, f1], cen = (span[0] + span[1]) / 2;
+    const lines = S[tp].map(l => ({ f: (tp >= 6 ? l.f / 1000 : l.f) - cen, v: dv(l.d) }));
+    this.sa.render(lines, { fc: 0, span: span[1] - span[0], mode: 'db', ref: 10, floor: -80, fcLbl: tp >= 6 ? '2 kHz' : cen.toFixed(1) + ' kHz', fAbs: f => tp >= 6 ? `${(f + cen).toFixed(3)} kHz` : `${(f + cen).toFixed(1)} kHz` });
+  },
+  table() { const c = this.c; return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th>Station</th><th>f<sub>s</sub> (kHz)</th><th>f<sub>LO</sub> (kHz)</th><th>f<sub>IF</sub> (kHz)</th><th>Sum product (kHz)</th><th>Image (kHz)</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>${i + 1}</td><td>${c ? c.st[i] : ''}</td>${['lo', 'if', 'sum', 'im'].map(k => `<td data-c="P8:${i}${k}">${inp('P8', i + k, 80)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P8', k)); c.st.forEach((fs, i) => { out[i + 'lo'] = within(g(i + 'lo'), fs + c.IF, 0.6, false); out[i + 'if'] = within(g(i + 'if'), c.IF, 0.6, false); out[i + 'sum'] = within(g(i + 'sum'), 2 * fs + c.IF, 1, false); out[i + 'im'] = within(g(i + 'im'), fs + 2 * c.IF, 1, false); }); return out; },
+  qs: [['Did the IF stay the same for every station? Why is that the key advantage of the superhet?', 'Yes. The LO is ganged to the tuning so it always sits one IF above the station. A fixed IF means the high-gain, highly selective IF amplifier never needs retuning, so gain and selectivity are the same across the band.'],
+    ['Which stage must reject the image frequency, and why can\'t the IF amplifier do it?', 'The RF stage (tuned circuits before the mixer). Once the image reaches the mixer it is converted to exactly the IF, so it can no longer be separated from the wanted signal.'],
+    ['What would happen to the image frequency if the receiver used a higher IF? Is that an advantage?', 'The image moves further from the wanted signal (it is 2 × IF away), so it is easier for the RF stage to reject. The trade-off is that a higher IF makes narrow adjacent-channel selectivity harder.']]
+};
+const FAULTS = { rf: 'RF amplifier', lo: 'Local oscillator', mix: 'Mixer', if: 'IF amplifier', det: 'Detector', af: 'Audio amplifier' };
+const FIRSTLOST = { rf: 'TP2', lo: 'TP4', mix: 'TP4', if: 'TP5', det: 'TP6', af: 'TP7' };
+PR.P9 = {
+  title: 'P9 · Fault finding on a superhet receiver',
+  aim: 'Use signal tracing to find the faulty stage in three receivers that all have the same symptom: no sound.',
+  equip: ['Three faulty AM superhet receivers (test points TP1 to TP7)', 'RF signal generator injecting a modulated test signal at the aerial (TP1)', 'Spectrum analyser / signal tracer probe'],
+  method: ['Select receiver 1. The signal generator is connected to the aerial input (TP1).', 'Probe the signal path in order: TP1, TP2, TP4, TP5, TP6, TP7. Note the first test point where the expected signal is missing.', 'Probe TP3 to check whether the local oscillator is running.', 'Use your readings to decide which stage is faulty. If the signal is lost at the mixer output (TP4), TP3 tells you whether the LO or the mixer is to blame.', 'Repeat for receivers 2 and 3.'],
+  setup(r) { return { f: shuffle_r(Object.keys(FAULTS), r).slice(0, 3), fs: MW[Math.floor(r() * MW.length)] }; },
+  st: { i: 0, tp: 1 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Receivers on the bench</h3><div class="seg" id="p9rx">${[1, 2, 3].map(i => `<button data-i="${i - 1}">Receiver ${i}</button>`).join('')}</div><p class="hint" style="margin:8px 0 0">Symptom: <b>no sound</b>. Test signal: <span id="p9gen"></span>. Click a test point.</p><div id="p9dia" style="overflow-x:auto;margin-top:8px"></div></div>
+    <div class="card"><h3 style="margin-top:0">Signal tracer at <span id="p9tpl"></span></h3><div class="scope"><svg id="p9sa" viewBox="0 0 500 240"></svg></div><p class="hint" id="p9exp"></p></div>`; },
+  mount() { const me = this; on('p9rx', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.draw(); } }); on('p9dia', 'click', e => { const t = e.target.closest('.tp'); if (t) { me.st.tp = +t.dataset.tp; me.draw(); } }); $('p9gen').textContent = `${me.c.fs} kHz, 1 kHz tone`; me.draw(); },
+  draw() {
+    const c = this.c, fault = c.f[this.st.i], tp = this.st.tp, { S, fLO } = rxModel(c.fs, 455, 'good', fault, { f: c.fs, d: -50, tone: 1 });
+    document.querySelectorAll('#p9rx button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === this.st.i));
+    $('p9dia').innerHTML = blockSVG(800, 190, RXB, RXA, RXTP, tp); $('p9tpl').textContent = 'TP' + tp;
+    specStatic($('p9sa'), S[tp], TPSPAN(tp, c.fs, 455, c.fs + 455), tp >= 6 ? 'Hz' : 'kHz', `TP${tp}`);
+    $('p9exp').innerHTML = { 1: `Expect: the test signal at ${c.fs} kHz.`, 2: `Expect: the test signal at ${c.fs} kHz, amplified.`, 3: `Expect: the LO at ${c.fs + 455} kHz.`, 4: 'Expect: a product at the IF (455 kHz) and a sum product.', 5: 'Expect: a strong signal at 455 kHz.', 6: 'Expect: the 1 kHz audio tone.', 7: 'Expect: the 1 kHz tone, louder.' }[tp];
+  },
+  table() { return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th>Receiver</th><th>Signal first lost at</th><th>LO present at TP3?</th><th>Faulty stage</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>${i + 1}</td><td data-c="P9:${i}tp">${sel('P9', i + 'tp', ['TP2', 'TP4', 'TP5', 'TP6', 'TP7'], 90)}</td><td data-c="P9:${i}lo">${sel('P9', i + 'lo', ['Y', 'N'], 70)}</td><td data-c="P9:${i}st">${sel('P9', i + 'st', Object.values(FAULTS), 160)}</td></tr>`).join('')}</tbody></table></div>`; },
+  check() { const c = this.c, out = {}; c.f.forEach((f, i) => { out[i + 'tp'] = R('P9', i + 'tp') === FIRSTLOST[f]; out[i + 'lo'] = R('P9', i + 'lo') === (f === 'lo' ? 'N' : 'Y'); out[i + 'st'] = R('P9', i + 'st') === FAULTS[f]; }); return out; },
+  qs: [['Why is it quicker to start fault finding at the middle of the signal path ("half-split") rather than at one end?', 'Each measurement at the midpoint rules out half of the remaining stages, so the fault is found in fewer measurements than checking every stage in order.'],
+    ['Two of the faults (mixer and LO) both lose the signal at TP4. How did you tell them apart?', 'By checking TP3. If the LO is present at TP3 the mixer is faulty; if the LO is missing, the local oscillator is faulty.'],
+    ['Before replacing a stage, what simple checks would you make on a real receiver?', 'Check the supply voltages to the stage, look for obvious damage (burnt parts, dry joints), check connectors and screening, and measure the DC bias of the transistor or IC in that stage.']]
+};
+PR.P10 = {
+  title: 'P10 · Power amplifier classes and efficiency',
+  aim: 'Measure the conduction angle and efficiency of an RF power amplifier at three bias settings, and identify the class of operation.',
+  equip: ['RF power amplifier (200 kHz drive) with adjustable bias', 'Oscilloscope with current probe on the collector, Δt cursors', 'DC power meter on the supply and RF power meter on the output (into a 50 Ω dummy load)'],
+  method: ['Select bias setting 1.', 'Using Δt cursors, measure the time for which collector current flows in one cycle (t<sub>on</sub>) and the period T.', 'Conduction angle = (t<sub>on</sub> ÷ T) × 360°.', 'Read the DC input power and the RF output power. Efficiency η = P<sub>out</sub> ÷ P<sub>DC</sub> × 100 %.', 'Identify the class: 360° = A, between 180° and 360° = AB, 180° = B, less than 180° = C.', 'Repeat for settings 2 and 3.'],
+  setup(r) { const bs = shuffle_r([1.05 + r() * 0.15, 0.25 + r() * 0.25, -0.3 - r() * 0.3], r); return { bs, P: +(8 + r() * 8).toFixed(1) }; },
+  st: { i: 0 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Bias setting</h3><div class="seg" id="p10b">${[1, 2, 3].map(i => `<button data-i="${i - 1}">Setting ${i}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><div class="meter"><small>DC input power (W)</small><span id="p10pd">---</span></div><div class="meter"><small>RF output (W)</small><span id="p10po">---</span></div></div></div>
+    <div class="card"><h3 style="margin-top:0">Oscilloscope · collector current · 1 µs/div</h3><div class="scope"><svg id="p10sc" viewBox="0 0 500 300" style="touch-action:none"></svg></div><div class="readout" id="p10scr"></div>${scBtns('p10')}</div>`; },
+  mount() { const me = this; me.sc = makeScope($('p10sc'), { h: 300, vdiv: 1, tdiv: 1, mode: 't', label: 'current probe · 1 µs/div', read: $('p10scr'), curX: [60, 200], tfmt: t => `${t.toFixed(3)} µs` }); me.sc.draw = () => me.draw(); on('p10b', 'click', e => { const b = e.target.closest('button'); if (b) { me.st.i = +b.dataset.i; me.draw(); } }); me.draw(); },
+  vals(i) { const b = this.c.bs[i], th = b >= 1 ? Math.PI : Math.acos(-b), eta = paEta(th) * 0.9, Po = this.c.P * (b >= 1 ? 0.6 : 1); return { b, th, ang: 2 * th * 180 / Math.PI, eta, Po, Pd: Po / eta, cls: paClass(b), ton: b >= 1 ? 5 : 5 * th / Math.PI }; },
+  draw() {
+    const v = this.vals(this.st.i), p = [];
+    document.querySelectorAll('#p10b button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === this.st.i));
+    for (let x = 0; x <= 500; x += 0.5) { const t = x / 50, ph = 2 * Math.PI * (t - 0.6) / 5, i = Math.max(0, v.b + Math.cos(ph)) / (v.b + 1); p.push(`${x},${(270 - i * 220).toFixed(1)}`); }
+    this.sc.render(`<line x1="0" y1="270" x2="500" y2="270" stroke="#f97316" stroke-dasharray="4 4"/>${txt(496, 286, '0 A', '#f97316', 'end', 10)}<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="2"/>`);
+    $('p10pd').textContent = v.Pd.toFixed(2); $('p10po').textContent = v.Po.toFixed(2);
+  },
+  table() { return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th>Setting</th><th>t<sub>on</sub> (µs)</th><th>T (µs)</th><th>Angle (°)</th><th>P<sub>DC</sub> (W)</th><th>P<sub>out</sub> (W)</th><th>η (%)</th><th>Class</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>${i + 1}</td>${['t', 'T', 'a', 'pd', 'po', 'e'].map(k => `<td data-c="P10:${i}${k}">${inp('P10', i + k, 62)}</td>`).join('')}<td data-c="P10:${i}c">${sel('P10', i + 'c', ['A', 'AB', 'B', 'C'], 70)}</td></tr>`).join('')}</tbody></table></div>`; },
+  check() { const out = {}, g = k => num(R('P10', k)); [0, 1, 2].forEach(i => { const v = this.vals(i); out[i + 't'] = within(g(i + 't'), v.ton, 0.04); out[i + 'T'] = within(g(i + 'T'), 5, 0.02); out[i + 'a'] = within(g(i + 'a'), v.ang, 7, false); out[i + 'pd'] = within(g(i + 'pd'), v.Pd, 0.02); out[i + 'po'] = within(g(i + 'po'), v.Po, 0.02); out[i + 'e'] = within(g(i + 'e'), v.eta * 100, 1.5, false); out[i + 'c'] = R('P10', i + 'c') === v.cls; }); return out; },
+  qs: [['How did efficiency change as the conduction angle was reduced? Explain why.', 'Efficiency rose as the conduction angle fell. The transistor only conducts near the peak of the cycle, when the voltage across it is lowest, so less power is wasted as heat in the transistor.'],
+    ['The class C setting gave the best efficiency. Why can\'t it be used to amplify an SSB or low-level AM signal?', 'It is non-linear: the output amplitude does not follow the input amplitude, so the modulation envelope would be distorted. Signals with amplitude variations need linear (A, AB or B push-pull) amplifiers.'],
+    ['How does a class C amplifier produce a sine wave output when its current flows in short pulses?', 'The collector load is a tuned LC tank resonant at the carrier frequency. Each pulse tops up the energy in the tank, which rings at its resonant frequency (the flywheel effect), giving a sine wave and filtering out harmonics.']]
+};
+PR.P11 = {
+  title: 'P11 · PLL frequency synthesiser',
+  aim: 'Programme a PLL synthesiser to three channels, confirm lock, and find the lock range of its VCO.',
+  equip: ['VHF PLL synthesiser module: 12.5 kHz crystal reference, programmable ÷N divider, lock indicator', 'Frequency counter on the output'],
+  method: ['For each channel in the table, calculate N = f<sub>out</sub> ÷ f<sub>ref</sub>.', 'Enter N, then record the counter reading and the lock indicator.', 'Lock range: starting from a locked channel, reduce N until the loop just loses lock. The lowest locked N is N<sub>min</sub>. Then increase N to find N<sub>max</sub>.', 'Calculate the lowest and highest output frequencies (N × f<sub>ref</sub>).'],
+  setup(r) { const lo = 140000 + Math.floor(r() * 120) * 50 + 17.3 * Math.floor(r() * 3 + 1), hi = lo + 22000 + Math.floor(r() * 80) * 50 + 9.1; const N0 = Math.ceil(lo / 12.5), N1 = Math.floor(hi / 12.5); const ch = [0, 1, 2].map(() => (N0 + 40 + Math.floor(r() * (N1 - N0 - 80))) * 12.5 / 1000); return { lo, hi, ch }; },
+  st: { N: 12000 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Synthesiser</h3><div class="row"><label class="f">÷N<input type="number" id="p11N" min="1" step="1" style="width:120px"></label>${[-100, -10, -1, 1, 10, 100].map(d => `<button class="btn sm" data-n11="${d}">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px;align-items:center"><div class="meter"><small>Counter · MHz</small><span id="p11f">---</span></div><div style="display:flex;align-items:center;gap:8px"><span id="p11led" style="width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid var(--ink)"></span><b id="p11lt"></b></div></div><p class="hint">Reference: 12.5 kHz.</p></div>`; },
+  mount() { const me = this; $('p11N').value = me.st.N; $('p11N').onchange = () => { me.st.N = Math.max(1, Math.round(+$('p11N').value)); me.draw(); }; document.querySelectorAll('[data-n11]').forEach(b => b.onclick = () => { me.st.N = Math.max(1, me.st.N + +b.dataset.n11); $('p11N').value = me.st.N; me.draw(); }); me.draw(); },
+  draw() { const c = this.c, want = this.st.N * 12.5, lock = want >= c.lo && want <= c.hi, f = lock ? want : want < c.lo ? c.lo : c.hi; $('p11f').textContent = (f / 1000).toFixed(4); $('p11led').style.background = lock ? '#16a34a' : '#dc2626'; $('p11lt').textContent = lock ? 'LOCK' : 'UNLOCKED'; },
+  table() { const c = this.c; return `<h4>Channels</h4><table class="tt"><thead><tr><th>Channel (MHz)</th><th>N</th><th>Counter (MHz)</th><th>Locked? (Y/N)</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr><td>${c ? c.ch[i].toFixed(4) : ''}</td><td data-c="P11:${i}n">${inp('P11', i + 'n', 90)}</td><td data-c="P11:${i}f">${inp('P11', i + 'f', 100)}</td><td data-c="P11:${i}l">${sel('P11', i + 'l', ['Y', 'N'], 70)}</td></tr>`).join('')}</tbody></table>
+    <h4>Lock range</h4><table class="tt"><thead><tr><th>N<sub>min</sub></th><th>N<sub>max</sub></th><th>f<sub>min</sub> (MHz)</th><th>f<sub>max</sub> (MHz)</th></tr></thead><tbody><tr>${['nmin', 'nmax', 'fmin', 'fmax'].map(k => `<td data-c="P11:${k}">${inp('P11', k, 100)}</td>`).join('')}</tr></tbody></table>`; },
+  check() { const c = this.c, out = {}, g = k => num(R('P11', k)), N0 = Math.ceil(c.lo / 12.5), N1 = Math.floor(c.hi / 12.5); c.ch.forEach((f, i) => { const N = Math.round(f * 1000 / 12.5); out[i + 'n'] = g(i + 'n') === N; out[i + 'f'] = within(g(i + 'f'), f, 0.00005, false); out[i + 'l'] = R('P11', i + 'l') === 'Y'; }); out.nmin = g('nmin') === N0; out.nmax = g('nmax') === N1; out.fmin = within(g('fmin'), N0 * 12.5 / 1000, 0.00005, false); out.fmax = within(g('fmax'), N1 * 12.5 / 1000, 0.00005, false); return out; },
+  qs: [['What sets the channel spacing of this synthesiser, and why is its output as stable as a crystal oscillator?', 'The reference frequency (12.5 kHz): each step of N moves the output by f<sub>ref</sub>. When locked, the output is exactly N × f<sub>ref</sub>, so it has the stability of the crystal reference.'],
+    ['What limits the lock range you measured?', 'The tuning range of the VCO (set by its varactor and tuned circuit). Outside that range the loop cannot pull the VCO to N × f<sub>ref</sub>, however large the control voltage.'],
+    ['Describe what the phase detector and loop filter do while the loop is settling onto a new channel.', 'The phase detector compares the reference with the divided VCO output and produces an error voltage. The loop filter smooths it into a DC control voltage, which retunes the VCO until the divided output matches the reference in frequency (constant phase difference), at which point the loop is locked.']]
+};
+PIDS.push('P8', 'P9', 'P10', 'P11');
+/* ================= problems ================= */
+const GEN = GEN_TX;
+boot(() => { renderPA(); renderTx(); renderHL(); renderVar(); renderRx(); renderPLL(true); });
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>

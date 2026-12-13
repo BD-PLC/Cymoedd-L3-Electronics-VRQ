@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission lines and propagation · QET3-057 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Transmission lines and propagation <span>Z<sub>0</sub>, matching, VSWR, λ/4 lines, radio waves · QET3-057 LO1 (AC 1.3, 1.4)</span></h1>
+  <a class="btn sm" href="modulation.html" style="text-decoration:none">Modulation →</a>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vTL" aria-selected="true"><b>1 · Transmission lines</b><small>Z₀, losses, requirements</small></button>
+    <button class="tab" role="tab" data-view="vSW" aria-selected="false"><b>2 · Matching and standing waves</b><small>Γ, VSWR, λ/4 lines</small></button>
+    <button class="tab" role="tab" data-view="vProp" aria-selected="false"><b>3 · Radio propagation</b><small>bands, ground, sky, space wave</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>4 · Virtual practicals</b><small>P5 to P7 with lab records</small></button>
+    <button class="tab" role="tab" data-view="vPr" aria-selected="false"><b>5 · Practice problems</b><small>calculations and concepts</small></button>
+  </nav>
+</header>
+
+<!-- ================= LINES ================= -->
+<section class="view" id="vTL">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>What a transmission line does</h2>
+        <p>A <b>transmission line</b> carries RF energy from one place to another, e.g. from a transmitter to its aerial, or from an aerial to a receiver, with as little loss and as little radiation as possible.</p>
+        <div id="tlTypes"></div>
+        <p class="hint">Once a line is a noticeable fraction of a wavelength long, the voltage and current vary along it. It then behaves as a distributed circuit, not just "two wires".</p>
+      </div>
+      <div class="card">
+        <h2>Primary constants and characteristic impedance</h2>
+        <p>Every metre of line has a little series <b>resistance R</b> and <b>inductance L</b>, and a little shunt <b>conductance G</b> and <b>capacitance C</b> between the conductors. These are the <b>primary constants</b>.</p>
+        <div id="tlLadder"></div>
+        <p>A wave travelling along the line sees a fixed ratio of voltage to current, the <b>characteristic impedance Z<sub>0</sub></b>. For a low-loss line at RF (ωL ≫ R, ωC ≫ G):</p>
+        <p class="big mono" style="text-align:center">Z<sub>0</sub> = √(L ÷ C)</p>
+        <p>Z<sub>0</sub> depends only on the line's construction (conductor sizes, spacing and insulation), <b>not its length</b>. Typical values: 50 Ω (RF and radio coax), 75 Ω (TV and satellite coax), 300 Ω and 450 Ω (twin feeder), 600 Ω (open-wire line).</p>
+        <details><summary>Where Z<sub>0</sub> = √(L/C) comes from</summary><p>In general Z<sub>0</sub> = √((R + jωL) ÷ (G + jωC)). At radio frequencies ωL is much bigger than R and ωC much bigger than G, so the jω terms cancel: Z<sub>0</sub> ≈ √(jωL ÷ jωC) = √(L ÷ C). It is purely resistive and independent of frequency.</p></details>
+        <h3>Velocity of propagation</h3>
+        <p class="big mono" style="text-align:center">v = 1 ÷ √(LC) = c ÷ √ε<sub>r</sub> &nbsp;&nbsp; velocity factor = v ÷ c = 1 ÷ √ε<sub>r</sub></p>
+        <p>Waves travel more slowly in a cable than in air because of the insulation (dielectric). Solid polythene (ε<sub>r</sub> ≈ 2.3) gives a velocity factor of about 0.66; foam dielectric about 0.8 to 0.85; air-spaced line about 0.95 to 0.98. The wavelength in the cable is shorter too: λ<sub>cable</sub> = velocity factor × λ<sub>free space</sub>.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Coaxial cable calculator</h2>
+        <div id="coaxPic"></div>
+        <div class="row">
+          <label class="f" style="flex:1">D ÷ d ratio = <b id="cxRv"></b><input type="range" id="cxR" min="1.5" max="12" step="0.1" value="3.5"></label>
+          <label class="f">Dielectric<select id="cxE"><option value="1">air (ε<sub>r</sub> 1.0)</option><option value="1.5">foam PE (ε<sub>r</sub> 1.5)</option><option value="2.3" selected>solid PE (ε<sub>r</sub> 2.3)</option><option value="2.1">PTFE (ε<sub>r</sub> 2.1)</option></select></label>
+        </div>
+        <div id="cxOut" style="margin-top:8px"></div>
+        <p class="hint">Z<sub>0</sub> = (138 ÷ √ε<sub>r</sub>) log<sub>10</sub>(D ÷ d), where D is the inside diameter of the outer conductor (braid) and d is the diameter of the inner conductor.</p>
+      </div>
+      <div class="card">
+        <h2>Electrical requirements of a transmission line</h2>
+        <table class="tt"><tbody>
+          <tr><td style="text-align:left"><b>Correct Z<sub>0</sub></b></td><td style="text-align:left">Must match the source (transmitter or receiver) and the load (aerial) so that all the power is transferred and nothing is reflected.</td></tr>
+          <tr><td style="text-align:left"><b>Low attenuation</b></td><td style="text-align:left">Losses (dB per metre) rise with frequency, due to conductor resistance (skin effect) and dielectric loss. Use larger, low-loss cable for long runs or higher frequencies.</td></tr>
+          <tr><td style="text-align:left"><b>Power rating</b></td><td style="text-align:left">Must handle the transmitter's power without overheating, and the peak voltage without breaking down, which is higher when the VSWR is high.</td></tr>
+          <tr><td style="text-align:left"><b>Screening</b></td><td style="text-align:left">Must not radiate the signal (interference, loss) or pick up unwanted signals. Coax confines the field inside the braid.</td></tr>
+          <tr><td style="text-align:left"><b>Balance</b></td><td style="text-align:left">Twin feeder is balanced; coax is unbalanced. A <b>balun</b> is used when connecting one to the other (e.g. coax to a dipole).</td></tr>
+          <tr><td style="text-align:left"><b>Frequency range</b></td><td style="text-align:left">Must work at the operating frequency. Above a few GHz coax losses become high, so <b>waveguides</b> are used (see radar systems).</td></tr>
+          <tr><td style="text-align:left"><b>Physical</b></td><td style="text-align:left">Weatherproof, the right flexibility and bend radius, and connectors of the right impedance.</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STANDING WAVES ================= -->
+<section class="view" id="vSW" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Matching, reflection and standing waves</h2>
+        <div class="row">
+          <label class="f">Load<select id="swL"><option value="m">matched (Z<sub>L</sub> = Z<sub>0</sub> = 50 Ω)</option><option value="r" selected>resistor (choose value)</option><option value="o">open circuit</option><option value="s">short circuit</option></select></label>
+          <label class="f" style="flex:1" id="swRbox">Z<sub>L</sub> = <b id="swRv"></b><input type="range" id="swR" min="0" max="100" step="1" value="70"></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="swSvg" viewBox="0 0 500 260"></svg></div>
+        <div class="readout" id="swRead"></div>
+        <p class="hint">Yellow: voltage envelope along the line (the most the voltage reaches at each point). Cyan dashed: current envelope. With a matched load both are flat: no standing wave.</p>
+      </div>
+      <div class="card">
+        <h2>Quarter-wave and half-wave lines</h2>
+        <div class="row">
+          <label class="f">End of line<select id="stT"><option value="s">short-circuited</option><option value="o">open-circuited</option></select></label>
+          <label class="f" style="flex:1">Length = <b id="stLv"></b><input type="range" id="stL" min="0.02" max="1" step="0.01" value="0.25"></label>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="stSvg" viewBox="0 0 500 300"></svg></div>
+        <div id="stTxt" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>What happens at a mismatch</h2>
+        <p>If the load impedance Z<sub>L</sub> is not equal to Z<sub>0</sub>, part of the wave is <b>reflected</b> back towards the source. The reflected wave adds to the forward wave and forms a <b>standing wave</b>: fixed points of maximum and minimum voltage, half a wavelength apart.</p>
+        <table class="tt"><tbody>
+          <tr><td style="text-align:left">Reflection coefficient</td><td class="mono">Γ = (Z<sub>L</sub> − Z<sub>0</sub>) ÷ (Z<sub>L</sub> + Z<sub>0</sub>) = V<sub>r</sub> ÷ V<sub>f</sub></td></tr>
+          <tr><td style="text-align:left">Voltage standing wave ratio</td><td class="mono">VSWR = V<sub>max</sub> ÷ V<sub>min</sub> = (1 + |Γ|) ÷ (1 − |Γ|)</td></tr>
+          <tr><td style="text-align:left">Γ from VSWR</td><td class="mono">|Γ| = (VSWR − 1) ÷ (VSWR + 1)</td></tr>
+          <tr><td style="text-align:left">Fraction of power reflected</td><td class="mono">P<sub>r</sub> ÷ P<sub>f</sub> = Γ² &nbsp; so &nbsp; |Γ| = √(P<sub>r</sub> ÷ P<sub>f</sub>)</td></tr>
+          <tr><td style="text-align:left">Return loss</td><td class="mono">RL = −20 log<sub>10</sub>|Γ| dB</td></tr>
+          <tr><td style="text-align:left">Resistive load</td><td class="mono">VSWR = Z<sub>L</sub> ÷ Z<sub>0</sub> or Z<sub>0</sub> ÷ Z<sub>L</sub> (whichever &gt; 1)</td></tr>
+        </tbody></table>
+        <ul style="padding-left:20px;font-size:14.5px">
+          <li><b>Matched:</b> Γ = 0, VSWR = 1 (written 1:1). All the power reaches the load.</li>
+          <li><b>Open circuit:</b> Γ = +1 (reflected wave in phase); <b>short circuit:</b> Γ = −1 (reflected wave inverted). Both give VSWR = ∞ and total reflection.</li>
+          <li>A high VSWR wastes power, raises the peak voltage (risking cable breakdown) and can damage the transmitter's output stage. Many transmitters cut their power back automatically when VSWR is high.</li>
+        </ul>
+        <div class="tip"><b>Worked example.</b> A 75 Ω load on 50 Ω line: Γ = (75 − 50) ÷ (75 + 50) = 0.2. VSWR = 1.2 ÷ 0.8 = 1.5. Power reflected = 0.2² = 4 %.</div>
+      </div>
+      <div class="card">
+        <h2>Lines as circuit elements</h2>
+        <p>Short lengths of line (<b>stubs</b>) behave like tuned circuits:</p>
+        <table class="tt"><thead><tr><th>Length</th><th>Shorted end looks like</th><th>Open end looks like</th></tr></thead><tbody>
+          <tr><td>less than λ/4</td><td>inductance</td><td>capacitance</td></tr>
+          <tr><td>exactly λ/4</td><td><b>open circuit</b>: like a parallel LC at resonance</td><td><b>short circuit</b>: like a series LC at resonance</td></tr>
+          <tr><td>λ/4 to λ/2</td><td>capacitance</td><td>inductance</td></tr>
+          <tr><td>exactly λ/2</td><td>short circuit (repeats the load)</td><td>open circuit (repeats the load)</td></tr></tbody></table>
+        <p>A λ/4 line <b>inverts</b> impedances: it turns a short into an open and an open into a short. Use the interactive diagram to see where the voltage and current maxima fall.</p>
+        <p><b>Quarter-wave transformer:</b> a λ/4 section of impedance Z<sub>0</sub>′ matches a load Z<sub>L</sub> to a line Z<sub>0</sub> when <span class="mono">Z<sub>0</sub>′ = √(Z<sub>0</sub> × Z<sub>L</sub>)</span>.</p>
+        <p class="hint">Uses: tuned circuits at VHF/UHF, filters and traps, matching sections, and supporting a line on a shorted λ/4 "metal insulator", which looks like an open circuit at the working frequency.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PROPAGATION ================= -->
+<section class="view" id="vProp" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>How radio waves travel</h2>
+        <div class="row">
+          <label class="f" style="flex:1">Frequency = <b id="prFv"></b><input type="range" id="prF" min="0" max="100" step="1" value="55"></label>
+          <div class="seg" id="dnSeg"><button data-d="day" aria-pressed="true">Day</button><button data-d="night" aria-pressed="false">Night</button></div>
+        </div>
+        <div class="scope" style="margin-top:8px"><svg id="prSvg" viewBox="0 0 500 300"></svg></div>
+        <div id="prTxt" style="margin-top:8px"></div>
+        <p class="hint">Simplified picture: real ionospheric conditions vary with the time of day, the season and the sunspot cycle.</p>
+      </div>
+      <div class="card">
+        <h2>Frequency bands</h2>
+        <p class="big mono" style="text-align:center">λ = c ÷ f &nbsp;&nbsp; (c = 3 × 10<sup>8</sup> m/s)</p>
+        <div style="overflow-x:auto"><table class="tt" id="bandTbl"></table></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>The three main modes</h2>
+        <h3>Ground (surface) wave</h3>
+        <p>Follows the curve of the Earth, guided by the ground. Losses rise quickly with frequency, so it is useful at <b>VLF, LF and MF</b>, giving reliable coverage over hundreds of km (LF/MF broadcast, navigation). Range is better over sea water (good conductor) than over dry land.</p>
+        <h3>Sky wave</h3>
+        <p>Refracted back to Earth by the <b>ionosphere</b>, layers of gas ionised by the Sun 60 to 400 km up:</p>
+        <ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+          <li><b>D layer</b> (60 to 90 km): daytime only. <b>Absorbs</b> MF and low HF, which is why medium-wave stations travel much further at night.</li>
+          <li><b>E layer</b> (around 110 km): weakens at night.</li>
+          <li><b>F layer</b> (200 to 400 km): splits into F1 and F2 by day. F2 gives the long-distance HF paths.</li>
+        </ul>
+        <p>Sky wave is the main long-distance mode at <b>HF (3 to 30 MHz)</b>, with several hops between ground and ionosphere giving worldwide communication. Above the <b>maximum usable frequency (MUF)</b> waves pass straight through. The <b>critical frequency</b> is the highest frequency reflected straight up; at an angle of incidence θ, <span class="mono">MUF = f<sub>c</sub> × sec θ</span>. Between where the ground wave dies and the first sky wave returns is the <b>skip zone</b>, with no signal. Sky wave signals suffer <b>fading</b> as the paths change.</p>
+        <h3>Space wave (line of sight)</h3>
+        <p>At <b>VHF and above</b> the ionosphere doesn't return the signal and the ground wave dies away quickly, so communication relies on a direct path (plus a ground-reflected path). Range is limited by the <b>radio horizon</b>, a little beyond the visual horizon because the atmosphere bends waves slightly:</p>
+        <p class="big mono" style="text-align:center">d ≈ 4.12 (√h<sub>1</sub> + √h<sub>2</sub>) km &nbsp; (h in metres)</p>
+        <p>Raising the aerials increases the range, which is why VHF/UHF masts are tall. Also used: satellite links, tropospheric scatter, and occasional long-range <b>ducting</b> in settled weather.</p>
+      </div>
+      <div class="card">
+        <h2>Loss over distance</h2>
+        <p>Power spreads out over the surface of a sphere, so power density falls with the <b>square of distance</b> (the inverse square law):</p>
+        <p class="big mono" style="text-align:center">S = P G ÷ (4π d²) W/m²</p>
+        <p>The <b>free-space path loss</b> between two isotropic aerials is:</p>
+        <p class="big mono" style="text-align:center">FSPL (dB) = 32.45 + 20 log f<sub>MHz</sub> + 20 log d<sub>km</sub></p>
+        <p class="hint">Doubling the distance adds 6 dB of loss; so does doubling the frequency. Received power (dBm) = P<sub>t</sub> + G<sub>t</sub> + G<sub>r</sub> − path loss.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRACTICALS ================= -->
+<section class="view" id="vLab" hidden>
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Your name (for your lab record)<input type="text" id="lname" placeholder="First name and surname" style="min-width:240px"></label>
+        <div class="seg" id="pSeg"></div>
+      </div>
+      <div class="hint" id="pProg"></div>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Each learner gets their own equipment values, generated from your name. Write your readings in your lab book too.</p>
+  </div>
+  <div id="pBody"></div>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section class="view" id="vPr" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card quiz" id="prob"></div>
+    <div class="col">
+      <div class="card"><h2>Topic</h2><div class="seg" id="probSeg" style="flex-wrap:wrap"><button data-t="mix">Mixed</button><button data-t="tl">Lines and VSWR</button><button data-t="pr">Propagation</button><button data-t="cn">Concepts</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="probScore">0 / 0</b></p></div>
+      <div class="card"><h2>Exam technique</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Reflected power as a percentage? Convert to a decimal and take the <b>square root</b> to get |Γ|.</li>
+        <li>VSWR is never less than 1. Γ is between −1 and +1.</li>
+        <li>Wavelength in a cable is shorter than in free space: multiply by the velocity factor.</li>
+        <li>For λ/4 questions, remember it <b>inverts</b>: short ↔ open.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Learning material for EAL QET3-057 Radio and Radar Principles. Practice questions are written for this site; they are not the assessment papers. Your work is saved in this browser only.</footer>
+<script>const PAGE_KEY = "tl";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q57.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q57.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q57.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol></div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q57.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('input.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-057 Radio and Radar Principles</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p><h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+const GEN_TL = {
+  tl: [
+    () => { const L = pick([0.2, 0.25, 0.3, 0.375, 0.5]), Cc = pick([50, 67, 80, 100, 120]), z = Math.sqrt(L * 1e-6 / (Cc * 1e-12)); return { q: `A line has an inductance of ${L} µH/m and a capacitance of ${Cc} pF/m. What is its characteristic impedance?`, a: si(z, 'Ω'), o: [si(L * 1e-6 / (Cc * 1e-12), 'Ω'), si(Math.sqrt(Cc * 1e-12 / (L * 1e-6)), 'Ω'), si(z * 1000, 'Ω'), si(z / 1000, 'Ω')], sol: `Z<sub>0</sub> = √(L ÷ C) = √(${L}×10⁻⁶ ÷ ${Cc}×10⁻¹²) = √${T_(L * 1e-6 / (Cc * 1e-12))} = ${si(z, 'Ω')}` }; },
+    () => { const r = pick([2.3, 3.0, 3.5, 4.0, 5.0, 6.5]), er = pick([1, 1.5, 2.1, 2.3]), z = 138 / Math.sqrt(er) * Math.log10(r); return { q: `A coaxial cable has a ratio D/d = ${r} and a dielectric with ε<sub>r</sub> = ${er}. What is Z<sub>0</sub>? (Z<sub>0</sub> = (138/√ε<sub>r</sub>) log D/d)`, a: `${T_(z)} Ω`, o: [`${T_(138 * Math.log10(r))} Ω`, `${T_(138 / er * Math.log10(r))} Ω`, `${T_(138 / Math.sqrt(er) * Math.log(r))} Ω`, `${T_(276 / Math.sqrt(er) * Math.log10(r))} Ω`, `${T_(138 * Math.sqrt(er) / Math.log10(r))} Ω`, `${T_(60 / Math.sqrt(er) * Math.log10(r))} Ω`], sol: `Z<sub>0</sub> = (138 ÷ √${er}) × log ${r} = ${T_(138 / Math.sqrt(er))} × ${T_(Math.log10(r))} = ${T_(z)} Ω` }; },
+    () => { const er = pick([1.44, 1.96, 2.25, 2.56, 4]), vf = 1 / Math.sqrt(er); return { q: `A cable's dielectric has a relative permittivity of ${er}. What is its velocity factor?`, a: String(T_(vf)), o: [String(T_(1 / er)), String(T_(Math.sqrt(er))), String(T_(er / 3))], sol: `Velocity factor = 1 ÷ √ε<sub>r</sub> = 1 ÷ √${er} = 1 ÷ ${T_(Math.sqrt(er))} = ${T_(vf)}` }; },
+    () => { const f = pick([50, 75, 100, 150, 200, 300, 600]), vf = pick([0.66, 0.8, 0.85]), l4 = vf * C0 / (f * 1e6) / 4; return { q: `What length of cable with a velocity factor of ${vf} is a quarter-wavelength long at ${f} MHz?`, a: si(l4, 'm'), o: [si(C0 / (f * 1e6) / 4, 'm'), si(vf * C0 / (f * 1e6) / 2, 'm'), si(C0 / (f * 1e6) / 4 / vf, 'm'), si(vf * C0 / (f * 1e6), 'm')], sol: `λ in free space = 3×10⁸ ÷ ${f}×10⁶ = ${si(C0 / f / 1e6, 'm')}. In the cable λ = ${vf} × that = ${si(vf * C0 / f / 1e6, 'm')}. λ/4 = ${si(l4, 'm')}` }; },
+    () => { const z0 = pick([50, 75]), zl = pick([10, 25, 30, 100, 150, 200, 300].filter(x => x !== z0)), G = (zl - z0) / (zl + z0); return { q: `A ${zl} Ω load terminates a ${z0} Ω line. What is the reflection coefficient?`, a: String(T_(G)), o: [String(T_(-G)), String(T_((z0 - zl) / z0)), String(T_(zl / z0)), String(T_(Math.abs(G) ** 2))], sol: `Γ = (Z<sub>L</sub> − Z<sub>0</sub>) ÷ (Z<sub>L</sub> + Z<sub>0</sub>) = (${zl} − ${z0}) ÷ (${zl} + ${z0}) = ${T_(G)}${G < 0 ? ' (negative: the load is below Z<sub>0</sub>)' : ''}` }; },
+    () => { const z0 = pick([50, 75, 300]), zl = pick([0.25, 0.4, 0.5, 1.5, 2, 3, 4].map(k => z0 * k)), s = Math.max(zl / z0, z0 / zl); return { q: `What VSWR is produced when a ${z0} Ω line feeds a ${zl} Ω resistive load?`, a: `${T_(s)}:1`, o: [`${T_(Math.min(zl / z0, z0 / zl))}:1`, `${T_(s * s)}:1`, `${T_(Math.abs(zl - z0) / (zl + z0))}:1`, `${T_(s + 1)}:1`], sol: `For a resistive load, VSWR = larger ÷ smaller = ${Math.max(zl, z0)} ÷ ${Math.min(zl, z0)} = ${T_(s)}:1` }; },
+    () => { const p = pick([1, 4, 9, 16, 36, 49, 64]), G = Math.sqrt(p / 100), s = (1 + G) / (1 - G); return { q: `A load reflects ${p} % of the forward power. What is the VSWR?`, a: `${T_(s)}:1`, o: [`${T_((1 + p / 100) / (1 - p / 100))}:1`, `${T_(1 / (1 - G))}:1`, `${T_((1 + G * G * 4) / (1 - G / 4))}:1`, `${T_(1 + G)}:1`], sol: `|Γ| = √(P<sub>r</sub> ÷ P<sub>f</sub>) = √${p / 100} = ${T_(G)}. VSWR = (1 + ${T_(G)}) ÷ (1 − ${T_(G)}) = ${T_(s)}:1` }; },
+    () => { const s = pick([1.5, 2, 3, 4]), Pf = pick([50, 100, 200, 400]), G = (s - 1) / (s + 1), Pr = Pf * G * G; return { q: `A ${Pf} W transmitter feeds a line with a VSWR of ${s}:1. How much power is reflected?`, a: si(Pr, 'W'), o: [si(Pf * G, 'W'), si(Pf / s, 'W'), si(Pf - Pr, 'W'), si(Pf * G * G * 2, 'W')], sol: `|Γ| = (VSWR − 1) ÷ (VSWR + 1) = ${s - 1} ÷ ${s + 1} = ${T_(G)}. P<sub>r</sub> = Γ² × P<sub>f</sub> = ${T_(G * G)} × ${Pf} = ${si(Pr, 'W')}` }; },
+    () => { const G = pick([0.05, 0.1, 0.2, 0.3, 0.5]), rl = -20 * Math.log10(G); return { q: `What is the return loss when |Γ| = ${G}?`, a: `${T_(rl)} dB`, o: [`${T_(-10 * Math.log10(G))} dB`, `${T_(20 * Math.log10(1 + G))} dB`, `${T_(rl * 2)} dB`], sol: `RL = −20 log |Γ| = −20 log ${G} = ${T_(rl)} dB. A higher return loss means a better match.` }; },
+    () => { const z0 = pick([50, 75]), zl = pick([12.5, 18, 32, 112.5, 200, 300]), zq = Math.sqrt(z0 * zl); return { q: `What characteristic impedance must a quarter-wave transformer have to match a ${zl} Ω load to a ${z0} Ω line?`, a: `${T_(zq)} Ω`, o: [`${T_((z0 + zl) / 2)} Ω`, `${T_(z0 * zl / 100)} Ω`, `${T_(Math.abs(zl - z0))} Ω`, `${T_(zq * 2)} Ω`, `${T_(zq / 2)} Ω`, `${T_(Math.sqrt(z0 + zl))} Ω`], sol: `Z<sub>0</sub>′ = √(Z<sub>0</sub> × Z<sub>L</sub>) = √(${z0} × ${zl}) = ${T_(zq)} Ω` }; }
+  ],
+  pr: [
+    () => { const f = pick([0.2, 0.9, 7, 14, 98, 145, 430, 1800, 10000]) * 1e6, l = C0 / f; return { q: `What is the free-space wavelength of a ${si(f, 'Hz')} signal?`, a: si(l, 'm'), o: [si(l * 10, 'm'), si(l / 10, 'm'), si(f / C0, 'm'), si(l * 1000, 'm')], sol: `λ = c ÷ f = 3×10⁸ ÷ ${f.toExponential(2)} = ${si(l, 'm')}` }; },
+    () => { const B = [['LF', 150e3], ['MF', 1.2e6], ['HF', 18e6], ['VHF', 120e6], ['UHF', 900e6], ['SHF', 9.4e9]], [b, f] = pick(B); return { q: `In which band is ${si(f, 'Hz')}?`, a: b, o: B.map(x => x[0]).filter(x => x !== b), sol: `LF 30–300 kHz, MF 0.3–3 MHz, HF 3–30 MHz, VHF 30–300 MHz, UHF 0.3–3 GHz, SHF 3–30 GHz. ${si(f, 'Hz')} is ${b}.` }; },
+    () => { const h1 = pick([16, 25, 36, 49, 64, 100]), h2 = pick([4, 9, 16, 25]), d = 4.12 * (Math.sqrt(h1) + Math.sqrt(h2)); return { q: `Two VHF aerials are mounted ${h1} m and ${h2} m above smooth ground. Estimate the maximum line-of-sight range (d = 4.12(√h₁ + √h₂) km).`, a: `${T_(d)} km`, o: [`${T_(4.12 * Math.sqrt(h1 + h2))} km`, `${T_(4.12 * (h1 + h2) / 10)} km`, `${T_(4.12 * Math.sqrt(h1) * Math.sqrt(h2))} km`, `${T_(3.57 * (Math.sqrt(h1) + Math.sqrt(h2)) / 2)} km`], sol: `d = 4.12(√${h1} + √${h2}) = 4.12 × (${Math.sqrt(h1)} + ${Math.sqrt(h2)}) = ${T_(d)} km` }; },
+    () => { const f = pick([100, 150, 400, 900, 2400]), d = pick([1, 2, 5, 10, 20, 50]), L = 32.45 + 20 * Math.log10(f) + 20 * Math.log10(d); return { q: `What is the free-space path loss at ${f} MHz over ${d} km? (FSPL = 32.45 + 20 log f<sub>MHz</sub> + 20 log d<sub>km</sub>)`, a: `${T_(L)} dB`, o: [`${T_(32.45 + 10 * Math.log10(f) + 10 * Math.log10(d))} dB`, `${T_(L + 6)} dB`, `${T_(20 * Math.log10(f * d))} dB`], sol: `FSPL = 32.45 + 20 log ${f} + 20 log ${d} = 32.45 + ${T_(20 * Math.log10(f))} + ${T_(20 * Math.log10(d))} = ${T_(L)} dB` }; },
+    () => { const P = pick([10, 25, 50, 100, 500]), d = pick([2, 5, 10, 20]), S = P / (4 * Math.PI * d * d); return { q: `An isotropic aerial radiates ${P} W. What is the power density ${d} m away?`, a: si(S, 'W/m²'), o: [si(P / (4 * Math.PI * d), 'W/m²'), si(P / (d * d), 'W/m²'), si(P / (2 * Math.PI * d * d), 'W/m²'), si(S * 4, 'W/m²')], sol: `S = P ÷ (4πd²) = ${P} ÷ (4π × ${d * d}) = ${si(S, 'W/m²')}. Doubling the distance quarters the power density.` }; },
+    () => { const fc = pick([4, 5, 6, 7, 8]), th = pick([45, 60, 70, 75]), m = fc / Math.cos(th * Math.PI / 180); return { q: `The critical frequency of a layer is ${fc} MHz. What is the maximum usable frequency for a wave meeting it at ${th}° to the vertical? (MUF = f<sub>c</sub> sec θ)`, a: `${T_(m)} MHz`, o: [`${T_(fc * Math.cos(th * Math.PI / 180))} MHz`, `${T_(fc * Math.sin(th * Math.PI / 180))} MHz`, `${T_(fc / Math.sin(th * Math.PI / 180))} MHz`, `${T_(fc * 2)} MHz`, `${T_(m * 1.5)} MHz`, `${T_(fc + th / 10)} MHz`], sol: `MUF = f<sub>c</sub> ÷ cos θ = ${fc} ÷ cos ${th}° = ${fc} ÷ ${T_(Math.cos(th * Math.PI / 180))} = ${T_(m)} MHz` }; }
+  ],
+  cn: [
+    CQ('The characteristic impedance of a lossless line depends on…', 'its inductance and capacitance per unit length', ['its length', 'the load connected to it', 'the frequency of the signal'], 'Z₀ = √(L/C): it is set by the construction of the line, not its length or load.'),
+    CQ('A line is terminated in a load equal to its characteristic impedance. Which is true?', 'There is no reflection and the VSWR is 1:1', ['All the power is reflected', 'The VSWR is infinite', 'Standing waves have nulls every λ/2'], 'A matched load absorbs all the incident power: Γ = 0, VSWR = 1.'),
+    CQ('A transmission line is open-circuited at the far end. A point half a wavelength back from the open end behaves like…', 'an open circuit (high impedance)', ['a short circuit', 'a pure inductance', 'a matched load'], 'A λ/2 line repeats its termination, so the open end reappears λ/2 back.'),
+    CQ('An open-circuited quarter-wave stub presents at its input…', 'a short circuit, like a series tuned circuit', ['an open circuit, like a parallel tuned circuit', 'a pure capacitance', 'the line\'s Z₀'], 'A λ/4 line inverts: open at the end becomes a short at the input, with voltage minimum and current maximum there.'),
+    CQ('A shorted stub shorter than λ/4 behaves as…', 'an inductance', ['a capacitance', 'an open circuit', 'a resistor'], 'Below λ/4 a shorted stub is inductive; between λ/4 and λ/2 it is capacitive.'),
+    CQ('Why does a coaxial cable have a velocity factor less than 1?', 'The dielectric slows the wave by a factor of 1/√εr', ['The copper conductors have resistance', 'The braid is not a perfect screen', 'The signal is attenuated'], 'v = c/√εr; polythene (εr ≈ 2.3) gives about 0.66.'),
+    CQ('Which statement about cable attenuation is true?', 'It increases as frequency increases', ['It decreases as frequency increases', 'It does not depend on frequency', 'It depends only on Z₀'], 'Skin effect and dielectric losses both rise with frequency.'),
+    CQ('What is a balun used for?', 'Connecting a balanced aerial to an unbalanced (coaxial) feeder', ['Reducing the VSWR to zero', 'Amplifying the received signal', 'Converting AM to FM'], 'Balun = BALanced to UNbalanced transformer.'),
+    CQ('Which propagation mode gives medium-wave stations much greater range at night?', 'Sky wave, because the D layer disappears at night', ['Ground wave, because the ground cools', 'Space wave, because of ducting', 'Ground wave, because the E layer strengthens'], 'By day the D layer absorbs MF sky waves; it fades after sunset.'),
+    CQ('Long-distance HF communication relies mainly on…', 'reflection (refraction) from the ionosphere', ['line-of-sight space waves', 'tropospheric scatter only', 'the ground wave'], 'HF sky waves refracted by the F layer can hop thousands of kilometres.'),
+    CQ('The skip zone is…', 'the area between the end of the ground wave and the return of the first sky wave', ['the area beyond the radio horizon', 'the distance one sky wave hop covers', 'an area of heavy interference'], 'In the skip zone neither the ground wave nor the sky wave arrives.'),
+    CQ('Signals above the maximum usable frequency…', 'pass through the ionosphere into space', ['are reflected more strongly', 'travel further by ground wave', 'are absorbed by the D layer'], 'Above the MUF the ionosphere cannot bend the wave back.'),
+    CQ('VHF and UHF range is mainly limited by…', 'the radio horizon (line of sight)', ['D layer absorption', 'the skip zone', 'ground conductivity'], 'VHF/UHF travel by space wave, so aerial height sets the range.'),
+    CQ('Ground wave propagation works best at…', 'low frequencies, over sea water', ['high frequencies, over dry land', 'UHF, over mountains', 'any frequency, over any ground'], 'Ground wave losses rise with frequency and are lowest over a good conductor such as sea water.'),
+    CQ('If the distance from a transmitter is doubled, the power density…', 'falls to a quarter', ['halves', 'stays the same', 'falls to an eighth'], 'Inverse square law: S ∝ 1/d².'),
+    CQ('A high VSWR on a transmitter feeder is a problem mainly because…', 'reflected power can damage the transmitter and less power is radiated', ['it increases the bandwidth', 'it changes the carrier frequency', 'it improves the signal-to-noise ratio'], 'Reflected power returns to the PA, and peak voltages on the line rise.')
+  ]
+};
+
+/* ================= Transmission lines page ================= */
+const Z0 = 50;
+/* ---- line types picture ---- */
+$('tlTypes').innerHTML = `<div class="row" style="gap:18px;justify-content:space-around;flex-wrap:wrap">
+  <div style="text-align:center"><svg viewBox="0 0 120 100" width="120"><circle cx="60" cy="50" r="40" fill="#555"/><circle cx="60" cy="50" r="35" fill="#e8b500"/><circle cx="60" cy="50" r="31" fill="#f4f1e4"/><circle cx="60" cy="50" r="7" fill="#c87533"/></svg><br><b>Coaxial cable</b><div class="hint">unbalanced, screened<br>50 Ω / 75 Ω</div></div>
+  <div style="text-align:center"><svg viewBox="0 0 140 100" width="140"><rect x="10" y="38" width="120" height="24" rx="12" fill="#bbb"/><circle cx="35" cy="50" r="9" fill="#c87533"/><circle cx="105" cy="50" r="9" fill="#c87533"/></svg><br><b>Twin feeder</b><div class="hint">balanced, unscreened<br>300 Ω / 450 Ω</div></div>
+  <div style="text-align:center"><svg viewBox="0 0 140 100" width="140"><rect x="15" y="25" width="110" height="50" fill="none" stroke="#9aa3a6" stroke-width="8"/></svg><br><b>Waveguide</b><div class="hint">hollow metal pipe<br>microwaves (GHz)</div></div>
+  <div style="text-align:center"><svg viewBox="0 0 140 100" width="140"><rect x="10" y="62" width="120" height="10" fill="#c87533"/><rect x="10" y="44" width="120" height="18" fill="#2e7d32" opacity=".7"/><rect x="50" y="38" width="40" height="6" fill="#c87533"/></svg><br><b>Microstrip</b><div class="hint">tracks on a PCB<br>above a ground plane</div></div></div>`;
+{ // ladder
+  let s = ''; for (let i = 0; i < 3; i++) { const x = 30 + i * 150; s += `<path d="M${x},40 h14" stroke="var(--ink)" stroke-width="2"/><rect x="${x + 14}" y="33" width="28" height="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${x + 28}" y="28" text-anchor="middle" class="lbls">R</text><path d="M${x + 42},40 h10" stroke="var(--ink)" stroke-width="2"/><path d="M${x + 52},40 c4,-12 8,-12 10,0 c4,-12 8,-12 10,0 c4,-12 8,-12 10,0 h16" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${x + 67}" y="22" text-anchor="middle" class="lbls">L</text>
+    <path d="M${x + 110},40 v26 M${x + 100},66 h20 M${x + 100},72 h20 M${x + 110},72 v28" stroke="var(--ink)" stroke-width="2"/><text x="${x + 128}" y="74" class="lbls">C</text><path d="M${x + 135},40 v24 M${x + 135},90 v10" stroke="var(--ink)" stroke-width="2"/><rect x="${x + 129}" y="64" width="12" height="26" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${x + 147}" y="84" class="lbls">G</text><path d="M${x + 98},40 h52" stroke="var(--ink)" stroke-width="2"/>`; }
+  s += `<path d="M30,100 H480" stroke="var(--ink)" stroke-width="2"/><text x="250" y="122" text-anchor="middle" class="lbls">one short length (e.g. 1 m) of line ×3 …</text>`;
+  $('tlLadder').innerHTML = `<svg viewBox="0 0 500 130" class="fit" style="max-width:520px">${s}</svg>`;
+}
+function renderCoax() {
+  const r = +$('cxR').value, er = +$('cxE').value, z = 138 / Math.sqrt(er) * Math.log10(r), vf = 1 / Math.sqrt(er);
+  $('cxRv').textContent = r.toFixed(1);
+  const R = 46, d = R / r;
+  $('coaxPic').innerHTML = `<svg viewBox="0 0 300 110" class="fit" style="max-width:320px"><circle cx="60" cy="55" r="${R + 4}" fill="#555"/><circle cx="60" cy="55" r="${R}" fill="#f4f1e4"/><circle cx="60" cy="55" r="${Math.max(2, d)}" fill="#c87533"/><path d="M60,${55 - R} v-${0}" /><line x1="${60 - R}" y1="105" x2="${60 + R}" y2="105" stroke="var(--ink)" /><text x="60" y="102" text-anchor="middle" class="lbls">D</text>
+    <text x="140" y="40" class="lbl">Z<tspan font-size="10">0</tspan> = ${z.toFixed(1)} Ω</text><text x="140" y="64" class="lbls">velocity factor ${vf.toFixed(2)}</text><text x="140" y="84" class="lbls">v = ${(vf * 3).toFixed(2)} × 10⁸ m/s</text></svg>`;
+  $('cxOut').innerHTML = `<div class="work mono" style="font-size:14px">Z<sub>0</sub> = (138 ÷ √${er}) × log(${r.toFixed(1)}) = ${(138 / Math.sqrt(er)).toFixed(1)} × ${Math.log10(r).toFixed(3)} = <b>${z.toFixed(1)} Ω</b></div>${Math.abs(z - 50) < 2 ? '<p class="hint">About 50 Ω: the standard for RF and radio equipment.</p>' : Math.abs(z - 75) < 2.5 ? '<p class="hint">About 75 Ω: the standard for TV and satellite.</p>' : ''}`;
+}
+$('cxR').oninput = renderCoax; $('cxE').onchange = renderCoax;
+/* ---- standing waves ---- */
+const swZ = () => { const t = $('swL').value; if (t === 'm') return 50; if (t === 'o') return Infinity; if (t === 's') return 0; return Math.round(5 * Math.pow(100, +$('swR').value / 100)); };
+const gam = Zl => Zl === Infinity ? 1 : (Zl - Z0) / (Zl + Z0);
+function renderSW() {
+  const Zl = swZ(), G = gam(Zl), ag = Math.abs(G), vs = ag >= 1 ? Infinity : (1 + ag) / (1 - ag);
+  $('swRbox').style.visibility = $('swL').value === 'r' ? 'visible' : 'hidden'; $('swRv').textContent = Zl + ' Ω';
+  const xl = 450, xs = 40, lam = (xl - xs) / 2.25; let s = grid(500, 250, 10, 5);
+  const env = (x, sgn) => { const d = (xl - x) / lam, ph = -4 * Math.PI * d; return Math.hypot(1 + sgn * G * Math.cos(ph), sgn * G * Math.sin(ph)); };
+  const pv = [], pi = []; for (let x = xs; x <= xl; x += 1) { pv.push(`${x},${(210 - env(x, 1) * 85).toFixed(1)}`); pi.push(`${x},${(210 - env(x, -1) * 85).toFixed(1)}`); }
+  s += `<line x1="${xs}" y1="210" x2="${xl}" y2="210" stroke="#666"/><polyline points="${pi.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1.6" stroke-dasharray="6 4"/><polyline points="${pv.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2.4"/>`;
+  s += `<rect x="${xl}" y="150" width="34" height="60" rx="4" fill="#24343a" stroke="#8fb3ad"/>${txt(xl + 17, 175, 'Z', '#fff', 'middle', 12)}${txt(xl + 17, 192, 'load', SC.t, 'middle', 9)}<rect x="6" y="150" width="34" height="60" rx="4" fill="#24343a" stroke="#8fb3ad"/>${txt(23, 185, 'TX', '#fff', 'middle', 11)}`;
+  for (let k = 0; k <= 2; k++) { const x = xl - k * lam; s += `<line x1="${x}" y1="214" x2="${x}" y2="222" stroke="${SC.t}"/>${txt(x, 236, k ? k + 'λ' : '0', SC.t, 'middle', 10)}`; const xh = xl - (k + 0.5) * lam; if (xh > xs) s += `<line x1="${xh}" y1="214" x2="${xh}" y2="219" stroke="${SC.t}"/>${txt(xh, 236, (k + 0.5) + 'λ', SC.t, 'middle', 9)}`; }
+  s += txt(6, 14, 'voltage (yellow) and current (cyan) envelopes · distance from load →') + txt(494, 246, 'distance from load', SC.t, 'end', 9);
+  $('swSvg').innerHTML = s;
+  const pr = ag * ag, rl = ag === 0 ? Infinity : -20 * Math.log10(ag);
+  $('swRead').innerHTML = `<div>Z<sub>L</sub> / Z<sub>0</sub><b>${Zl === Infinity ? '∞' : Zl} / 50 Ω</b></div><div>Γ<b>${G.toFixed(3)}</b></div><div>VSWR<b>${vs === Infinity ? '∞' : vs.toFixed(2) + ':1'}</b></div><div>Power reflected<b>${(pr * 100).toFixed(1)} %</b></div><div>Return loss<b>${rl === Infinity ? '∞' : rl.toFixed(1) + ' dB'}</b></div>`;
+}
+['swL', 'swR'].forEach(id => $(id).oninput = renderSW); $('swL').onchange = renderSW;
+function renderStub() {
+  const sh = $('stT').value === 's', l = +$('stL').value; $('stLv').textContent = `${l.toFixed(2)} λ`;
+  const b = 2 * Math.PI * l, X = sh ? Math.tan(b) : -1 / Math.tan(b);
+  let s = grid(500, 150, 10, 3);
+  // reactance plot 0..1λ
+  const segs = [[]]; let prev = null; for (let i = 1; i < 500; i++) { const L = i / 500, bb = 2 * Math.PI * L, x = sh ? Math.tan(bb) : -1 / Math.tan(bb), y = 75 - Math.max(-4, Math.min(4, x)) * 17; if (prev != null && Math.abs(x - prev) > 6) segs.push([]); segs[segs.length - 1].push(`${i},${y.toFixed(1)}`); prev = x; }
+  s += `<path d="${segs.filter(g => g.length).map(g => 'M' + g.join(' L')).join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/>`;
+  [0.25, 0.5, 0.75].forEach(q => s += `<line x1="${q * 500}" y1="0" x2="${q * 500}" y2="150" stroke="#f97316" stroke-dasharray="3 4"/>${txt(q * 500 + 3, 146, q === 0.25 ? 'λ/4' : q === 0.5 ? 'λ/2' : '3λ/4', '#f97316', 'start', 10)}`);
+  s += `<circle cx="${l * 500}" cy="${75 - Math.max(-4, Math.min(4, X)) * 17}" r="6" fill="#f0f0f0"/>` + txt(6, 14, 'input reactance X ÷ Z₀ (up = inductive, down = capacitive)') + txt(494, 72, '0', SC.t, 'end', 10);
+  // stub drawing with V/I envelopes
+  const sx = 40, sxe = 40 + 420 * Math.min(1, l / 1), y0 = 240;
+  s += `<rect x="0" y="160" width="500" height="140" fill="${SC.bg}"/><line x1="${sx}" y1="${y0}" x2="${sxe}" y2="${y0}" stroke="#bbb" stroke-width="3"/><line x1="${sx}" y1="${y0 + 30}" x2="${sxe}" y2="${y0 + 30}" stroke="#bbb" stroke-width="3"/>`;
+  if (sh) s += `<line x1="${sxe}" y1="${y0}" x2="${sxe}" y2="${y0 + 30}" stroke="#bbb" stroke-width="3"/>`;
+  const pv = [], pc = []; for (let x = sx; x <= sxe; x++) { const d = (sxe - x) / 420, bd = 2 * Math.PI * d, V = sh ? Math.abs(Math.sin(bd)) : Math.abs(Math.cos(bd)), I = sh ? Math.abs(Math.cos(bd)) : Math.abs(Math.sin(bd)); pv.push(`${x},${(y0 - 8 - V * 55).toFixed(1)}`); pc.push(`${x},${(y0 - 8 - I * 55).toFixed(1)}`); }
+  s += `<polyline points="${pc.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1.6" stroke-dasharray="5 4"/><polyline points="${pv.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="2"/>${txt(sx - 4, y0 + 20, 'in', SC.t, 'end', 10)}${txt(sxe + 6, y0 + 20, sh ? 'short' : 'open', SC.t, 'start', 10)}${txt(6, 176, 'V (yellow) and I (cyan) along the stub')}`;
+  $('stSvg').innerHTML = s;
+  const near = q => Math.abs(l - q) < 0.015, hiZ = (sh && (near(0.25) || near(0.75))) || (!sh && (near(0.5) || near(1))), loZ = (sh && (near(0.5) || near(1))) || (!sh && (near(0.25) || near(0.75)));
+  $('stTxt').innerHTML = hiZ ? `<div class="msg ok"><b>High impedance (open circuit) at the input.</b> Voltage is at a maximum and current at a minimum there. It behaves like a <b>parallel</b> LC circuit at resonance.</div>` : loZ ? `<div class="msg ok"><b>Low impedance (short circuit) at the input.</b> Voltage is at a minimum and current at a maximum there. It behaves like a <b>series</b> LC circuit at resonance.</div>` : `<p>X ÷ Z<sub>0</sub> = ${X.toFixed(2)}: the input looks <b>${X > 0 ? 'inductive' : 'capacitive'}</b>. Move to λ/4 or λ/2 to see the resonant cases.</p>`;
+}
+$('stT').onchange = renderStub; $('stL').oninput = renderStub;
+/* ---- propagation ---- */
+const BANDS = [['VLF', '3–30 kHz', '100–10 km', 'ground wave; waveguide between Earth and ionosphere', 'submarine comms, time signals'], ['LF', '30–300 kHz', '10–1 km', 'ground wave', 'long-wave broadcast, navigation'], ['MF', '300 kHz–3 MHz', '1 km–100 m', 'ground wave by day; sky wave at night', 'medium-wave broadcast, maritime'], ['HF', '3–30 MHz', '100–10 m', 'sky wave (ionosphere)', 'short-wave broadcast, long-range aircraft and ships, amateur'], ['VHF', '30–300 MHz', '10–1 m', 'space wave (line of sight)', 'FM broadcast, airband, PMR'], ['UHF', '300 MHz–3 GHz', '1 m–10 cm', 'space wave (line of sight)', 'TV, mobile phones, GPS, some radar'], ['SHF', '3–30 GHz', '10–1 cm', 'line of sight, narrow beams', 'radar, satellite, microwave links'], ['EHF', '30–300 GHz', '10–1 mm', 'line of sight, absorbed by rain', 'short links, automotive radar, research']];
+$('bandTbl').innerHTML = `<thead><tr><th>Band</th><th>Frequency</th><th>Wavelength</th><th>Main propagation</th><th>Typical uses</th></tr></thead><tbody>${BANDS.map(b => `<tr><td><b>${b[0]}</b></td>${b.slice(1).map(c => `<td style="text-align:left">${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+let dn = 'day';
+const fOf = v => Math.pow(10, 4 + v / 100 * 5.5);
+function renderProp() {
+  const f = fOf(+$('prF').value), day = dn === 'day'; $('prFv').textContent = si(f, 'Hz');
+  const cx = 250, cy = 1900, R = 1640, surf = x => cy - Math.sqrt(R * R - (x - cx) ** 2), arc = (h, c, w, dash, op = 1) => { const p = []; for (let x = 0; x <= 500; x += 5) p.push(`${x},${(cy - Math.sqrt((R + h) ** 2 - (x - cx) ** 2)).toFixed(1)}`); return `<polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" ${dash ? 'stroke-dasharray="' + dash + '"' : ''} opacity="${op}"/>`; };
+  let s = `<rect width="500" height="300" fill="${day ? '#0e2433' : '#060b14'}"/>`;
+  const LY = day ? { D: 24, E: 40, F1: 70, F2: 100 } : { E: 40, F2: 95 };
+  if (day) s += arc(LY.D, '#a78bfa', 6, null, .35) + txt(470, surf(470) - LY.D + 4, 'D', '#a78bfa', 'end', 10);
+  s += arc(LY.E, '#60a5fa', 5, null, day ? .4 : .2) + txt(470, surf(470) - LY.E + 4, 'E', '#60a5fa', 'end', 10);
+  if (day) s += arc(LY.F1, '#34d399', 5, null, .3) + txt(470, surf(470) - LY.F1 + 4, 'F1', '#34d399', 'end', 10);
+  s += arc(LY.F2, '#34d399', 7, null, .4) + txt(470, surf(470) - LY.F2 + 4, day ? 'F2' : 'F', '#34d399', 'end', 10);
+  // earth
+  s += `<path d="M0,300 L0,${surf(0)} ${[...Array(51)].map((_, i) => `L${i * 10},${surf(i * 10).toFixed(1)}`).join(' ')} L500,300 Z" fill="#2d5a27"/>`;
+  const tx = 40, ty = surf(tx); s += `<line x1="${tx}" y1="${ty}" x2="${tx}" y2="${ty - 16}" stroke="#ddd" stroke-width="2"/><circle cx="${tx}" cy="${ty - 17}" r="3" fill="#f87171"/>`;
+  // ground wave range px (1px ≈ 12 km)
+  const gwKm = f < 3e5 ? 2000 : f < 3e6 ? 2000 * Math.pow(f / 3e5, -0.75) : f < 3e7 ? 360 * Math.pow(f / 3e6, -0.9) : 30 * Math.pow(f / 3e7, -0.6), gwPx = Math.min(460, gwKm / 12);
+  const gp = []; for (let x = tx; x <= tx + gwPx; x += 3) gp.push(`${x},${(surf(x) - 3).toFixed(1)}`);
+  s += `<polyline points="${gp.join(' ')}" fill="none" stroke="#fbbf24" stroke-width="4" opacity=".85"/>`;
+  // sky wave
+  let mode = '', layer = null, absorbed = false, through = false;
+  const MUF = day ? 28e6 : 12e6;
+  if (f < 3e5) layer = day ? 'D' : 'E'; else if (f < 3e6) { if (day) absorbed = true; else layer = 'E'; } else if (f < MUF) layer = 'F2'; else through = true;
+  const H = layer ? LY[layer] : (absorbed ? LY.D : LY.F2), dx = H * (layer === 'D' || layer === 'E' ? 3.2 : 1.9);
+  const ray = (x0, hop) => { const xm = x0 + dx, x1 = x0 + 2 * dx, ym = surf(xm) - H; return { d: `M${x0},${surf(x0) - 2} L${xm},${ym.toFixed(1)}` + (hop ? ` L${x1},${(surf(x1) - 2).toFixed(1)}` : ''), xm, ym, x1 }; };
+  if (layer) { let x0 = tx; for (let h = 0; h < 3 && x0 < 480; h++) { const r = ray(x0, true); s += `<path d="${r.d}" fill="none" stroke="#f472b6" stroke-width="2.2"/>`; x0 = r.x1; } if (f >= 3e6 && 2 * dx > gwPx + 8) { const xe = Math.min(495, tx + 2 * dx), sp = []; for (let x = tx + gwPx; x <= xe; x += 4) sp.push(`${x},${(surf(x) + 6).toFixed(1)}`); s += `<polyline points="${sp.join(' ')}" fill="none" stroke="#f87171" stroke-width="3"/>` + txt((tx + gwPx + xe) / 2, surf((tx + gwPx + xe) / 2) + 24, 'skip zone (no signal)', '#fca5a5', 'middle', 10); } }
+  else if (absorbed) { const r = ray(tx, false); s += `<path d="${r.d}" fill="none" stroke="#f472b6" stroke-width="2.2" stroke-dasharray="4 3"/>` + txt(r.xm, r.ym - 6, '✗ absorbed in D layer', '#f87171', 'middle', 10); }
+  else if (through) { const xm = tx + dx * 1.15; s += `<path d="M${tx},${ty - 2} L${xm + 40},${surf(xm + 40) - H - 60}" fill="none" stroke="#f472b6" stroke-width="2" stroke-dasharray="6 4"/>` + txt(xm + 40, surf(xm + 40) - H - 66, 'passes through to space', '#f472b6', 'middle', 10); }
+  // space wave for VHF+
+  if (f >= 3e7) { const hx = tx + 52; s += `<path d="M${tx},${ty - 17} L${hx + 70},${surf(hx + 70) - 10}" stroke="#4ade80" stroke-width="2.2"/>` + txt(hx + 70, surf(hx + 70) - 16, 'line of sight', '#4ade80', 'middle', 10); }
+  s += `<rect x="6" y="6" width="186" height="${f >= 3e7 ? 62 : 48}" rx="6" fill="#000" opacity=".45"/>${txt(14, 22, '— ground wave', '#fbbf24', 'start', 10)}${txt(14, 38, '— sky wave', '#f472b6', 'start', 10)}${f >= 3e7 ? txt(14, 54, '— space wave', '#4ade80', 'start', 10) : ''}`;
+  $('prSvg').innerHTML = s;
+  const band = f < 3e4 ? 'VLF' : f < 3e5 ? 'LF' : f < 3e6 ? 'MF' : f < 3e7 ? 'HF' : f < 3e8 ? 'VHF' : f < 3e9 ? 'UHF' : 'SHF';
+  const T = { VLF: 'Very long range by ground wave and by waves guided between the ground and the ionosphere. Very stable, but needs huge aerials and has very little bandwidth.', LF: `Ground wave over long distances (≈ ${Math.round(gwKm)} km here). ${day ? 'Sky wave reflects from the lower ionosphere.' : 'At night the sky wave reflects from the E layer.'}`, MF: day ? 'By day the D layer absorbs the sky wave, so coverage is by ground wave only (a few hundred km). Switch to Night and watch the range grow.' : 'At night the D layer disappears and the sky wave reflects from higher layers, so MF signals travel much further, and distant stations can interfere.', HF: f < MUF ? `Sky wave reflected by the ${day ? 'F2' : 'F'} layer gives long-distance hops. The ground wave only reaches about ${Math.round(gwKm)} km, leaving a skip zone with no signal.` : `This frequency is above the maximum usable frequency (about ${MUF / 1e6} MHz ${dn}), so it passes through the ionosphere. ${day ? 'Lower the frequency.' : 'At night the MUF drops: lower the frequency to reflect.'}`, VHF: 'Passes through the ionosphere. Coverage is by line of sight to the radio horizon, so height of the aerial matters.', UHF: 'Line of sight only. Small aerials, lots of bandwidth, blocked by hills and buildings.', SHF: 'Line of sight with narrow, high-gain beams. Used by radar and satellites.' };
+  $('prTxt').innerHTML = `<p><b>${band}</b> · λ = ${si(3e8 / f, 'm')}. ${T[band]}</p>`;
+}
+$('prF').oninput = renderProp; on('dnSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; dn = b.dataset.d; document.querySelectorAll('#dnSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderProp(); });
+/* ================= practicals ================= */
+const pulse = (t, w = 40, tr = 4) => t < 0 ? 0 : t < tr ? t / tr : t < w ? 1 : t < w + tr ? 1 - (t - w) / tr : 0;
+const LOADS = [10, 22, 33, 75, 100, 150, 220, 330];
+PR.P5 = {
+  title: 'P5 · Pulse reflections on a transmission line (TDR)',
+  aim: 'Use pulse reflections (time-domain reflectometry) to find the velocity factor of a cable and the reflection coefficient, VSWR and impedance of unknown loads.',
+  equip: ['Pulse generator, 50 Ω output, 40 ns pulses (1 V into the line)', 'Reel of 50 Ω coaxial cable (length marked on the reel)', 'Load box: open, short, 50 Ω, unknown loads A, B and C', 'Oscilloscope at the cable input, with ΔV and Δt cursors'],
+  method: ['Fit the open-circuit load. On the scope you will see the outgoing pulse and, later, the reflected pulse.', 'Use Δt cursors on the leading edges to measure the round-trip time t (ns).', 'Calculate the velocity v = 2L ÷ t (the pulse travels there and back), then the velocity factor = v ÷ (3 × 10⁸).', 'Try the short-circuit and the 50 Ω load and note what happens to the reflection.', 'Fit load A. With ΔV cursors measure the incident pulse height V<sub>i</sub> and the reflected pulse height V<sub>r</sub>, with its sign (+ above the baseline, − below).', 'Calculate Γ = V<sub>r</sub> ÷ V<sub>i</sub>, VSWR = (1 + |Γ|) ÷ (1 − |Γ|), and Z<sub>L</sub> = Z<sub>0</sub>(1 + Γ) ÷ (1 − Γ).', 'Repeat for loads B and C.'],
+  setup(r) { const vf = [0.66, 0.67, 0.8, 0.82, 0.85][Math.floor(r() * 5)], L = 30 + Math.floor(r() * 41), ls = shuffle_r(LOADS, r).slice(0, 3); return { vf, L, ls }; },
+  st: { load: 'open' },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Load box</h3><div class="seg" id="p5load" style="flex-wrap:wrap">${['open', 'short', '50 Ω', 'A', 'B', 'C'].map(l => `<button data-l="${l}">${l}</button>`).join('')}</div><p class="hint" style="margin:8px 0 0">Cable on the reel: <b id="p5len"></b></p></div>
+    <div class="card"><h3 style="margin-top:0">Oscilloscope at the cable input · 0.5 V/div · 100 ns/div</h3><div class="scope"><svg id="p5sc" viewBox="0 0 500 400" style="touch-action:none"></svg></div><div class="readout" id="p5scr"></div>${scBtns('p5', true)}</div>`; },
+  mount() {
+    const me = this; me.sc = makeScope($('p5sc'), { h: 400, vdiv: 0.5, tdiv: 100, label: 'CH1 0.5 V/div · 100 ns/div', read: $('p5scr'), cur: [100, 200], curX: [55, 300], tfmt: t => `${t.toFixed(1)} ns` }); me.sc.draw = () => me.draw();
+    $('p5len').textContent = `${me.c.L} m`;
+    on('p5load', 'click', e => { const b = e.target.closest('button'); if (!b) return; me.st.load = b.dataset.l; me.draw(); });
+    me.draw();
+  },
+  Zof(l) { return l === 'open' ? Infinity : l === 'short' ? 0 : l === '50 Ω' ? 50 : this.c.ls['ABC'.indexOf(l)]; },
+  draw() {
+    const c = this.c, G = gam(this.Zof(this.st.load)), T = 2 * c.L / (c.vf * C0) * 1e9, p = [];
+    document.querySelectorAll('#p5load button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === this.st.load));
+    for (let x = 0; x <= 500; x += 0.5) { const t = x * 2; p.push(`${x},${this.sc.yOf(pulse(t - 50) + G * pulse(t - 50 - T)).toFixed(2)}`); }
+    this.sc.render(`<polyline points="${p.join(' ')}" fill="none" stroke="${SC.y}" stroke-width="1.8"/>`);
+  },
+  table() {
+    return `<h4>Table A · velocity (open-circuit load)</h4><table class="tt"><thead><tr><th>Length L (m)</th><th>Round trip t (ns)</th><th>v (× 10⁸ m/s)</th><th>Velocity factor</th></tr></thead><tbody><tr><td>${this.c ? this.c.L : ''}</td>${['t', 'v', 'vf'].map(k => `<td data-c="P5:${k}">${inp('P5', k)}</td>`).join('')}</tr></tbody></table>
+      <h4>Table B · unknown loads</h4><div style="overflow-x:auto"><table class="tt"><thead><tr><th>Load</th><th>V<sub>i</sub> (V)</th><th>V<sub>r</sub> (V, signed)</th><th>Γ</th><th>VSWR</th><th>Z<sub>L</sub> (Ω)</th></tr></thead><tbody>${'ABC'.split('').map((l, i) => `<tr><td>${l}</td>${['vi', 'vr', 'g', 's', 'z'].map(k => `<td data-c="P5:${i}${k}">${inp('P5', i + k, 70)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  },
+  check() {
+    const c = this.c, out = {}, g = k => num(R('P5', k)), T = 2 * c.L / (c.vf * C0) * 1e9;
+    out.t = within(g('t'), T, 0.02); out.v = within(g('v'), c.vf * 3, 0.03); out.vf = within(g('vf'), c.vf, 0.02, false);
+    c.ls.forEach((Zl, i) => { const G = gam(Zl), S = (1 + Math.abs(G)) / (1 - Math.abs(G)); out[i + 'vi'] = within(g(i + 'vi'), 1, 0.03, false); out[i + 'vr'] = within(g(i + 'vr'), G, 0.03, false); out[i + 'g'] = within(g(i + 'g'), G, 0.03, false); out[i + 's'] = within(g(i + 's'), S, 0.06); out[i + 'z'] = within(g(i + 'z'), Zl, 0.07); });
+    return out;
+  },
+  qs: [['Compare the reflections from the open circuit and the short circuit. Explain the difference.', 'Both reflect the whole pulse (|Γ| = 1). The open circuit reflects it the same way up (Γ = +1, voltage doubles at the open end); the short circuit inverts it (Γ = −1), because the voltage across a short must be zero.'],
+    ['Why was there no reflection with the 50 Ω load?', 'The load equals the characteristic impedance, so it absorbs all the energy, exactly as if the line went on for ever: Γ = 0, VSWR = 1.'],
+    ['An engineer sees an unexpected inverted reflection 250 ns after the pulse on a cable with your velocity factor. What might it be, and how far along the cable?', 'An inverted reflection means a low impedance, such as a short or crushed cable. Distance = v × t ÷ 2 (there and back). With your velocity factor, work out v × 250 ns ÷ 2. This is how TDRs locate cable faults.']]
+};
+PR.P6 = {
+  title: 'P6 · Standing waves and VSWR on a slotted line',
+  aim: 'Measure the standing wave on a mismatched line, find the wavelength and frequency, and work out VSWR, reflection coefficient and reflected power.',
+  equip: ['RF signal generator (frequency not marked)', 'Air-spaced 50 Ω slotted line, 150 cm long, with a sliding detector probe and scale (distance measured from the load)', 'Detector meter (mV)', 'Unknown loads X and Y'],
+  method: ['Fit load X. Slide the probe along the whole line and note how the reading rises and falls.', 'Find a maximum and record V<sub>max</sub>. Find a minimum and record V<sub>min</sub>.', 'Record the positions d<sub>1</sub> and d<sub>2</sub> of two neighbouring minima. Minima are sharper than maxima, so they are easier to locate.', 'Neighbouring minima are λ/2 apart: λ = 2 × (d<sub>2</sub> − d<sub>1</sub>). The line is air-spaced, so f = c ÷ λ.', 'Calculate VSWR = V<sub>max</sub> ÷ V<sub>min</sub>, |Γ| = (VSWR − 1) ÷ (VSWR + 1), and the percentage of power reflected (Γ² × 100).', 'Repeat with load Y.'],
+  setup(r) { const f = (300 + 5 * Math.floor(r() * 61)) * 1e6, ls = shuffle_r([12.5, 20, 25, 30, 80, 100, 120, 150, 200], r).slice(0, 2); return { f, ls }; },
+  st: { load: 'X', x: 40 },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Slotted line</h3><div class="row"><div class="seg" id="p6load">${['X', 'Y', 'matched', 'short'].map(l => `<button data-l="${l}">${l}</button>`).join('')}</div></div>
+    <svg id="p6line" viewBox="0 0 500 90" class="fit" style="margin-top:8px"></svg>
+    <label class="f">Probe position = <b id="p6xv"></b><input type="range" id="p6x" min="0" max="150" step="0.1"></label>
+    <div class="row"><button class="btn sm" data-p6="-1">−1 cm</button><button class="btn sm" data-p6="-0.1">−0.1</button><button class="btn sm" data-p6="0.1">+0.1</button><button class="btn sm" data-p6="1">+1 cm</button></div>
+    <div class="row" style="margin-top:10px;align-items:center"><div class="meter"><small>Detector · mV</small><span id="p6V">---</span></div></div></div>`; },
+  mount() {
+    const me = this; $('p6x').value = me.st.x; $('p6x').oninput = () => { me.st.x = +$('p6x').value; me.draw(); };
+    document.querySelectorAll('[data-p6]').forEach(b => b.onclick = () => { me.st.x = Math.max(0, Math.min(150, +(me.st.x + +b.dataset.p6).toFixed(1))); $('p6x').value = me.st.x; me.draw(); });
+    on('p6load', 'click', e => { const b = e.target.closest('button'); if (!b) return; me.st.load = b.dataset.l; me.draw(); });
+    me.draw();
+  },
+  V(d, load) { const c = this.c, Zl = load === 'matched' ? 50 : load === 'short' ? 0 : c.ls[load === 'X' ? 0 : 1], G = gam(Zl), lam = C0 / c.f * 100, ph = -4 * Math.PI * d / lam; return 100 * Math.hypot(1 + G * Math.cos(ph), G * Math.sin(ph)); },
+  draw() {
+    const d = this.st.x, v = this.V(d, this.st.load) * (1 + ((hash(this.st.load + d.toFixed(1)) % 100) - 50) / 20000);
+    document.querySelectorAll('#p6load button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === this.st.load));
+    $('p6xv').textContent = d.toFixed(1) + ' cm from load'; $('p6V').textContent = v.toFixed(1);
+    const px = 460 - d / 150 * 420;
+    $('p6line').innerHTML = `<rect x="30" y="40" width="430" height="16" rx="3" fill="#b8c2c4"/><rect x="30" y="46" width="430" height="4" fill="#555"/><rect x="460" y="30" width="34" height="36" rx="4" fill="#24343a"/><text x="477" y="53" text-anchor="middle" style="font:600 11px 'IBM Plex Mono',monospace;fill:#fff">${this.st.load[0]}</text><rect x="0" y="30" width="30" height="36" rx="4" fill="#24343a"/><text x="15" y="53" text-anchor="middle" style="font:600 9px 'IBM Plex Mono',monospace;fill:#fff">GEN</text>
+      <rect x="${px - 7}" y="18" width="14" height="26" rx="2" fill="#00838a"/><line x1="${px}" y1="44" x2="${px}" y2="50" stroke="#00838a" stroke-width="2"/>${[0, 50, 100, 150].map(cm => `<line x1="${460 - cm / 150 * 420}" y1="58" x2="${460 - cm / 150 * 420}" y2="66" stroke="var(--ink)"/><text x="${460 - cm / 150 * 420}" y="80" text-anchor="middle" class="lbls">${cm}</text>`).join('')}`;
+  },
+  table() { return `<div style="overflow-x:auto"><table class="tt"><thead><tr><th>Load</th><th>V<sub>max</sub> (mV)</th><th>V<sub>min</sub> (mV)</th><th>d<sub>1</sub> (cm)</th><th>d<sub>2</sub> (cm)</th><th>λ (cm)</th><th>f (MHz)</th><th>VSWR</th><th>|Γ|</th><th>P<sub>r</sub> (%)</th></tr></thead><tbody>${['X', 'Y'].map((l, i) => `<tr><td>${l}</td>${['vx', 'vn', 'd1', 'd2', 'l', 'f', 's', 'g', 'p'].map(k => `<td data-c="P6:${i}${k}">${inp('P6', i + k, 58)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; },
+  check() {
+    const c = this.c, out = {}, g = k => num(R('P6', k)), lam = C0 / c.f * 100;
+    c.ls.forEach((Zl, i) => { const G = Math.abs(gam(Zl)), S = (1 + G) / (1 - G), d1 = g(i + 'd1'), d2 = g(i + 'd2'), lab = i ? 'Y' : 'X', isMin = d => d != null && d >= 0 && d <= 150 && this.V(d, lab) <= 100 * (1 - G) + 2.5;
+      out[i + 'vx'] = within(g(i + 'vx'), 100 * (1 + G), 0.02); out[i + 'vn'] = within(g(i + 'vn'), 100 * (1 - G), 0.03) || within(g(i + 'vn'), 100 * (1 - G), 0.8, false);
+      out[i + 'd1'] = isMin(d1); out[i + 'd2'] = isMin(d2) && d1 != null && within(Math.abs(d2 - d1), lam / 2, 0.02);
+      out[i + 'l'] = within(g(i + 'l'), lam, 0.02); out[i + 'f'] = within(g(i + 'f'), c.f / 1e6, 0.025); out[i + 's'] = within(g(i + 's'), S, 0.05); out[i + 'g'] = within(g(i + 'g'), G, 0.03, false); out[i + 'p'] = within(g(i + 'p'), G * G * 100, 2, false); });
+    return out;
+  },
+  qs: [['What did the standing wave look like with the matched load and with the short circuit? Explain.', 'Matched: the reading was constant along the line (VSWR = 1), with no reflection. Short: deep nulls (almost zero) every λ/2 and maxima twice the incident level (VSWR = ∞), because all the power was reflected.'],
+    ['For one of your loads, was the reading at the load end (0 cm) a maximum or a minimum? What does that tell you about whether Z<sub>L</sub> was above or below 50 Ω?', 'A minimum at the load means Γ is negative, so Z<sub>L</sub> is less than Z<sub>0</sub> (voltage is reduced at a low-impedance load). A maximum at the load means Z<sub>L</sub> is greater than Z<sub>0</sub>.'],
+    ['Why is a high VSWR harmful to a transmitter and its feeder?', 'Less power reaches the aerial; the reflected power returns to the transmitter output stage and can overheat or damage it; and the voltage maxima on the line can exceed the cable\'s voltage rating.']]
+};
+PR.P7 = {
+  title: 'P7 · Planning a VHF/UHF radio link',
+  aim: 'Use the radio horizon and the free-space path loss to decide whether two radio links will work, and find the aerial height needed to make a blocked link work.',
+  equip: ['Link planning tool (terrain profile assuming a smooth Earth with the 4/3 Earth radius)', 'Calculator'],
+  method: ['For each link in the table, calculate the radio horizon distance d = 4.12(√h<sub>1</sub> + √h<sub>2</sub>) km using the mast heights given.', 'If d is greater than the link distance, the path is line of sight (Y); otherwise it is blocked (N).', 'Calculate the free-space path loss: FSPL = 32.45 + 20 log f<sub>MHz</sub> + 20 log d<sub>km</sub> (use the link distance).', 'Received power P<sub>rx</sub> = P<sub>t</sub> + G<sub>t</sub> + G<sub>r</sub> − FSPL (dBm). Margin = P<sub>rx</sub> − receiver sensitivity.', 'The link works (Y) only if it is line of sight AND the margin is positive.', 'For the blocked link, use the planning tool or the formula to find the minimum height of mast 1 that clears the path, keeping mast 2 as it is.'],
+  setup(r) {
+    const mk = (clear) => { const h1 = 10 + 5 * Math.floor(r() * 15), h2 = 10 + 5 * Math.floor(r() * 15), dh = 4.12 * (Math.sqrt(h1) + Math.sqrt(h2)), D = +(clear ? dh * (0.6 + r() * 0.3) : dh * (1.12 + r() * 0.25)).toFixed(1); return { h1, h2, D, f: [145, 169, 410, 446, 460][Math.floor(r() * 5)], Pt: [37, 40, 44][Math.floor(r() * 3)], Gt: [2, 3, 6][Math.floor(r() * 3)], Gr: [0, 2, 3][Math.floor(r() * 3)], sens: -110 - 3 * Math.floor(r() * 3) }; };
+    const L = [mk(true), mk(false)]; if (r() < 0.5) L.reverse(); return { L };
+  },
+  st: { i: 0, h1: null, h2: null },
+  ui() { return `<div class="card"><h3 style="margin-top:0">Link planning tool</h3><div class="seg" id="p7sel"><button data-i="0">Link 1</button><button data-i="1">Link 2</button></div>
+    <svg id="p7svg" viewBox="0 0 500 220" class="fit" style="margin-top:8px;background:#e8f1f7;border-radius:8px"></svg>
+    <div class="row"><label class="f" style="flex:1">Mast 1 height = <b id="p7h1v"></b><input type="range" id="p7h1" min="5" max="250" step="1"></label><label class="f" style="flex:1">Mast 2 height = <b id="p7h2v"></b><input type="range" id="p7h2" min="5" max="250" step="1"></label></div>
+    <div id="p7info" class="hint"></div><button class="btn sm" id="p7reset">Reset to the heights in the table</button></div>`; },
+  mount() {
+    const me = this;
+    const setL = i => { me.st.i = i; me.st.h1 = me.c.L[i].h1; me.st.h2 = me.c.L[i].h2; $('p7h1').value = me.st.h1; $('p7h2').value = me.st.h2; me.draw(); };
+    on('p7sel', 'click', e => { const b = e.target.closest('button'); if (b) setL(+b.dataset.i); });
+    $('p7h1').oninput = () => { me.st.h1 = +$('p7h1').value; me.draw(); }; $('p7h2').oninput = () => { me.st.h2 = +$('p7h2').value; me.draw(); };
+    $('p7reset').onclick = () => setL(me.st.i); setL(0);
+  },
+  draw() {
+    const L = this.c.L[this.st.i], { h1, h2 } = this.st, dh = 4.12 * (Math.sqrt(h1) + Math.sqrt(h2)), clear = dh >= L.D;
+    document.querySelectorAll('#p7sel button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === this.st.i));
+    $('p7h1v').textContent = h1 + ' m'; $('p7h2v').textContent = h2 + ' m';
+    // bulge: height of earth at distance x (km) relative to chord: x(D-x)/(2*kR) with kR=8500 km → metres
+    const bulge = x => x * (L.D - x) / (2 * 8.5) /* km*km/(km) → m when /1e3*1e3 */, Hs = Math.max(h1, h2, bulge(L.D / 2)) * 1.25 + 10, X = x => 40 + x / L.D * 420, Y = h => 190 - h / Hs * 160;
+    let s = `<path d="M40,190 ${[...Array(41)].map((_, i) => { const x = i / 40 * L.D; return `L${X(x).toFixed(1)},${Y(bulge(x)).toFixed(1)}`; }).join(' ')} L460,190 Z" fill="#7cb46b"/>`;
+    s += `<line x1="40" y1="190" x2="40" y2="${Y(h1)}" stroke="#555" stroke-width="3"/><line x1="460" y1="190" x2="460" y2="${Y(h2)}" stroke="#555" stroke-width="3"/><line x1="40" y1="${Y(h1)}" x2="460" y2="${Y(h2)}" stroke="${clear ? '#16a34a' : '#dc2626'}" stroke-width="2.4" stroke-dasharray="${clear ? '0' : '6 4'}"/>`;
+    s += `<text x="44" y="${Y(h1) - 6}" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">${h1} m</text><text x="456" y="${Y(h2) - 6}" text-anchor="end" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">${h2} m</text><text x="250" y="212" text-anchor="middle" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:#333">${L.D} km · ${L.f} MHz</text>`;
+    $('p7svg').innerHTML = s;
+    $('p7info').innerHTML = `Link ${this.st.i + 1}: P<sub>t</sub> = ${L.Pt} dBm, G<sub>t</sub> = ${L.Gt} dBi, G<sub>r</sub> = ${L.Gr} dBi, receiver sensitivity ${L.sens} dBm. Path: <b style="color:${clear ? '#16a34a' : '#dc2626'}">${clear ? 'clear' : 'blocked by the Earth\'s bulge'}</b>.`;
+  },
+  table() { const c = this.c; return `<h4>Link data</h4><div style="overflow-x:auto"><table class="tt"><thead><tr><th>Link</th><th>h<sub>1</sub> (m)</th><th>h<sub>2</sub> (m)</th><th>Distance (km)</th><th>f (MHz)</th><th>P<sub>t</sub> (dBm)</th><th>G<sub>t</sub> (dBi)</th><th>G<sub>r</sub> (dBi)</th><th>Sensitivity (dBm)</th></tr></thead><tbody>${c ? c.L.map((L, i) => `<tr><td>${i + 1}</td><td>${L.h1}</td><td>${L.h2}</td><td>${L.D}</td><td>${L.f}</td><td>${L.Pt}</td><td>${L.Gt}</td><td>${L.Gr}</td><td>${L.sens}</td></tr>`).join('') : ''}</tbody></table></div>
+    <h4>Results</h4><div style="overflow-x:auto"><table class="tt"><thead><tr><th>Link</th><th>Horizon d (km)</th><th>LOS? (Y/N)</th><th>FSPL (dB)</th><th>P<sub>rx</sub> (dBm)</th><th>Margin (dB)</th><th>Works? (Y/N)</th></tr></thead><tbody>${[0, 1].map(i => `<tr><td>${i + 1}</td>${['d', 'los', 'fs', 'pr', 'm', 'ok'].map(k => `<td data-c="P7:${i}${k}">${inp('P7', i + k, 66)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p style="margin:10px 0 4px">Minimum mast 1 height to clear the blocked link (m): <span data-c="P7:hmin" style="display:inline-block;padding:2px;border-radius:6px">${inp('P7', 'hmin', 80)}</span></p>`; },
+  check() {
+    const c = this.c, out = {}, g = k => num(R('P7', k)), yn = k => String(R('P7', k)).trim().toUpperCase()[0];
+    c.L.forEach((L, i) => { const dh = 4.12 * (Math.sqrt(L.h1) + Math.sqrt(L.h2)), los = dh >= L.D, fs = 32.45 + 20 * Math.log10(L.f) + 20 * Math.log10(L.D), pr = L.Pt + L.Gt + L.Gr - fs, m = pr - L.sens;
+      out[i + 'd'] = within(g(i + 'd'), dh, 0.02); out[i + 'los'] = yn(i + 'los') === (los ? 'Y' : 'N'); out[i + 'fs'] = within(g(i + 'fs'), fs, 0.6, false); out[i + 'pr'] = within(g(i + 'pr'), pr, 0.8, false); out[i + 'm'] = within(g(i + 'm'), m, 0.8, false); out[i + 'ok'] = yn(i + 'ok') === (los && m > 0 ? 'Y' : 'N'); });
+    const B = c.L.find(L => 4.12 * (Math.sqrt(L.h1) + Math.sqrt(L.h2)) < L.D), hmin = (B.D / 4.12 - Math.sqrt(B.h2)) ** 2; out.hmin = within(g('hmin'), hmin, 0.04);
+    return out;
+  },
+  qs: [['Why does raising an aerial increase the range of a VHF or UHF link, but make little difference at MF?', 'VHF/UHF travels by space wave, so range is limited by the radio horizon, which grows with √h. MF travels mainly by ground wave, which follows the Earth\'s curve, so mast height is not the limiting factor.'],
+    ['By how much does the path loss change if the link distance is doubled? If the frequency is doubled?', 'Both add 6 dB (20 log 2 = 6.02 dB), because of the inverse square law and because the effective area of an aerial shrinks with frequency.'],
+    ['Your link has a positive margin and is line of sight, but in practice it might still fail. Give two reasons.', 'Hills, buildings or trees in the path; reflections causing fading (multipath); feeder and connector losses not included; Fresnel zone obstruction; rain or ducting variations; interference.']]
+};
+PIDS.push('P5', 'P6', 'P7');
+/* ================= problems ================= */
+const dB = x => 10 * Math.log10(x);
+const GEN = GEN_TL;
+boot(() => { renderCoax(); renderSW(); renderStub(); renderProp(); });
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>
