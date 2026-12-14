@@ -37,6 +37,7 @@ h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;margin:6px 0 12px;text-wrap
 .lohead h3{margin:0;font-size:17px;line-height:1.25}.lohead small{display:block;font-size:12.5px;opacity:.85;font-weight:500}
 .lo1 .lohead{background:linear-gradient(135deg,#1d7432,#135423)}.lo2 .lohead{background:linear-gradient(135deg,#1f5fae,#0f3a72)}
 .lo3 .lohead{background:linear-gradient(135deg,#6b3fa0,#3f1f6b)}.lo4 .lohead{background:linear-gradient(135deg,#b45309,#7c2d12)}
+.lo5 .lohead{background:linear-gradient(135deg,#0e7490,#164e63)}
 .rev .lohead{background:linear-gradient(135deg,#0f766e,#134e4a)}
 .ac{display:grid;grid-template-columns:44px 1fr;gap:4px 10px;padding:11px 18px;border-top:1px solid var(--line)}
 .ac:first-of-type{border-top:none}
@@ -141,7 +142,49 @@ const UNITS = [
       ] }
     ],
     revision: [L('Practice test A (LO1 and 2)', 'practice-tests.html'), L('Practice test B (LO3 and 4)', 'practice-tests.html'), L('Modulation problems', 'modulation.html#vPr'), L('Lines and propagation problems', 'transmission-lines.html#vPr'), L('Transmitter and receiver problems', 'transmitters-receivers.html#vPr'), L('Radar principles problems', 'radar-principles.html#vPr'), L('Radar systems problems', 'radar-systems.html#vPr')] },
-  { id: 'q12', code: 'QET3-012', name: 'Analogue Electronics', sub: 'Coming soon', soon: true }
+  { id: 'q12', code: 'QET3-012', name: 'Analogue Electronics', sub: 'Semiconductors, power supplies, oscillators, amplifiers, op-amps',
+    start: [{ ic: 'pn', t: 'Semiconductors', d: 'Atoms, doping, PN junction', href: 'semiconductors.html' }],
+    revT: 'Knowledge practice for ET3-012A, B and C',
+    los: [
+      { n: 1, t: 'Understand atomic models for semiconductor material', acs: [
+        ['1.1', 'Describe the simple structure of the atom consisting of a nucleus of protons and neutrons surrounded by orbiting electrons', [L('Atom viewer', 'semiconductors.html#vAt'), L('Quick check: atoms', 'semiconductors.html#vPr')]],
+        ['1.2', 'Explain the concept of electron movement and conventional current flow', [L('Electron flow vs conventional current', 'semiconductors.html#vCur'), L('Holes: the queue analogy', 'semiconductors.html#vCur')]],
+        ['1.3', 'Summarise the characteristics of conductors, insulators and semiconductors', [L('Compare materials', 'semiconductors.html#vMat'), L('Practical P3: temperature effects', 'semiconductors.html#vLab')]],
+        ['1.4', 'Explain the properties of extrinsic materials and doping agents for n-type and p-type semiconductors', [L('Doping lab', 'semiconductors.html#vDop'), L('Draw the donor and acceptor lattice', 'semiconductors.html#vEx'), L('Written practice', 'semiconductors.html#vEx')]],
+        ['1.5', 'Explain the operation of the p-n junction diode, for forward and reverse bias', [L('PN junction simulator', 'semiconductors.html#vPN'), L('Practicals P1 and P2: diode characteristics', 'semiconductors.html#vLab'), L('Label the junction', 'semiconductors.html#vEx')]]
+      ] },
+      { n: 2, t: 'Understand the operation of regulated power supplies', acs: [
+        ['2.1', 'Apply the use of block diagrams to demonstrate the function of stabilised power supplies and identify expected waveforms at specific stages', [{ t: 'Power supplies page', soon: true }]],
+        ['2.2', 'Explain the principle of half wave and full wave rectification', [{ t: 'Rectifiers', soon: true }]],
+        ['2.3', 'Explain the function of series and shunt stabilisers and the use of over voltage and over current protection', [{ t: 'Stabilisers and protection', soon: true }]],
+        ['2.4', 'Apply the use of block diagrams to describe the principle operation of switched mode power supplies (SMPS)', [{ t: 'SMPS', soon: true }]],
+        ['2.5', 'Appraise the advantages of different types of power supplies', [{ t: 'Comparing supplies', soon: true }]]
+      ] },
+      { n: 3, t: 'Understand the principle operation of oscillators and their applications', acs: [
+        ['3.1', 'Explain the principle operation of sine wave oscillators', [{ t: 'Sine wave oscillators', soon: true }]],
+        ['3.2', 'Determine the advantages of crystal controlled oscillators and explain their function and application in oscillator circuits', [{ t: 'Crystal oscillators', soon: true }]],
+        ['3.3', 'Explain the principle operation of the phase shift oscillator', [{ t: 'Phase shift oscillator', soon: true }]],
+        ['3.4', 'Explain the function of multivibrator circuits and their operation and application', [{ t: 'Multivibrators and 555', soon: true }]]
+      ] },
+      { n: 4, t: 'Understand amplifiers', acs: [
+        ['4.1', 'Explain the operation of single and multi-stage voltage amplifiers', [{ t: 'Amplifier stages', soon: true }]],
+        ['4.2', 'Investigate the effect of varying the load resistance of an amplifier', [{ t: 'Load resistance', soon: true }]],
+        ['4.3', 'Identify class A, AB, B and C biasing of transistor amplifier circuits', [{ t: 'Amplifier classes', soon: true }]],
+        ['4.4', 'Explain the effects of a.c. and d.c. negative feedback', [{ t: 'Negative feedback', soon: true }]],
+        ['4.5', 'Explain the need for power amplifiers and identify their applications', [{ t: 'Power amplifiers', soon: true }]],
+        ['4.6', 'Explain the operation of push-pull amplifiers', [{ t: 'Push-pull', soon: true }]],
+        ['4.7', 'Describe the characteristics of specialist amplifiers', [{ t: 'Specialist amplifiers', soon: true }]],
+        ['4.8', 'Observe and record voltage quantities and associated waveforms', [{ t: 'Practice amplifier practical', soon: true }]],
+        ['4.9', 'Calculate frequencies of voltage waveforms graphically displayed on instrumentation', [{ t: 'Frequency from a scope', soon: true }]],
+        ['4.10', 'Calculate the bandwidth of an amplifier from its frequency response', [{ t: 'Bandwidth', soon: true }]]
+      ] },
+      { n: 5, t: 'Understand operational amplifiers', acs: [
+        ['5.1', 'Describe the function of an operational amplifier', [{ t: 'Op-amp basics', soon: true }]],
+        ['5.2', 'Identify the requirements of an ideal operational amplifier', [{ t: 'Ideal op-amp', soon: true }]],
+        ['5.3', 'Describe the function and practical applications of common amplifier circuit configurations', [{ t: 'Op-amp configurations', soon: true }]]
+      ] }
+    ],
+    revision: [L('LO1 written practice (draw, label, explain)', 'semiconductors.html#vEx'), L('LO1 quick check', 'semiconductors.html#vPr'), { t: 'Practice tests B and C', soon: true }] }
 ];
 let cur = get('ix-unit') || 'q13'; if (!UNITS.find(u => u.id === cur && !u.soon)) cur = 'q13';
 const links = arr => `<div class="links">${arr.map(l => l.soon ? `<span>${l.t} · coming soon</span>` : `<a href="${l.href}" class="${l.part ? 'part' : ''}">${l.t}</a>`).join('')}</div>`;

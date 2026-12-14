@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semiconductors · QET3-012 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+.bench{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14.5px}.bench ul{padding-left:20px}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Semiconductors <span>Atoms, current flow, materials, doping and the PN junction · QET3-012 LO1 (AC 1.1 to 1.5)</span></h1>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="vAt" aria-selected="true"><b>1 · The atom</b><small>nucleus, shells, valence</small></button>
+    <button class="tab" role="tab" data-view="vCur" aria-selected="false"><b>2 · Current flow</b><small>electron vs conventional</small></button>
+    <button class="tab" role="tab" data-view="vMat" aria-selected="false"><b>3 · Materials</b><small>conductors, insulators, semis</small></button>
+    <button class="tab" role="tab" data-view="vDop" aria-selected="false"><b>4 · Doping</b><small>n-type and p-type</small></button>
+    <button class="tab" role="tab" data-view="vPN" aria-selected="false"><b>5 · PN junction</b><small>depletion layer, bias</small></button>
+    <button class="tab" role="tab" data-view="vLab" aria-selected="false"><b>6 · Virtual practicals</b><small>P1 to P3 with lab records</small></button>
+    <button class="tab" role="tab" data-view="vEx" aria-selected="false"><b>7 · Exam practice</b><small>draw, label and explain</small></button>
+    <button class="tab" role="tab" data-view="vPr" aria-selected="false"><b>8 · Quick check</b><small>fact questions</small></button>
+  </nav>
+</header>
+
+<!-- ================= ATOM ================= -->
+<section class="view" id="vAt">
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Atom viewer</h2>
+        <p class="hint">Pick an element. The billiard-ball model shows the nucleus and the electrons in their shells. The outer (valence) shell is highlighted.</p>
+        <div class="seg" id="atSeg" style="flex-wrap:wrap"></div>
+        <div class="row" style="margin-top:8px"><label class="f"><span><input type="checkbox" id="atSpin" checked> Animate electrons</span></label></div>
+        <svg id="atSvg" viewBox="0 0 460 484" style="width:100%;height:auto;display:block;margin-top:6px"></svg>
+        <div class="readout" id="atRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Structure of the atom</h2>
+        <p>Everything is made of atoms. In the simple model an atom has a small, heavy <b>nucleus</b> in the middle, with <b>electrons</b> orbiting around it.</p>
+        <table class="tt" style="width:100%"><thead><tr><th>Particle</th><th>Where</th><th>Charge</th><th>Mass</th></tr></thead>
+          <tbody><tr><td><b style="color:#dc2626">Proton</b></td><td>nucleus</td><td>+1 (positive)</td><td>1</td></tr>
+          <tr><td><b style="color:#64748b">Neutron</b></td><td>nucleus</td><td>0 (neutral)</td><td>1</td></tr>
+          <tr><td><b style="color:#2563eb">Electron</b></td><td>shells, orbiting</td><td>−1 (negative)</td><td>about 1/1840</td></tr></tbody></table>
+        <ul style="padding-left:20px">
+          <li>The <b>atomic number</b> is the number of protons. It decides which element the atom is.</li>
+          <li>A neutral atom has the <b>same number of electrons as protons</b>, so the charges cancel.</li>
+          <li>Electrons sit in <b>shells</b> (energy levels). Shell n can hold up to <b>2n²</b> electrons: 2, 8, 18, 32 …</li>
+          <li>The outer shell is the <b>valence shell</b>. Its electrons are the <b>valence electrons</b>. They are the furthest from the nucleus, the least tightly held, and they decide how the material behaves electrically.</li>
+        </ul>
+        <div class="tip"><b>Why it matters:</b> silicon and germanium both have <b>4 valence electrons</b> (valency 4). That's what makes them semiconductors. Copper has just <b>1</b>, loosely held, which is why it conducts so well.</div>
+      </div>
+      <div class="card">
+        <h2>Quick check</h2>
+        <div id="atQ"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CURRENT ================= -->
+<section class="view" id="vCur" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Electron flow and conventional current</h2>
+        <p class="hint">Close the switch. Electrons (blue) drift from the <b>negative</b> terminal round to the <b>positive</b>. The conventional current arrows (orange) point the other way.</p>
+        <div class="row"><button class="btn pri" id="cuSw">Close switch</button>
+          <div class="seg" id="cuShow"><button data-s="both" aria-pressed="true">Show both</button><button data-s="e" aria-pressed="false">Electron flow</button><button data-s="c" aria-pressed="false">Conventional</button></div></div>
+        <label class="f" style="margin-top:8px">Battery voltage <b id="cuVv"></b><input type="range" id="cuV" min="1.5" max="12" step="1.5" value="6"></label>
+        <svg id="cuSvg" viewBox="0 0 500 300" style="width:100%;height:auto;display:block;margin-top:6px"></svg>
+        <div class="readout" id="cuRead"></div>
+      </div>
+      <div class="card">
+        <h2>Holes: the queue analogy</h2>
+        <p class="hint">A row of seats with one empty. Each step, the person next to the gap moves into it. People move <b>left</b>, but the empty seat moves <b>right</b>. A hole in a semiconductor moves the same way, opposite to the electrons.</p>
+        <div class="row"><button class="btn" id="hoStep">Step</button><button class="btn" id="hoRun">Run</button><button class="btn sm" id="hoReset">Reset</button></div>
+        <svg id="hoSvg" viewBox="0 0 500 140" style="width:100%;height:auto;display:block;margin-top:6px"></svg>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Two ways of describing current</h2>
+        <p><b>Electron flow</b> is what really happens in a metal wire. The free electrons are negative, so they are repelled by the negative terminal and attracted to the positive. They drift <b>from − to +</b> round the external circuit.</p>
+        <p><b>Conventional current</b> was chosen before the electron was discovered. It is taken to flow <b>from + to −</b>. Every circuit symbol, arrow on a diode or transistor, and rule (such as Fleming's) uses conventional current.</p>
+        <div class="tip">Both describe the same current. They are just opposite directions. In this unit, arrows on circuit diagrams always mean <b>conventional current</b>.</div>
+        <h3>How big is a current?</h3>
+        <p class="big mono" style="text-align:center">I = Q ÷ t</p>
+        <p>1 ampere is 1 coulomb of charge passing a point every second. One electron carries 1.6 × 10<sup>−19</sup> C, so 1 A is about <b>6.25 × 10<sup>18</sup> electrons per second</b>.</p>
+        <p>The electrons themselves drift slowly (millimetres per second). The lamp still lights instantly because the wire is already full of free electrons: pushing at one end moves them all at once, like a tube full of marbles.</p>
+      </div>
+      <div class="card">
+        <h2>Holes</h2>
+        <p>In a semiconductor, an electron can break free of its bond and leave a gap. The gap is a <b>hole</b>. A neighbouring electron can jump into it, which moves the hole to where that electron came from.</p>
+        <p>It's easiest to treat the hole as a <b>positively charged particle</b> that moves the opposite way to electrons, so <b>holes move in the same direction as conventional current</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MATERIALS ================= -->
+<section class="view" id="vMat" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Compare materials</h2>
+        <p class="hint">Pick a material to see its free electrons and resistivity. The scale is logarithmic: each grid line is 1000 times more resistance.</p>
+        <div class="seg" id="maSeg" style="flex-wrap:wrap"></div>
+        <svg id="maSvg" viewBox="0 0 500 250" style="width:100%;height:auto;display:block;margin-top:8px"></svg>
+        <div class="readout" id="maRead"></div>
+      </div>
+      <div class="card">
+        <h2>Effect of temperature</h2>
+        <p class="hint">Heat a silicon crystal. Bonds break, making electron-hole pairs, so the resistance falls. In copper the atoms vibrate more and get in the way, so the resistance rises.</p>
+        <label class="f">Temperature <b id="mtTv"></b><input type="range" id="mtT" min="-20" max="150" step="5" value="20"></label>
+        <svg id="mtSvg" viewBox="0 0 500 230" style="width:100%;height:auto;display:block;margin-top:6px"></svg>
+        <div class="readout" id="mtRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Conductors, insulators and semiconductors</h2>
+        <div style="overflow-x:auto"><table class="tt" style="width:100%"><thead><tr><th></th><th>Conductor</th><th>Semiconductor</th><th>Insulator</th></tr></thead><tbody>
+          <tr><td><b>Examples</b></td><td>copper, silver, aluminium, gold</td><td>silicon, germanium</td><td>PVC, rubber, glass, mica</td></tr>
+          <tr><td><b>Valence electrons</b></td><td>1 to 3, loosely held</td><td>4</td><td>5 to 8, tightly held in bonds</td></tr>
+          <tr><td><b>Free electrons</b></td><td>very many</td><td>few (more when heated)</td><td>almost none</td></tr>
+          <tr><td><b>Resistance</b></td><td>very low</td><td>in between</td><td>very high</td></tr>
+          <tr><td><b>When heated</b></td><td>resistance <b>rises</b> (positive temperature coefficient)</td><td>resistance <b>falls</b> (negative temperature coefficient)</td><td>stays very high until it breaks down</td></tr>
+          <tr><td><b>Used for</b></td><td>wires, tracks, contacts</td><td>diodes, transistors, ICs</td><td>cable sheaths, PCB board, insulators</td></tr>
+        </tbody></table></div>
+        <h3>Energy bands</h3>
+        <p>Electrons in a solid sit in the <b>valence band</b>. To carry current they must jump to the <b>conduction band</b>. The gap between them decides the type of material:</p>
+        <svg id="maBand" viewBox="0 0 480 190" style="width:100%;height:auto;display:block"></svg>
+        <p class="hint">Band gaps: silicon about 1.1 eV, germanium about 0.67 eV, so germanium conducts more at room temperature and is more temperature sensitive.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DOPING ================= -->
+<section class="view" id="vDop" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>Doping lab</h2>
+        <p class="hint">Choose the host crystal and a dopant, then click atoms in the lattice to swap them for dopant atoms. Pure (intrinsic) crystal first: every atom shares its 4 valence electrons in covalent bonds.</p>
+        <div class="row"><span class="hint">Host:</span><div class="seg" id="dpHost"><button data-h="Si" aria-pressed="true">Silicon (Si)</button><button data-h="Ge" aria-pressed="false">Germanium (Ge)</button></div></div>
+        <div class="row" style="margin-top:6px"><span class="hint">Dopant:</span><div class="seg" id="dpDop" style="flex-wrap:wrap"></div></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" id="dpRand">Dope 3 at random</button><button class="btn sm" id="dpClr">Pure crystal</button><label style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="dpV"> Apply a voltage (− left, + right)</label></div>
+        <svg id="dpSvg" viewBox="0 0 500 360" style="width:100%;height:auto;display:block;margin-top:8px;cursor:pointer"></svg>
+        <div class="readout" id="dpRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Intrinsic and extrinsic</h2>
+        <p>A pure crystal of silicon or germanium is <b>intrinsic</b>. At room temperature only a few bonds break, so it conducts poorly.</p>
+        <p><b>Doping</b> adds a tiny amount of an impurity (about 1 atom in 10 million). The doped crystal is <b>extrinsic</b>, and it conducts far better.</p>
+        <table class="tt" style="width:100%"><thead><tr><th></th><th>n-type</th><th>p-type</th></tr></thead><tbody>
+          <tr><td><b>Dopant valency</b></td><td>5 (pentavalent)</td><td>3 (trivalent)</td></tr>
+          <tr><td><b>Dopants</b></td><td>phosphorus, arsenic, antimony</td><td>boron, aluminium, gallium, indium</td></tr>
+          <tr><td><b>Dopant called</b></td><td>donor (gives an electron)</td><td>acceptor (accepts an electron)</td></tr>
+          <tr><td><b>What happens</b></td><td>4 electrons bond, the 5th is spare and free to move</td><td>only 3 electrons to bond, leaving a hole in the 4th bond</td></tr>
+          <tr><td><b>Majority carriers</b></td><td>electrons</td><td>holes</td></tr>
+          <tr><td><b>Minority carriers</b></td><td>holes</td><td>electrons</td></tr>
+        </tbody></table>
+        <div class="tip"><b>Common mistake:</b> n-type is <b>not</b> negatively charged, and p-type is not positive. Every dopant atom is neutral. The "n" and "p" name the <b>majority carrier</b>.</div>
+        <p class="hint">Memory aid: <b>P</b>hosphorus, <b>A</b>rsenic, <b>A</b>ntimony give n-type (group 5). <b>B</b>oron, <b>A</b>luminium, <b>G</b>allium, <b>I</b>ndium give p-type (group 3).</p>
+      </div>
+      <div class="card"><h2>Sort the dopants</h2><p class="hint">Click each element to say n-type or p-type.</p><div id="dpSort"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PN ================= -->
+<section class="view" id="vPN" hidden>
+  <div class="g2">
+    <div class="col">
+      <div class="card">
+        <h2>PN junction simulator</h2>
+        <p class="hint">Drag the bias. Watch the depletion layer (grey) and the current. Forward bias: + to the p side (anode). Reverse bias: + to the n side (cathode).</p>
+        <div class="row"><span class="hint">Diode:</span><div class="seg" id="pnMat"><button data-m="Si" aria-pressed="true">Silicon</button><button data-m="Ge" aria-pressed="false">Germanium</button></div></div>
+        <label class="f" style="margin-top:6px">Applied voltage <b id="pnVv"></b><input type="range" id="pnV" min="-12" max="1" step="0.01" value="0"></label>
+        <div class="row" style="margin-top:4px"><button class="btn sm" data-pv="-10">Reverse 10 V</button><button class="btn sm" data-pv="0">0 V</button><button class="btn sm" data-pv="0.3">+0.3 V</button><button class="btn sm" data-pv="0.6">+0.6 V</button><button class="btn sm" data-pv="0.75">+0.75 V</button></div>
+        <svg id="pnSvg" viewBox="0 0 500 250" style="width:100%;height:auto;display:block;margin-top:8px"></svg>
+        <svg id="pnIV" viewBox="0 0 500 260" style="width:100%;height:auto;display:block;margin-top:8px"></svg>
+        <div class="readout" id="pnRead"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Forming the junction</h2>
+        <ol class="inv">
+          <li>Join p-type and n-type material in one crystal.</li>
+          <li>Near the join, free electrons from the n side <b>diffuse</b> across and fill holes on the p side.</li>
+          <li>This leaves a thin region with <b>no free carriers</b>: the <b>depletion layer</b>.</li>
+          <li>The donor atoms left behind on the n side are now <b>+ ions</b>; the acceptors on the p side are <b>− ions</b>. This sets up the <b>barrier potential</b>: about <b>0.6 to 0.7 V for silicon</b> and <b>0.2 to 0.3 V for germanium</b>.</li>
+        </ol>
+        <h3>Forward bias</h3>
+        <p>+ on the p side (anode), − on the n side (cathode). The supply pushes carriers towards the junction, so the depletion layer <b>narrows</b>. Once the supply beats the barrier potential (the <b>knee</b>), the layer collapses and a large current flows. The diode voltage then stays close to 0.7 V (Si) or 0.3 V (Ge).</p>
+        <h3>Reverse bias</h3>
+        <p>+ on the n side, − on the p side. Carriers are pulled away from the junction, so the depletion layer <b>widens</b> and only a tiny <b>leakage current</b> flows (made by minority carriers). It's nA for silicon, µA for germanium. If the reverse voltage is too high the junction <b>breaks down</b> and current rises sharply. Zener diodes are designed to use this.</p>
+        <div class="tip">The diode symbol's arrow points in the direction of <b>conventional current</b> when forward biased: anode (p) to cathode (n, the bar).</div>
+        <svg viewBox="0 0 300 70" style="width:60%;display:block;margin:6px auto"><line x1="20" y1="35" x2="120" y2="35" stroke="var(--ink)" stroke-width="2"/><path d="M120,15 L120,55 L160,35 Z" fill="var(--ink)"/><line x1="160" y1="15" x2="160" y2="55" stroke="var(--ink)" stroke-width="3"/><line x1="160" y1="35" x2="280" y2="35" stroke="var(--ink)" stroke-width="2"/><text x="30" y="25" style="font:600 12px 'IBM Plex Sans';fill:var(--ink)">Anode (p)</text><text x="185" y="25" style="font:600 12px 'IBM Plex Sans';fill:var(--ink)">Cathode (n)</text></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LAB ================= -->
+<section class="view" id="vLab" hidden>
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">Your name (for your lab record)<input type="text" id="lname" placeholder="First name and surname" style="min-width:240px"></label>
+        <div class="seg" id="pSeg"></div>
+      </div>
+      <div class="hint" id="pProg"></div>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Each learner gets their own component values, generated from your name, so enter it before you start. Each practical also has a bench or breadboard version you can do in the lab.</p>
+  </div>
+  <div id="pBody"></div>
+</section>
+
+<!-- ================= EXAM PRACTICE ================= -->
+<section class="view" id="vEx" hidden>
+  <div class="card" style="padding:12px 16px"><div class="seg" id="exSeg"><button data-x="lat" aria-pressed="true">A · Draw the lattice</button><button data-x="lab" aria-pressed="false">B · Label the junction</button><button data-x="wr" aria-pressed="false">C · Written questions</button></div>
+  <p class="hint" style="margin:6px 0 0">The LO1 assessment is written: you name dopants and their valency, draw donor and acceptor lattices, and explain the PN junction with diagrams. Practise each skill here, then do it on paper.</p></div>
+  <div id="exLat">
+    <div class="g2" style="margin-top:14px">
+      <div class="col"><div class="card"><h2>Build the lattice</h2>
+        <div class="seg" id="ltTask"><button data-t="n" aria-pressed="true">Task 1 · n-type (donor)</button><button data-t="p" aria-pressed="false">Task 2 · p-type (acceptor)</button></div>
+        <p id="ltBrief" style="margin:10px 0"></p>
+        <div class="row">
+          <label class="f">Host crystal<select id="ltHost"><option value="">—</option><option>Si</option><option>Ge</option><option>Cu</option><option>C</option></select></label>
+          <label class="f">Centre (impurity) atom<select id="ltDop"><option value="">—</option><option>P</option><option>As</option><option>Sb</option><option>B</option><option>Al</option><option>Ga</option><option>In</option><option>Si</option><option>Cu</option></select></label>
+          <label class="f">Valency of impurity<select id="ltVal"><option value="">—</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label class="f">Extra feature<select id="ltFeat"><option value="">—</option><option value="e">spare (free) electron</option><option value="h">hole (missing electron in a bond)</option><option value="0">nothing extra</option></select></label>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <label class="f">Impurity is called a<select id="ltName"><option value="">—</option><option>donor</option><option>acceptor</option></select></label>
+          <label class="f">Majority carriers<select id="ltMaj"><option value="">—</option><option>electrons</option><option>holes</option></select></label>
+          <button class="btn pri" id="ltChk" style="align-self:flex-end">Check my lattice</button>
+        </div>
+        <svg id="ltSvg" viewBox="0 0 520 380" style="width:100%;max-width:560px;height:auto;display:block;margin:10px auto 0"></svg>
+        <div id="ltMsg"></div></div></div>
+      <div class="col"><div class="card"><h2>How to draw it on paper</h2>
+        <p class="hint">Step through. Each step is what you add to your drawing in the exam.</p>
+        <div class="row"><button class="btn sm" id="ltPrev">◀ Back</button><span id="ltStepN" class="chip"></span><button class="btn sm pri" id="ltNext">Next step ▶</button><div class="seg" id="ltGuide"><button data-g="n" aria-pressed="true">Donor</button><button data-g="p" aria-pressed="false">Acceptor</button></div></div>
+        <svg id="ltGSvg" viewBox="0 0 520 380" style="width:100%;max-width:520px;height:auto;display:block;margin:10px auto 0"></svg>
+        <p id="ltGTxt" style="min-height:66px"></p>
+        <div class="tip"><b>Marks come from labels.</b> Label the host atoms, the impurity atom, the covalent bonds (shared pairs), and the spare electron or the hole. Write the valency next to the impurity.</div>
+        <button class="btn sm" id="ltPrint">Print blank practice grids</button></div></div>
+    </div>
+  </div>
+  <div id="exLab" hidden>
+    <div class="card" style="margin-top:14px"><h2>Label the PN junction</h2>
+      <p class="hint">Click a label, then click the box where it belongs. Click a filled box to clear it. Some labels are not used.</p>
+      <div class="seg" id="lbSeg"><button data-d="f" aria-pressed="true">Forward bias</button><button data-d="r" aria-pressed="false">Reverse bias</button><button data-d="z" aria-pressed="false">No bias</button></div>
+      <div id="lbBank" class="row" style="margin-top:10px;flex-wrap:wrap"></div>
+      <svg id="lbSvg" viewBox="0 0 620 330" style="width:100%;height:auto;display:block;margin-top:8px"></svg>
+      <div class="row"><button class="btn pri" id="lbChk">Check labels</button><button class="btn sm" id="lbClr">Clear</button><button class="btn sm" id="lbShow">Show answer</button></div><div id="lbMsg"></div>
+    </div>
+  </div>
+  <div id="exWr" hidden>
+    <div class="g2" style="margin-top:14px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+      <div class="card"><div class="seg" id="wrSeg" style="flex-wrap:wrap"></div><div id="wrBody"></div></div>
+      <div class="col"><div class="card"><h2>How to answer "explain with diagrams"</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Draw the diagram <b>first</b>, large, in pencil, with a ruler.</li>
+        <li>Label every part. A label that's in the diagram doesn't need repeating in words.</li>
+        <li>Write in steps: what is connected where → what the carriers do → what happens to the depletion layer → what current flows.</li>
+        <li>Give numbers where you can: 0.7 V (Si), 0.3 V (Ge), valency 3 / 4 / 5.</li>
+        <li>Use the right words: donor, acceptor, majority carrier, depletion layer, barrier potential, leakage current.</li></ul></div>
+        <div class="card"><h2>Your progress</h2><div id="wrProg"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section class="view" id="vPr" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card quiz" id="prob"></div>
+    <div class="col">
+      <div class="card"><h2>Topic</h2><div class="seg" id="probSeg" style="flex-wrap:wrap"><button data-t="mix">Mixed</button><button data-t="at">Atoms</button><button data-t="cu">Current</button><button data-t="ma">Materials</button><button data-t="dp">Doping</button><button data-t="pn">PN junction</button></div>
+        <p class="hint" style="margin-top:8px">Score this session: <b id="probScore">0 / 0</b></p></div>
+      <div class="card"><h2>Exam technique</h2><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">
+        <li>Read every option before choosing. Several may be partly true; pick the <b>best</b> answer.</li>
+        <li>Watch for "electron flow" vs "conventional current" in the question.</li>
+        <li>n-type and p-type are named after the <b>majority carrier</b>, not the charge of the material.</li>
+        <li>Learn the numbers: valency 3 / 4 / 5, and 0.7 V (Si) / 0.3 V (Ge).</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Learning material for EAL QET3-012 Analogue Electronics. Practice questions are written for this site; they are not the assessment papers. Your work is saved in this browser only.</footer>
+<script>const PAGE_KEY = "semi";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q12.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q12.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q12.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol>${P.bench ? `<details class="bench"><summary><b>Bench or breadboard version</b></summary>${P.bench}</details>` : ''}</div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q12.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-012 Analogue Electronics</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p>${P.printExtra ? P.printExtra() : ''}<h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+/* ================= quick-check question banks (LO1) ================= */
+const ELQ = [['silicon', 4], ['germanium', 4], ['phosphorus', 5], ['arsenic', 5], ['antimony', 5], ['boron', 3], ['aluminium', 3], ['gallium', 3], ['indium', 3]];
+const GEN_SEMI = {
+  at: [
+    () => { const [n, v] = pick(ELQ); return { q: `How many valence electrons does an atom of ${n} have?`, a: String(v), o: ['3', '4', '5', '1', '8'], sol: `${n[0].toUpperCase() + n.slice(1)} has valency ${v}. Silicon and germanium have 4; the n-type dopants (P, As, Sb) have 5; the p-type dopants (B, Al, Ga, In) have 3.` }; },
+    () => { const n = pick([1, 2, 3, 4]); return { q: `What is the maximum number of electrons that shell ${n} of an atom can hold?`, a: String(2 * n * n), o: [String(2 * n * n), String(n * n), String(2 * n), String(8 * n), '8', '18'], sol: `A shell can hold up to 2n² electrons: 2 × ${n}² = ${2 * n * n}.` }; },
+    () => { const z = pick([13, 14, 15, 29, 31, 32, 33]); return { q: `A neutral atom has an atomic number of ${z}. How many electrons does it have?`, a: String(z), o: [String(z), String(z * 2), String(z + 4), String(z - 4), '4'], sol: `The atomic number is the number of protons. In a neutral atom the number of electrons equals the number of protons: ${z}.` }; },
+    CQ('Which particles are found in the nucleus of an atom?', 'Protons and neutrons', ['Protons and electrons', 'Electrons and neutrons', 'Electrons only'], 'The nucleus holds the protons (+) and neutrons (no charge). Electrons orbit outside it in shells.'),
+    CQ('Which particle has a negative charge?', 'Electron', ['Proton', 'Neutron', 'Nucleus'], 'Electrons are negative (−1), protons positive (+1), neutrons have no charge.'),
+    CQ('What are valence electrons?', 'The electrons in the outermost shell of an atom', ['The electrons nearest the nucleus', 'The protons in the nucleus', 'Electrons that have left the atom completely'], 'Valence electrons are in the outer shell. They are the least tightly held and decide how the atom bonds and conducts.'),
+    CQ('Why is a complete atom electrically neutral?', 'It has equal numbers of protons and electrons', ['It has equal numbers of protons and neutrons', 'Its neutrons cancel the electrons', 'Its valence shell is full'], 'Each proton is +1 and each electron −1. Equal numbers cancel, so the atom has no overall charge.'),
+    CQ('An atom gains an extra electron. What does it become?', 'A negative ion', ['A positive ion', 'A neutron', 'A different element'], 'An ion is an atom with an unequal number of protons and electrons. Gaining an electron makes it a negative ion; losing one makes a positive ion.'),
+  ],
+  cu: [
+    CQ('In a metal wire connected to a battery, which way do the electrons flow round the external circuit?', 'From the negative terminal to the positive terminal', ['From the positive terminal to the negative terminal', 'Both ways equally', 'They do not move'], 'Electrons are negative, so they are repelled by − and attracted to +: electron flow is − to +.'),
+    CQ('Conventional current is taken to flow:', 'From positive to negative', ['From negative to positive', 'In the same direction as electrons', 'Only inside the battery'], 'Conventional current (+ to −) was defined before electrons were discovered. It is opposite to electron flow.'),
+    CQ('In a semiconductor, holes move:', 'In the same direction as conventional current', ['In the same direction as electrons', 'At right angles to the current', 'Only when the material is heated'], 'A hole is filled by a neighbouring electron, so the hole moves the opposite way to electrons, the same way as conventional current.'),
+    CQ('The arrow on a diode symbol points in the direction of:', 'Conventional current when forward biased', ['Electron flow when forward biased', 'Reverse leakage current', 'The p-type material'], 'All semiconductor symbols use conventional current. The arrow points from anode (p) to cathode (n).'),
+    () => { const I = pick([0.5, 1, 2, 4, 5]), t = pick([10, 30, 60, 120]); return { q: `A current of ${I} A flows for ${t} s. How much charge passes?`, a: `${I * t} C`, o: [`${I * t} C`, `${T_(I / t)} C`, `${I * t * 60} C`, `${T_(I * t / 1000)} C`], sol: `Q = I × t = ${I} × ${t} = ${I * t} C.` }; },
+    () => { const I = pick([1, 2, 0.5, 0.1]); const n = I / 1.6e-19; return { q: `About how many electrons pass a point each second when the current is ${I} A? (e = 1.6 × 10<sup>−19</sup> C)`, a: sci(n), o: [sci(n), sci(n / 100), sci(n * 1000), sci(I * 1.6e-19)], sol: `n = I ÷ e = ${I} ÷ 1.6 × 10<sup>−19</sup> = ${sci(n)} electrons per second.` }; },
+    CQ('Why does a lamp light the instant the switch is closed, even though electrons drift slowly?', 'The wire is already full of free electrons, which all start moving together', ['Electrons travel at the speed of light', 'The lamp stores charge', 'Holes travel faster than electrons'], 'The push (electric field) travels round the circuit almost instantly and sets all the free electrons drifting at once, like a tube full of marbles.'),
+  ],
+  ma: [
+    () => { const [m, c] = pick([['copper', 'Conductor'], ['silver', 'Conductor'], ['aluminium', 'Conductor'], ['PVC', 'Insulator'], ['rubber', 'Insulator'], ['glass', 'Insulator'], ['mica', 'Insulator'], ['silicon', 'Semiconductor'], ['germanium', 'Semiconductor']]); return { q: `${m[0].toUpperCase() + m.slice(1)} is best described as a:`, a: c, o: ['Conductor', 'Insulator', 'Semiconductor', 'Superconductor'], sol: `Conductors: copper, silver, aluminium. Insulators: PVC, rubber, glass, mica. Semiconductors: silicon, germanium.` }; },
+    CQ('What happens to the resistance of pure silicon as it is heated?', 'It falls', ['It rises', 'It stays the same', 'It becomes zero at 100 °C'], 'Heat breaks covalent bonds, creating electron-hole pairs. More carriers means lower resistance: a negative temperature coefficient.'),
+    CQ('What happens to the resistance of a copper conductor as it is heated?', 'It rises', ['It falls', 'It stays the same', 'It falls then rises'], 'Copper has plenty of free electrons already. Heating makes the atoms vibrate more, so the electrons collide more: positive temperature coefficient.'),
+    CQ('Why is copper a good conductor?', 'It has a very large number of free electrons', ['It has no electrons', 'It has 4 valence electrons in strong bonds', 'Its electrons are held tightly by the nucleus'], 'Copper\'s single valence electron is loosely held and easily becomes free, so there are huge numbers of free electrons.'),
+    CQ('Why is PVC a good insulator?', 'Its electrons are tightly bound, so there are almost no free electrons', ['It has many free electrons', 'It has holes instead of electrons', 'It is a semiconductor'], 'In an insulator the electrons are held tightly in bonds. Very few are free, so its resistance is very high.'),
+    CQ('Compared with conductors and insulators, semiconductors have:', 'A resistance between the two', ['The lowest resistance', 'The highest resistance', 'No resistance at room temperature'], 'Semiconductors conduct better than insulators but much worse than conductors.'),
+    CQ('Which has the smaller energy band gap?', 'Germanium', ['Silicon', 'PVC', 'Glass'], 'Germanium about 0.67 eV, silicon about 1.1 eV, insulators over 5 eV. A smaller gap means more carriers at room temperature.'),
+  ],
+  dp: [
+    () => { const [n, v] = pick(ELQ.slice(2)); const t = v === 5 ? 'n-type' : 'p-type'; return { q: `Adding ${n} to pure silicon produces:`, a: t, o: ['n-type', 'p-type', 'intrinsic silicon', 'an insulator'], sol: `${n[0].toUpperCase() + n.slice(1)} has valency ${v}, so it is ${v === 5 ? 'a donor: n-type' : 'an acceptor: p-type'}.` }; },
+    () => { const t = pick(['n', 'p']); const ok = t === 'n' ? pick(['phosphorus', 'arsenic', 'antimony']) : pick(['boron', 'aluminium', 'gallium', 'indium']); const wr = t === 'n' ? ['boron', 'gallium', 'indium', 'aluminium'] : ['phosphorus', 'arsenic', 'antimony']; return { q: `Which of these would be used to dope silicon to make ${t}-type material?`, a: ok, o: [ok, ...shuffle(wr).slice(0, 2), 'copper'], sol: t === 'n' ? 'n-type dopants have valency 5: phosphorus, arsenic, antimony.' : 'p-type dopants have valency 3: boron, aluminium, gallium, indium.' }; },
+    CQ('The majority carriers in n-type material are:', 'Electrons', ['Holes', 'Protons', 'Positive ions'], 'The donor\'s spare electron is free to move, so electrons are the majority carriers.'),
+    CQ('The majority carriers in p-type material are:', 'Holes', ['Electrons', 'Neutrons', 'Negative ions'], 'Each acceptor leaves a bond short of an electron: a hole. Holes are the majority carriers.'),
+    CQ('A pentavalent impurity is also called a:', 'Donor', ['Acceptor', 'Carrier', 'Host'], 'It donates its spare fifth electron to the crystal.'),
+    CQ('A trivalent impurity is also called an:', 'Acceptor', ['Donor', 'Insulator', 'Emitter'], 'It accepts an electron to fill the hole in its fourth bond.'),
+    CQ('Overall, a piece of n-type silicon is:', 'Electrically neutral', ['Negatively charged', 'Positively charged', 'Charged only when heated'], 'Every atom added is neutral. The spare electron is matched by an extra proton in the donor nucleus. "n" names the majority carrier, not the charge.'),
+    CQ('Pure silicon with no impurities added is called:', 'Intrinsic', ['Extrinsic', 'n-type', 'Doped'], 'Pure = intrinsic. Doped = extrinsic.'),
+    CQ('Why is doping used?', 'To greatly increase the number of charge carriers of one type', ['To make silicon an insulator', 'To remove all the holes', 'To increase the valency of silicon'], 'A tiny amount of impurity (about 1 in 10⁷ atoms) adds a huge number of free electrons or holes, controlling the conductivity.'),
+  ],
+  pn: [
+    () => { const m = pick([['silicon', '0.7 V'], ['germanium', '0.3 V']]); return { q: `Approximately what forward voltage is needed before a ${m[0]} diode conducts well?`, a: m[1], o: ['0.7 V', '0.3 V', '1.5 V', '5 V'], sol: 'Barrier potential: about 0.6 to 0.7 V for silicon, 0.2 to 0.3 V for germanium.' }; },
+    CQ('When a PN junction is forward biased, the depletion layer:', 'Narrows', ['Widens', 'Stays the same', 'Moves to the n side'], 'The supply pushes majority carriers towards the junction, narrowing the depletion layer.'),
+    CQ('When a PN junction is reverse biased, the depletion layer:', 'Widens', ['Narrows', 'Disappears', 'Becomes n-type'], 'Carriers are pulled away from the junction, so the depletion layer gets wider.'),
+    CQ('To forward bias a diode, the positive of the supply is connected to:', 'The p-type side (anode)', ['The n-type side (cathode)', 'Either side', 'The depletion layer'], 'Forward bias: + to p (anode), − to n (cathode).'),
+    CQ('The small current that flows in a reverse-biased diode is caused by:', 'Minority carriers', ['Majority carriers', 'The series resistor', 'Breakdown'], 'Reverse bias blocks the majority carriers; only the few minority carriers cross, giving a tiny leakage current.'),
+    CQ('The depletion layer contains:', 'Fixed ions and no free carriers', ['Many free electrons', 'Many holes', 'Only neutral atoms'], 'Carriers have recombined, leaving fixed negative ions on the p side and positive ions on the n side.'),
+    CQ('Which diode would have the larger reverse leakage current at room temperature?', 'Germanium', ['Silicon', 'They are identical', 'Neither has any leakage'], 'Germanium\'s smaller band gap means more minority carriers: µA of leakage against nA for silicon.'),
+    () => { const Vs = pick([5, 9, 12, 15]), R = pick([220, 330, 470, 1000]); const I = (Vs - 0.7) / R * 1000; return { q: `A silicon diode is forward biased from a ${Vs} V supply through a ${R} Ω resistor. What current flows?`, a: `${T_(I)} mA`, o: [`${T_(I)} mA`, `${T_(Vs / R * 1000 * 1.1)} mA`, `${T_((Vs - 0.3) / R * 1000 * 1.06)} mA`, `${T_(0.7 / R * 1000)} mA`], sol: `About 0.7 V is dropped across the diode, so the resistor has ${Vs} − 0.7 = ${(Vs - 0.7).toFixed(1)} V across it. I = ${(Vs - 0.7).toFixed(1)} ÷ ${R} = ${T_(I)} mA.` }; },
+    CQ('What happens if the reverse voltage across a diode exceeds its breakdown voltage?', 'The reverse current increases sharply', ['The diode stops all current', 'The depletion layer disappears and it forward conducts', 'The barrier potential falls to 0.3 V'], 'At breakdown the junction conducts heavily in reverse. Ordinary diodes can be destroyed; Zener diodes are designed to use it.'),
+  ]
+};
+const GEN = GEN_SEMI;
+
+/* ================= shared drawing ================= */
+const COL = { p: '#dc2626', n: '#64748b', e: '#2563eb', h: '#f59e0b', ion: '#7c3aed' };
+const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" style="font:${o.w || 600} ${o.s || 12}px 'IBM Plex Sans',sans-serif;fill:${o.c || 'var(--ink)'}">${t}</text>`;
+const ELS = {
+  H: { z: 1, n: 0, name: 'Hydrogen', sh: [1], cls: '' },
+  B: { z: 5, n: 6, name: 'Boron', sh: [2, 3], cls: 'p-type dopant (valency 3)' },
+  C: { z: 6, n: 6, name: 'Carbon', sh: [2, 4], cls: 'valency 4, but not used as a semiconductor dopant' },
+  Al: { z: 13, n: 14, name: 'Aluminium', sh: [2, 8, 3], cls: 'conductor; also a p-type dopant (valency 3)' },
+  Si: { z: 14, n: 14, name: 'Silicon', sh: [2, 8, 4], cls: 'semiconductor (valency 4)' },
+  P: { z: 15, n: 16, name: 'Phosphorus', sh: [2, 8, 5], cls: 'n-type dopant (valency 5)' },
+  Cu: { z: 29, n: 35, name: 'Copper', sh: [2, 8, 18, 1], cls: 'conductor (1 loosely held valence electron)' },
+  Ga: { z: 31, n: 39, name: 'Gallium', sh: [2, 8, 18, 3], cls: 'p-type dopant (valency 3)' },
+  Ge: { z: 32, n: 41, name: 'Germanium', sh: [2, 8, 18, 4], cls: 'semiconductor (valency 4)' },
+  As: { z: 33, n: 42, name: 'Arsenic', sh: [2, 8, 18, 5], cls: 'n-type dopant (valency 5)' },
+  In: { z: 49, n: 66, name: 'Indium', sh: [2, 8, 18, 18, 3], cls: 'p-type dopant (valency 3)' },
+  Sb: { z: 51, n: 71, name: 'Antimony', sh: [2, 8, 18, 18, 5], cls: 'n-type dopant (valency 5)' },
+};
+/* ================= 1 · ATOM ================= */
+let atEl = store.get('atEl') || 'Si', atPh = 0, atRAF = 0;
+$('atSeg').innerHTML = Object.keys(ELS).map(k => `<button data-e="${k}" aria-pressed="${k === atEl}">${k}</button>`).join('');
+on('atSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; atEl = b.dataset.e; store.set('atEl', atEl); $('atSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawAtom(); });
+function drawAtom() {
+  const E = ELS[atEl], cx = 230, cy = 252, ns = E.sh.length, rmax = 180, r0 = 46, step = (rmax - r0) / Math.max(1, ns - 1 || 1);
+  let s = '';
+  // nucleus: every proton and neutron, packed neatly (golden-angle spiral), protons and neutrons evenly mixed
+  const N = E.z + E.n, Rn = Math.min(38, 8 + Math.sqrt(N) * 3), br = Math.min(7, Rn / Math.sqrt(N) * 0.98), ga = Math.PI * (3 - Math.sqrt(5));
+  s += `<circle cx="${cx}" cy="${cy}" r="${Rn + br + 2}" fill="var(--sub)" stroke="var(--line)"/>`;
+  for (let i = N - 1; i >= 0; i--) { const d = N === 1 ? 0 : Rn * Math.sqrt((i + 0.5) / N), a = i * ga, isP = Math.floor((i + 1) * E.z / N) > Math.floor(i * E.z / N); s += `<circle cx="${(cx + d * Math.cos(a)).toFixed(1)}" cy="${(cy + d * Math.sin(a)).toFixed(1)}" r="${br.toFixed(2)}" fill="${isP ? COL.p : COL.n}" stroke="#0004" stroke-width=".6"/>`; }
+  const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; s += T(10, 38, `Nucleus: ${pl(E.z, 'proton')}, ${pl(E.n, 'neutron')}`, { a: 'start', s: 12, c: 'var(--mute)' });
+  E.sh.forEach((cnt, i) => {
+    const r = ns === 1 ? 90 : r0 + 18 + i * (rmax - r0 - 18) / (ns - 1), val = i === ns - 1;
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${val ? 'var(--teal)' : 'var(--line)'}" stroke-width="${val ? 2.5 : 1.3}" ${val ? '' : 'stroke-dasharray="4 4"'}/>`;
+    for (let j = 0; j < cnt; j++) { const a = j / cnt * 6.283 + atPh * (1.4 - i * 0.22) * (i % 2 ? -1 : 1); s += `<circle cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${val ? 6 : 4.5}" fill="${COL.e}" ${val ? 'stroke="var(--teal)" stroke-width="2"' : ''}/>`; }
+  });
+  s += T(10, 18, `${E.name} (${atEl})`, { a: 'start', s: 15 }) + `<circle cx="16" cy="468" r="5" fill="${COL.p}"/>` + T(26, 472, 'proton', { a: 'start', s: 11, w: 500 }) + `<circle cx="86" cy="468" r="5" fill="${COL.n}"/>` + T(96, 472, 'neutron', { a: 'start', s: 11, w: 500 }) + `<circle cx="160" cy="468" r="4.5" fill="${COL.e}"/>` + T(170, 472, 'electron', { a: 'start', s: 11, w: 500 }) + `<circle cx="236" cy="468" r="6" fill="${COL.e}" stroke="var(--teal)" stroke-width="2"/>` + T(246, 472, 'valence electron', { a: 'start', s: 11, w: 500 });
+  $('atSvg').innerHTML = s;
+  const v = E.sh[E.sh.length - 1];
+  $('atRead').innerHTML = `<div>Atomic number<b>${E.z}</b></div><div>Protons / electrons<b>${E.z} / ${E.z}</b></div><div>Neutrons<b>${E.n}</b></div><div>Shells<b>${E.sh.join(', ')}</b></div><div>Valence electrons<b>${v}</b></div><div>Type<b style="font-size:13px">${E.cls || '—'}</b></div>`;
+}
+let atq = null;
+function newAtQ() {
+  const k = pick(['Si', 'Ge', 'P', 'As', 'Sb', 'B', 'Al', 'Ga', 'In', 'Cu']), E = ELS[k], t = pick(['v', 'v', 'z']);
+  atq = t === 'v' ? { q: `How many valence electrons does <b>${E.name}</b> have?`, a: E.sh[E.sh.length - 1], o: [1, 3, 4, 5], k } : { q: `${E.name} has atomic number ${E.z}. How many electrons does a neutral atom have?`, a: E.z, o: [...new Set([E.z, E.z + E.n, E.n, E.z * 2])], k };
+  $('atQ').innerHTML = `<p>${atq.q}</p><div class="row">${atq.o.sort((a, b) => a - b).map(o => `<button class="btn" data-o="${o}">${o}</button>`).join('')}</div><div id="atQfb"></div>`;
+}
+on('atQ', 'click', e => { const b = e.target.closest('[data-o]'); if (!b) return; const ok = +b.dataset.o === atq.a; $('atQfb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}">${ok ? 'Correct.' : `No: the answer is ${atq.a}.`} Click ${atq.k} in the viewer to see it.</div><button class="btn sm" id="atQn">Another</button>`; $('atQn').onclick = newAtQ; });
+/* ================= 2 · CURRENT ================= */
+let cuOn = false, cuShow = 'both', cuPh = 0;
+on('cuSw', 'click', () => { cuOn = !cuOn; $('cuSw').textContent = cuOn ? 'Open switch' : 'Close switch'; });
+on('cuShow', 'click', e => { const b = e.target.closest('button'); if (!b) return; cuShow = b.dataset.s; $('cuShow').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+// loop path (clockwise from battery + top-left): points
+const CU = [[60, 60], [440, 60], [440, 240], [60, 240]];
+const cuLen = 2 * (380 + 180);
+function cuPt(d) { d = ((d % cuLen) + cuLen) % cuLen; const seg = [380, 180, 380, 180]; for (let i = 0; i < 4; i++) { if (d <= seg[i]) { const a = CU[i], b = CU[(i + 1) % 4]; return [a[0] + (b[0] - a[0]) * d / seg[i], a[1] + (b[1] - a[1]) * d / seg[i]]; } d -= seg[i]; } return CU[0]; }
+function drawCur() {
+  const V = +$('cuV').value, Rl = 12, I = cuOn ? V / Rl : 0; $('cuVv').textContent = V + ' V';
+  let s = `<path d="M60,135 V60 H${cuOn ? 230 : 230} M${cuOn ? 270 : 268},60 H440 V105 M440,195 V240 H60 V165" fill="none" stroke="var(--wire)" stroke-width="3"/>`;
+  s += cuOn ? `<line x1="230" y1="60" x2="270" y2="60" stroke="var(--wire)" stroke-width="3"/>` : `<line x1="230" y1="60" x2="266" y2="40" stroke="var(--wire)" stroke-width="3"/>`;
+  s += `<circle cx="230" cy="60" r="4" fill="var(--wire)"/><circle cx="270" cy="60" r="4" fill="var(--wire)"/>` + T(250, 34, 'switch', { s: 11, c: 'var(--mute)' });
+  // battery vertical: long plate (+) top at y=135, short (-) at 165
+  s += `<line x1="38" y1="135" x2="82" y2="135" stroke="var(--ink)" stroke-width="3"/><line x1="48" y1="150" x2="72" y2="150" stroke="var(--ink)" stroke-width="5"/>` + T(96, 140, '+', { s: 18, c: COL.p }) + T(96, 162, '−', { s: 18, c: COL.e }) + T(16, 150, V + ' V', { s: 11, a: 'start', c: 'var(--mute)' });
+  s += `<line x1="60" y1="150" x2="60" y2="165" stroke="var(--wire)" stroke-width="3"/>`;
+  // lamp
+  const glow = cuOn ? Math.min(1, V / 12) : 0;
+  s += `<circle cx="440" cy="150" r="${30 + glow * 14}" fill="#facc15" opacity="${glow * 0.35}"/><circle cx="440" cy="150" r="24" fill="${cuOn ? `rgba(250,204,21,${0.25 + glow * 0.7})` : 'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><path d="M423,133 L457,167 M457,133 L423,167" stroke="var(--ink)" stroke-width="2"/><line x1="440" y1="105" x2="440" y2="126" stroke="var(--wire)" stroke-width="3"/><line x1="440" y1="174" x2="440" y2="195" stroke="var(--wire)" stroke-width="3"/>` + T(480, 154, 'lamp', { s: 11, c: 'var(--mute)' });
+  // electrons: move anticlockwise (from − bottom-left along bottom to right, up, along top to +)
+  const n = 22;
+  if (cuShow !== 'c') for (let i = 0; i < n; i++) { const [x, y] = cuPt(i * cuLen / n - cuPh); if ((x < 70 && y > 125 && y < 170) || (Math.abs(x - 440) < 6 && Math.abs(y - 150) < 28)) continue; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${COL.e}"/><text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" style="font:700 9px sans-serif;fill:#fff">−</text>`; }
+  if (cuShow !== 'e' && cuOn) { [[150, 60, 0], [350, 60, 0], [440, 210, 90], [250, 240, 180], [60, 90, 270]].forEach(([x, y, a]) => s += `<g transform="translate(${x},${y + (a === 0 || a === 180 ? -16 : 0)}) rotate(${a})"><path d="M-14,0 H10 M4,-6 L12,0 L4,6" stroke="#f97316" stroke-width="3" fill="none"/></g>`); s += T(250, 268, 'Conventional current: + → round the circuit → −', { s: 12, c: '#f97316' }); }
+  if (cuShow !== 'c' && cuOn) s += T(250, 292, 'Electron flow: − → round the circuit → +', { s: 12, c: COL.e });
+  if (!cuOn) s += T(250, 150, 'Switch open: electrons only jiggle randomly, no drift', { s: 12, c: 'var(--mute)' });
+  $('cuSvg').innerHTML = s;
+  $('cuRead').innerHTML = `<div>Current (lamp 12 Ω)<b>${I.toFixed(2)} A</b></div><div>Electrons per second<b>${I ? sci(I / 1.6e-19) : '0'}</b></div><div>Charge in 1 minute<b>${(I * 60).toFixed(1)} C</b></div>`;
+}
+let hoPos = 3, hoAnim = 0;
+function drawHole() {
+  let s = ''; const n = 10;
+  for (let i = 0; i < n; i++) { const x = 30 + i * 48; s += `<rect x="${x - 18}" y="44" width="36" height="40" rx="6" fill="var(--sub)" stroke="var(--line)"/>`; if (i !== hoPos) s += `<circle cx="${x}" cy="64" r="11" fill="${COL.e}"/>` + T(x, 68, '−', { s: 12, c: '#fff' }); else s += `<circle cx="${x}" cy="64" r="11" fill="none" stroke="${COL.h}" stroke-width="3" stroke-dasharray="4 3"/>` + T(x, 69, '+', { s: 14, c: COL.h }); }
+  s += `<path d="M40,112 H200 M50,106 L40,112 L50,118" stroke="${COL.e}" stroke-width="2.5" fill="none"/>` + T(120, 132, 'electrons move left', { s: 12, c: COL.e }) + `<path d="M300,112 H460 M450,106 L460,112 L450,118" stroke="${COL.h}" stroke-width="2.5" fill="none"/>` + T(380, 132, 'the hole moves right', { s: 12, c: COL.h }) + T(250, 24, '− terminal on the left · + terminal on the right', { s: 11, c: 'var(--mute)' });
+  $('hoSvg').innerHTML = s;
+}
+on('hoStep', 'click', () => { hoPos = (hoPos + 1) % 10; drawHole(); });
+on('hoReset', 'click', () => { hoPos = 0; clearInterval(hoAnim); hoAnim = 0; $('hoRun').textContent = 'Run'; drawHole(); });
+on('hoRun', 'click', () => { if (hoAnim) { clearInterval(hoAnim); hoAnim = 0; $('hoRun').textContent = 'Run'; } else { hoAnim = setInterval(() => { hoPos = (hoPos + 1) % 10; drawHole(); }, 600); $('hoRun').textContent = 'Stop'; } });
+/* ================= 3 · MATERIALS ================= */
+const MATS = [
+  { k: 'Silver', rho: 1.59e-8, c: 'conductor', v: '1', fe: 'about 6 × 10<sup>28</sup> per m³' },
+  { k: 'Copper', rho: 1.68e-8, c: 'conductor', v: '1', fe: 'about 8.5 × 10<sup>28</sup> per m³' },
+  { k: 'Aluminium', rho: 2.65e-8, c: 'conductor', v: '3', fe: 'about 1.8 × 10<sup>29</sup> per m³' },
+  { k: 'Carbon', rho: 3.5e-5, c: 'conductor (poor)', v: '4', fe: 'fewer than metals' },
+  { k: 'Germanium', rho: 0.46, c: 'semiconductor', v: '4', fe: 'about 2 × 10<sup>19</sup> per m³ (pure, 20 °C)' },
+  { k: 'Silicon', rho: 2.3e3, c: 'semiconductor', v: '4', fe: 'about 1 × 10<sup>16</sup> per m³ (pure, 20 °C)' },
+  { k: 'Glass', rho: 1e11, c: 'insulator', v: '—', fe: 'practically none' },
+  { k: 'Mica', rho: 1e13, c: 'insulator', v: '—', fe: 'practically none' },
+  { k: 'PVC', rho: 1e13, c: 'insulator', v: '—', fe: 'practically none' },
+  { k: 'Rubber', rho: 1e14, c: 'insulator', v: '—', fe: 'practically none' }];
+let maSel = 'Copper';
+$('maSeg').innerHTML = MATS.map(m => `<button data-m="${m.k}" aria-pressed="${m.k === maSel}">${m.k}</button>`).join('');
+on('maSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; maSel = b.dataset.m; $('maSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawMat(); });
+function drawMat() {
+  const lx = v => 20 + (Math.log10(v) + 9) / 25 * 460; let s = '';
+  [['conductors', -9, -4, '#16a34a'], ['semiconductors', -4, 6, '#f59e0b'], ['insulators', 6, 16, '#3b82f6']].forEach(([t, a, b, c]) => s += `<rect x="${lx(10 ** a)}" y="20" width="${lx(10 ** b) - lx(10 ** a)}" height="190" fill="${c}" opacity=".1"/>` + T((lx(10 ** a) + lx(10 ** b)) / 2, 14, t, { s: 11, c }));
+  for (let e = -9; e <= 16; e += 3) s += `<line x1="${lx(10 ** e)}" y1="20" x2="${lx(10 ** e)}" y2="210" stroke="var(--grid)"/>` + T(lx(10 ** e), 226, `10<tspan dy="-5" font-size="9">${e}</tspan>`, { s: 11, c: 'var(--mute)' });
+  s += T(250, 246, 'resistivity (Ω m), log scale', { s: 11, c: 'var(--mute)', w: 500 });
+  MATS.forEach((m, i) => { const y = 28 + i * 18, sel = m.k === maSel; s += `<rect x="${lx(1e-9)}" y="${y}" width="${lx(m.rho) - lx(1e-9)}" height="13" rx="3" fill="${sel ? 'var(--teal)' : 'var(--line)'}"/>` + T(lx(m.rho) + 5, y + 11, m.k, { a: 'start', s: 11, w: sel ? 700 : 500 }); });
+  $('maSvg').innerHTML = s;
+  const m = MATS.find(x => x.k === maSel), R = m.rho / 1e-6;
+  $('maRead').innerHTML = `<div>Type<b>${m.c}</b></div><div>Valence electrons<b>${m.v}</b></div><div>Free electrons<b style="font-size:13px">${m.fe}</b></div><div>Resistivity<b>${sci(m.rho)} Ω m</b></div><div>1 m of 1 mm² wire<b>${R < 1e3 ? si(R, 'Ω') : sci(R) + ' Ω'}</b></div>`;
+}
+function bandSVG() {
+  let s = ''; [['Conductor', 0, 'bands overlap'], ['Semiconductor', 30, 'small gap (≈1 eV)'], ['Insulator', 80, 'large gap (> 5 eV)']].forEach(([t, g, d], i) => {
+    const x = 20 + i * 158, w = 120, vb = 150, cb = i === 0 ? vb - 34 + 14 : vb - 34 - g;
+    s += `<rect x="${x}" y="${cb - 30}" width="${w}" height="30" fill="#93c5fd" stroke="var(--ink)"/>` + T(x + w / 2, cb - 17, 'conduction', { s: 10 });
+    s += `<rect x="${x}" y="${vb - 34}" width="${w}" height="34" fill="${i === 0 ? '#93c5fd' : '#fca5a5'}" stroke="var(--ink)" opacity="${i === 0 ? .8 : 1}"/>` + T(x + w / 2, vb - 14, 'valence', { s: 10 });
+    if (g) s += `<path d="M${x + w + 6},${cb} V${vb - 34}" stroke="var(--mute)" marker-start="url(#a2)" marker-end="url(#a2)"/>`;
+    s += T(x + w / 2, 172, t, { s: 12 }) + T(x + w / 2, 186, d, { s: 10, c: 'var(--mute)', w: 500 });
+  });
+  $('maBand').innerHTML = `<defs><marker id="a2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6z" fill="var(--mute)"/></marker></defs>` + s;
+}
+const rCu = T => 1 + 0.00393 * (T - 20), rSi = T => { const k = T + 273, k0 = 293; return 1 / ((k / k0) ** 1.5 * Math.exp(-6499 * (1 / k - 1 / k0))); };
+function drawTemp() {
+  const Tc = +$('mtT').value; $('mtTv').textContent = Tc + ' °C';
+  const x = t => 50 + (t + 20) / 170 * 430, y = r => 20 + (2 - Math.log10(r)) / 6 * 180;
+  let s = '';
+  for (let e = -4; e <= 2; e++) s += `<line x1="50" x2="480" y1="${y(10 ** e)}" y2="${y(10 ** e)}" stroke="var(--grid)"/>` + T(44, y(10 ** e) + 4, e === 0 ? '1' : `10<tspan dy="-5" font-size="9">${e}</tspan>`, { a: 'end', s: 10, c: 'var(--mute)' });
+  for (let t = -20; t <= 150; t += 20) s += T(x(t), 216, t, { s: 10, c: 'var(--mute)' });
+  const p1 = [], p2 = []; for (let t = -20; t <= 150; t += 2) { p1.push(`${x(t)},${y(rCu(t))}`); p2.push(`${x(t)},${y(rSi(t))}`); }
+  s += `<polyline points="${p1}" fill="none" stroke="#b45309" stroke-width="2.5"/><polyline points="${p2}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`;
+  s += `<line x1="${x(Tc)}" x2="${x(Tc)}" y1="20" y2="200" stroke="var(--bad)" stroke-dasharray="4 3"/><circle cx="${x(Tc)}" cy="${y(rCu(Tc))}" r="5" fill="#b45309"/><circle cx="${x(Tc)}" cy="${y(rSi(Tc))}" r="5" fill="var(--teal)"/>`;
+  s += T(60, 34, 'R ÷ R at 20 °C', { a: 'start', s: 11, c: 'var(--mute)' }) + T(470, 60, 'copper', { a: 'end', s: 12, c: '#b45309' }) + T(470, 190, 'pure silicon', { a: 'end', s: 12, c: 'var(--teal)' }) + T(265, 230, '°C', { s: 10, c: 'var(--mute)' });
+  $('mtSvg').innerHTML = s;
+  const fmt = v => v >= 0.1 && v < 100 ? v.toFixed(3) : sci(v);
+  $('mtRead').innerHTML = `<div>Copper R ÷ R<sub>20</sub><b>${fmt(rCu(Tc))}</b></div><div>Silicon R ÷ R<sub>20</sub><b>${fmt(rSi(Tc))}</b></div><div>Silicon free carriers vs 20 °C<b>× ${fmt(1 / rSi(Tc))}</b></div>`;
+}
+/* ================= 4 · DOPING ================= */
+const DOP = { P: 5, As: 5, Sb: 5, B: 3, Al: 3, Ga: 3, In: 3 };
+let dpHost = 'Si', dpDop = 'P', dpGrid = store.get('dpGrid') || Array(20).fill(0), dpPh = 0;
+$('dpDop').innerHTML = Object.keys(DOP).map(k => `<button data-d="${k}" aria-pressed="${k === dpDop}">${k} <small>(${DOP[k]})</small></button>`).join('');
+on('dpDop', 'click', e => { const b = e.target.closest('button'); if (!b) return; dpDop = b.dataset.d; $('dpDop').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+on('dpHost', 'click', e => { const b = e.target.closest('button'); if (!b) return; dpHost = b.dataset.h; $('dpHost').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawDop(); });
+on('dpClr', 'click', () => { dpGrid = Array(20).fill(0); store.set('dpGrid', dpGrid); drawDop(); });
+on('dpRand', 'click', () => { dpGrid = Array(20).fill(0); shuffle([...Array(20).keys()]).slice(0, 3).forEach(i => dpGrid[i] = dpDop); store.set('dpGrid', dpGrid); drawDop(); });
+on('dpSvg', 'click', e => { const g = e.target.closest('[data-a]'); if (!g) return; const i = +g.dataset.a; dpGrid[i] = dpGrid[i] === dpDop ? 0 : dpDop; store.set('dpGrid', dpGrid); drawDop(); });
+const dpXY = i => [70 + (i % 5) * 90, 60 + Math.floor(i / 5) * 85];
+function drawDop() {
+  let s = ''; const V = $('dpV').checked, drift = V ? dpPh : 0;
+  if (V) s += `<rect x="0" y="0" width="22" height="360" fill="${COL.e}" opacity=".15"/><rect x="478" y="0" width="22" height="360" fill="${COL.p}" opacity=".15"/>` + T(11, 186, '−', { s: 20, c: COL.e }) + T(489, 186, '+', { s: 20, c: COL.p });
+  // bonds
+  for (let i = 0; i < 20; i++) { const [x, y] = dpXY(i); [[1, 0], [0, 1]].forEach(([dx, dy]) => { if ((dx && i % 5 === 4) || (dy && i >= 15)) return; const j = i + dx + dy * 5, [x2, y2] = dpXY(j); const ox = dy ? 5 : 0, oy = dx ? 5 : 0; s += `<line x1="${x - ox}" y1="${y - oy}" x2="${x2 - ox}" y2="${y2 - oy}" stroke="var(--line)" stroke-width="2"/><line x1="${x + ox}" y1="${y + oy}" x2="${x2 + ox}" y2="${y2 + oy}" stroke="var(--line)" stroke-width="2"/>`;
+    const mx = (x + x2) / 2, my = (y + y2) / 2, holeHere = !!dx && ((DOP[dpGrid[i]] === 3 && i % 5 !== 4) || (DOP[dpGrid[j]] === 3 && j % 5 === 4));
+    if (holeHere) s += `<circle cx="${mx - ox - (dy ? 0 : 0)}" cy="${my - oy}" r="5" fill="${COL.e}"/>`; else s += `<circle cx="${mx - ox}" cy="${my - oy}" r="5" fill="${COL.e}"/><circle cx="${mx + ox}" cy="${my + oy}" r="5" fill="${COL.e}"/>`; }); }
+  // edge half-bonds
+  for (let i = 0; i < 20; i++) { const [x, y] = dpXY(i); if (i % 5 === 0) s += `<line x1="${x - 40}" y1="${y}" x2="${x}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`; if (i % 5 === 4) s += `<line x1="${x}" y1="${y}" x2="${x + 40}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`; }
+  let ne = 0, nh = 0;
+  for (let i = 0; i < 20; i++) {
+    const [x, y] = dpXY(i), d = dpGrid[i], isD = !!d;
+    s += `<g data-a="${i}"><circle cx="${x}" cy="${y}" r="22" fill="${isD ? (DOP[d] === 5 ? '#dbeafe' : '#fef3c7') : 'var(--panel)'}" stroke="${isD ? (DOP[d] === 5 ? COL.e : COL.h) : 'var(--ink)'}" stroke-width="${isD ? 3 : 1.5}"/>${T(x, y + 5, isD ? d : dpHost, { s: 14 })}</g>`;
+    if (isD && DOP[d] === 5) { ne++; const fx = x + 30 + (V ? (drift * 40 + i * 13) % 90 : 0), fy = y - 26 + (V ? 0 : Math.sin(dpPh * 3 + i) * 3); s += `<circle cx="${(Math.min(fx, 470)).toFixed(1)}" cy="${fy.toFixed(1)}" r="7" fill="${COL.e}" stroke="#fff" stroke-width="1.5"/>` + T(Math.min(fx, 470), fy + 3.5, '−', { s: 10, c: '#fff' }); }
+    if (isD && DOP[d] === 3) { nh++; const [x2] = dpXY(i + (i % 5 === 4 ? -1 : 1)), hx = (x + x2) / 2 + (i % 5 === 4 ? 0 : 0) - (V ? (drift * 40 + i * 13) % 60 : 0), hy = y + 5; s += `<circle cx="${hx.toFixed(1)}" cy="${hy}" r="7" fill="none" stroke="${COL.h}" stroke-width="3"/>`; }
+  }
+  s += `<circle cx="34" cy="345" r="6" fill="${COL.e}"/>` + T(44, 349, 'bonding / free electron', { a: 'start', s: 11, w: 500 }) + `<circle cx="214" cy="345" r="6" fill="none" stroke="${COL.h}" stroke-width="3"/>` + T(224, 349, 'hole', { a: 'start', s: 11, w: 500 }) + T(480, 349, 'click an atom to dope it', { a: 'end', s: 11, w: 500, c: 'var(--mute)' });
+  $('dpSvg').innerHTML = s;
+  const type = ne && nh ? 'mixed (compensated)' : ne ? 'n-type (extrinsic)' : nh ? 'p-type (extrinsic)' : 'intrinsic (pure)';
+  $('dpRead').innerHTML = `<div>Material<b style="font-size:14px">${type}</b></div><div>Donor atoms (valency 5)<b>${ne}</b></div><div>Acceptor atoms (valency 3)<b>${nh}</b></div><div>Majority carriers<b>${ne > nh ? 'electrons' : nh > ne ? 'holes' : '—'}</b></div><div>Overall charge<b>neutral</b></div>`;
+}
+const SORTS = Object.keys(DOP); let sortAns = {};
+function drawSort() { $('dpSort').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${SORTS.map(k => `<div class="card" style="padding:8px"><b>${({ P: 'Phosphorus', As: 'Arsenic', Sb: 'Antimony', B: 'Boron', Al: 'Aluminium', Ga: 'Gallium', In: 'Indium' })[k]}</b><div class="seg" style="margin-top:4px">${['n', 'p'].map(t => `<button data-s="${k},${t}" aria-pressed="${sortAns[k] === t}" style="${sortAns[k] === t ? (DOP[k] === (t === 'n' ? 5 : 3) ? 'background:light-dark(#dcfce7,#12351f)' : 'background:light-dark(#fde2e2,#3a1517)') : ''}">${t}-type</button>`).join('')}</div></div>`).join('')}</div><p class="hint">${Object.keys(sortAns).length}/7 sorted · ${SORTS.filter(k => sortAns[k] && DOP[k] === (sortAns[k] === 'n' ? 5 : 3)).length} correct</p>`; }
+on('dpSort', 'click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const [k, t] = b.dataset.s.split(','); sortAns[k] = t; drawSort(); });
+/* ================= 5 · PN ================= */
+let pnMat = 'Si', pnPh = 0;
+const DI = { Si: { Is: 5e-9, n: 1.9, vb: 0.7, br: 10.5 }, Ge: { Is: 2e-6, n: 1.5, vb: 0.3, br: 10.5 } };
+const dI = (m, V) => { const d = DI[m], Vt = 0.02585; let I = d.Is * (Math.exp(Math.min(V, 1.2) / (d.n * Vt)) - 1); if (V < -d.br) I -= (-V - d.br) / 25; return I; };
+on('pnMat', 'click', e => { const b = e.target.closest('button'); if (!b) return; pnMat = b.dataset.m; $('pnMat').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawPN(); });
+document.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { $('pnV').value = b.dataset.pv; drawPN(); });
+function drawPN() {
+  const V = +$('pnV').value, d = DI[pnMat], I = dI(pnMat, V), Iw = Math.max(0, I);
+  $('pnVv').textContent = (V >= 0 ? '+' : '') + V.toFixed(2) + ' V' + (V > 0 ? ' (forward)' : V < 0 ? ' (reverse)' : '');
+  const w = V >= d.vb ? 3 : Math.max(3, 34 * Math.sqrt(Math.max(0, d.vb - V) / d.vb) * (V < 0 ? 0.85 : 1)), cx = 250, x0 = 60, x1 = 440;
+  let s = `<rect x="${x0}" y="30" width="${cx - x0}" height="120" fill="#fde2e2" stroke="var(--ink)"/><rect x="${cx}" y="30" width="${x1 - cx}" height="120" fill="#dbeafe" stroke="var(--ink)"/>`;
+  s += `<rect x="${cx - w}" y="30" width="${2 * w}" height="120" fill="#94a3b8" opacity=".55"/>` + T(155, 24, 'p-type (anode)', { s: 12 }) + T(345, 24, 'n-type (cathode)', { s: 12 });
+  if (w > 10) s += T(cx, 165, `depletion layer ${V < 0 ? '(wider)' : V > 0 ? '(narrower)' : ''}`, { s: 11, c: 'var(--mute)' });
+  // ions in depletion
+  for (let k = 0; k < 4; k++) for (let j = 0; j < Math.floor(w / 10); j++) { s += T(cx - 6 - j * 10, 48 + k * 28, '−', { s: 13, c: COL.ion }) + T(cx + 6 + j * 10, 48 + k * 28, '+', { s: 13, c: COL.ion }); }
+  // carriers
+  const rr = rng(5), flow = Iw > 1e-4, sp = flow ? Math.min(3, Math.log10(Iw * 1e4 + 1)) : 0;
+  for (let i = 0; i < 26; i++) {
+    const yy = 40 + rr() * 100, base = rr();
+    // holes on p side
+    let hx = x0 + 10 + base * (cx - x0 - w - 16); if (flow) { hx = x0 + 10 + ((base * 400 + pnPh * sp * 40) % 380); } else if (V < 0) hx = x0 + 10 + base * (cx - x0 - w - 26) * 0.95;
+    if (!(flow && hx > x1 - 10)) s += `<circle cx="${hx.toFixed(1)}" cy="${yy.toFixed(1)}" r="5" fill="none" stroke="${COL.h}" stroke-width="2.2"/>`;
+    let ex = x1 - 10 - base * (x1 - cx - w - 16); if (flow) ex = x1 - 10 - ((base * 400 + pnPh * sp * 40 + 190) % 380);
+    if (!(flow && ex < x0 + 10)) s += `<circle cx="${ex.toFixed(1)}" cy="${(yy + 7) % 110 + 36}" r="4.5" fill="${COL.e}"/>`;
+  }
+  // circuit
+  const pol = V >= 0;
+  s += `<path d="M${x0},90 H30 V215 H210 M290,215 H470 V90 H${x1}" fill="none" stroke="var(--wire)" stroke-width="2.5"/>`;
+  if (Math.abs(V) > 0.001) { s += `<line x1="${pol ? 210 : 290}" y1="200" x2="${pol ? 210 : 290}" y2="230" stroke="var(--ink)" stroke-width="3"/><line x1="${pol ? 290 : 210}" y1="206" x2="${pol ? 290 : 210}" y2="224" stroke="var(--ink)" stroke-width="6"/><line x1="210" y1="215" x2="290" y2="215" stroke="var(--panel)" stroke-width="0"/>` + T(pol ? 196 : 304, 210, '+', { s: 16, c: COL.p }) + T(pol ? 304 : 196, 210, '−', { s: 16, c: COL.e }) + T(250, 245, Math.abs(V).toFixed(2) + ' V', { s: 11, c: 'var(--mute)' }); }
+  else s += `<line x1="210" y1="215" x2="290" y2="215" stroke="var(--wire)" stroke-width="2.5" stroke-dasharray="4 4"/>` + T(250, 245, 'no supply', { s: 11, c: 'var(--mute)' });
+  if (I > 1e-4) s += `<g transform="translate(250,192)"><path d="M-40,0 H30 M22,-6 L32,0 L22,6" stroke="#f97316" stroke-width="3" fill="none"/></g>` + T(250, 186, 'conventional current', { s: 10, c: '#f97316' });
+  $('pnSvg').innerHTML = s;
+  // IV curve
+  const xf = v => 250 + v / 1 * 230, xr = v => 250 + v / 12 * 240, yf = i => 150 - i / 0.03 * 140, yr = i => 150 - i / (pnMat === 'Si' ? 2e-8 : 6e-6) * 30;
+  let g = `<line x1="10" y1="150" x2="490" y2="150" stroke="var(--ink)"/><line x1="250" y1="5" x2="250" y2="255" stroke="var(--ink)"/>` + T(490, 142, 'V', { a: 'end', s: 11 }) + T(258, 14, 'I (mA)', { a: 'start', s: 11 });
+  for (let v = 0.2; v <= 1.0; v += 0.2) g += `<line x1="${xf(v)}" x2="${xf(v)}" y1="147" y2="153" stroke="var(--ink)"/>` + T(xf(v), 166, v.toFixed(1), { s: 10, c: 'var(--mute)' });
+  for (let v = -3; v >= -12; v -= 3) g += `<line x1="${xr(v)}" x2="${xr(v)}" y1="147" y2="153" stroke="var(--ink)"/>` + T(xr(v), 142, v, { s: 10, c: 'var(--mute)' });
+  for (let i = 10; i <= 30; i += 10) g += T(244, yf(i / 1000) + 4, i, { a: 'end', s: 10, c: 'var(--mute)' });
+  const pf = [], pr = []; for (let v = 0; v <= 1; v += 0.005) { const i = dI(pnMat, v); if (i > 0.032) break; pf.push(`${xf(v).toFixed(1)},${yf(i).toFixed(1)}`); }
+  for (let v = 0; v >= -12; v -= 0.05) { const i = dI(pnMat, v); const yy = v < -d.br ? 150 + 30 + (-i - d.Is) / 0.003 * 70 : yr(i); if (yy > 255) break; pr.push(`${xr(v).toFixed(1)},${Math.min(255, yy).toFixed(1)}`); }
+  g += `<polyline points="${pf}" fill="none" stroke="var(--teal)" stroke-width="2.5"/><polyline points="${pr}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`;
+  const px = V >= 0 ? xf(V) : xr(V), py = V >= 0 ? yf(Math.min(I, 0.032)) : (V < -d.br ? Math.min(255, 150 + 30 + (-I - d.Is) / 0.003 * 70) : yr(I)); g += `<circle cx="${px}" cy="${py}" r="6" fill="var(--bad)"/>`;
+  g += `<line x1="${xf(d.vb)}" x2="${xf(d.vb)}" y1="10" y2="150" stroke="var(--mute)" stroke-dasharray="3 4"/>` + T(xf(d.vb) - 4, 30, `knee ≈ ${d.vb} V`, { a: 'end', s: 11, c: 'var(--mute)' });
+  g += T(20, 200, `reverse scale: ${pnMat === 'Si' ? 'nA' : 'µA'} (not to scale with forward)`, { a: 'start', s: 10, c: 'var(--mute)' }) + T(20, 245, 'breakdown', { a: 'start', s: 10, c: 'var(--bad)' }) + T(380, 210, 'forward: mA', { s: 10, c: 'var(--mute)' });
+  $('pnIV').innerHTML = g;
+  const fI = i => Math.abs(i) >= 1e-3 ? (i * 1e3).toFixed(2) + ' mA' : Math.abs(i) >= 1e-6 ? (i * 1e6).toFixed(2) + ' µA' : (i * 1e9).toFixed(1) + ' nA';
+  $('pnRead').innerHTML = `<div>Bias<b>${V > 0 ? 'forward' : V < 0 ? 'reverse' : 'none'}</b></div><div>Current<b>${I > 0.03 ? '> 30 mA (limit it!)' : fI(I)}</b></div><div>Depletion layer<b>${w <= 3 ? 'collapsed' : V < 0 ? 'wider' : V > 0 ? 'narrower' : 'normal'}</b></div><div>Barrier potential<b>≈ ${d.vb} V</b></div>`;
+}
+/* ================= animation loop ================= */
+function tick() {
+  if (!$('vAt').hidden && $('atSpin').checked) { atPh += 0.012; drawAtom(); }
+  if (!$('vCur').hidden) { if (cuOn) cuPh += +$('cuV').value * 0.12; drawCur(); }
+  if (!$('vDop').hidden && $('dpV').checked) { dpPh += 0.01; drawDop(); }
+  if (!$('vPN').hidden) { pnPh += 0.03; drawPN(); }
+  requestAnimationFrame(tick);
+}
+on('cuV', 'input', drawCur); on('mtT', 'input', drawTemp); on('pnV', 'input', drawPN); on('dpV', 'change', drawDop);
+
+/* ================= virtual practicals ================= */
+const VT = 0.02585;
+function solveSeries(Vs, R, Ifn) { /* find V across device: Vs = V + I(V)*R ; I increasing in V */ let lo = Math.min(0, Vs) - 1, hi = Math.max(0, Vs) + 1; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (m + Ifn(m) * R > Vs) hi = m; else lo = m; } const V = (lo + hi) / 2; return { V, I: Ifn(V) }; }
+const meter = (lbl, val, unit, col = '#4ade80') => `<div style="background:#0b1416;border-radius:8px;padding:8px 10px;min-width:130px;flex:1"><div style="font:500 11px 'IBM Plex Sans',sans-serif;color:#8fb3ad">${lbl}</div><div style="font:600 24px 'IBM Plex Mono',monospace;color:${col}">${val}<small style="font-size:13px;margin-left:4px">${unit}</small></div></div>`;
+const sigOf = (v, dp) => (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
+on('pBody', 'input', () => { const P = PR[pCur]; if (P && P.graph) P.graph(); });
+/* circuit: PSU – R – A – device, V across device */
+function circSVG(o) {
+  const dev = o.dev === 'z' ? `<path d="M310,${o.rev ? 168 : 132} L330,${o.rev ? 132 : 168} L290,${o.rev ? 132 : 168} Z" fill="var(--ink)"/><path d="M286,${o.rev ? 168 : 132} H334 M334,${o.rev ? 168 : 132} l6,${o.rev ? 6 : -6} M286,${o.rev ? 168 : 132} l-6,${o.rev ? -6 : 6}" stroke="var(--ink)" stroke-width="3" fill="none"/>`
+    : `<path d="M290,${o.rev ? 168 : 132} L330,${o.rev ? 168 : 132} L310,${o.rev ? 132 : 168} Z" fill="var(--ink)"/><line x1="288" y1="${o.rev ? 132 : 168}" x2="332" y2="${o.rev ? 132 : 168}" stroke="var(--ink)" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 460 250" style="width:100%;height:auto;display:block">
+  <path d="M60,90 V40 H130 M190,40 H230 M270,40 H310 V132 M310,168 V210 H60 V150" fill="none" stroke="var(--wire)" stroke-width="2.5"/>
+  <rect x="30" y="90" width="60" height="60" rx="6" fill="var(--sub)" stroke="var(--ink)"/>${T(60, 115, 'PSU', { s: 12 })}${T(60, 132, o.vs, { s: 11, c: 'var(--teal)' })}${T(96, 100, '+', { s: 14, c: COL.p })}${T(96, 148, '−', { s: 14, c: COL.e })}
+  <rect x="130" y="30" width="60" height="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>${T(160, 24, 'R = ' + o.R, { s: 11 })}
+  <circle cx="250" cy="40" r="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>${T(250, 45, 'A', { s: 14 })}
+  ${dev}${T(282, 154, o.devLbl, { a: 'end', s: 11 })}
+  <path d="M310,100 H400 V125 M400,175 V200 H310" fill="none" stroke="var(--wire)" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="400" cy="150" r="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>${T(400, 155, 'V', { s: 14 })}
+  <circle cx="310" cy="100" r="3" fill="var(--wire)"/><circle cx="310" cy="200" r="3" fill="var(--wire)"/>
+  ${o.note ? T(230, 240, o.note, { s: 11, c: 'var(--mute)' }) : ''}</svg>`;
+}
+function plotSVG(series, o) {
+  /* series: [{pts:[[x,y]], col, lbl}] ; o: {xmax, ymax, xl, yl} */
+  const X = v => 50 + v / o.xmax * 420, Y = v => 200 - v / o.ymax * 180;
+  let s = `<rect width="500" height="240" fill="var(--panel)"/>`;
+  for (let i = 0; i <= 5; i++) { const xv = o.xmax * i / 5, yv = o.ymax * i / 5; s += `<line x1="${X(xv)}" x2="${X(xv)}" y1="20" y2="200" stroke="var(--grid)"/><line x1="50" x2="470" y1="${Y(yv)}" y2="${Y(yv)}" stroke="var(--grid)"/>` + T(X(xv), 214, +xv.toPrecision(3), { s: 10, c: 'var(--mute)' }) + T(44, Y(yv) + 4, +yv.toPrecision(3), { a: 'end', s: 10, c: 'var(--mute)' }); }
+  s += `<path d="M50,20 V200 H470" fill="none" stroke="var(--ink)"/>` + T(260, 234, o.xl, { s: 11 }) + `<text x="14" y="110" transform="rotate(-90 14 110)" text-anchor="middle" style="font:600 11px 'IBM Plex Sans';fill:var(--ink)">${o.yl}</text>`;
+  series.forEach((S, k) => { const p = S.pts.filter(([x, y]) => x != null && y != null && x >= 0 && y >= 0 && x <= o.xmax * 1.05 && y <= o.ymax * 1.05).sort((a, b) => a[0] - b[0]); if (p.length > 1) s += `<polyline points="${p.map(([x, y]) => X(x) + ',' + Y(y)).join(' ')}" fill="none" stroke="${S.col}" stroke-width="2"/>`; p.forEach(([x, y]) => s += `<path d="M${X(x) - 4},${Y(y) - 4} l8,8 M${X(x) + 4},${Y(y) - 4} l-8,8" stroke="${S.col}" stroke-width="2"/>`); s += `<rect x="${70 + k * 110}" y="26" width="12" height="4" fill="${S.col}"/>` + T(88 + k * 110, 32, S.lbl, { a: 'start', s: 11 }); });
+  return `<svg viewBox="0 0 500 240" style="width:100%;height:auto;display:block">${s}</svg>`;
+}
+/* ---------- P1 forward characteristic ---------- */
+PR.P1 = {
+  title: 'P1 · Forward characteristic of silicon and germanium diodes',
+  aim: 'Measure the forward voltage and current of a silicon and a germanium diode, plot their characteristics and find the knee (turn-on) voltage of each.',
+  equip: ['Variable d.c. power supply 0 to 10 V', 'Series current-limiting resistor R (value shown on the circuit)', 'Silicon diode and germanium diode', 'Digital voltmeter across the diode, milliammeter in series'],
+  method: ['Select the <b>silicon</b> diode. Check it is forward biased: anode towards the + of the supply.', 'Set the supply to each voltage in the table. For each one record the diode voltage V<sub>D</sub> and the current I<sub>D</sub>.', 'Repeat with the <b>germanium</b> diode.', 'Watch the graph build as you enter your readings. Use it to judge the knee voltage of each diode: where the current starts to rise steeply.', 'Check one reading by calculation: with the silicon diode at 10 V, the current through R is I = (V<sub>S</sub> − V<sub>D</sub>) ÷ R. Use your own V<sub>D</sub>.'],
+  rows: [0.2, 0.4, 0.6, 0.8, 1.0, 2, 5, 10],
+  bench: `<p>Build it on your LJ Create board (diode characteristics circuit, if fitted) or on breadboard:</p><ul><li>Silicon: 1N4001 or 1N4148. Germanium: OA91, OA47 or AA113 (handle gently, they're fragile).</li><li>1 kΩ resistor in series, 0 to 10 V bench PSU, two multimeters.</li><li>Ammeter in <b>series</b>, voltmeter <b>across the diode</b>.</li></ul><div class="warn">Never connect a diode straight across the PSU without the series resistor: the current would be limited only by the supply and the diode will overheat.</div><p>Your bench results will differ slightly from the virtual ones. That's normal; compare the shapes.</p>`,
+  setup(r) { return { R: [470, 680, 1000][Math.floor(r() * 3)], si: 3e-9 + r() * 5e-9, ge: 1e-6 + r() * 2e-6 }; },
+  st: { vs: 0.2, dev: 'Si' },
+  model(dev, Vs) { const c = this.c, Is = dev === 'Si' ? c.si : c.ge, n = dev === 'Si' ? 1.9 : 1.5, rs = dev === 'Si' ? 1.2 : 4; const r = solveSeries(Vs, c.R + rs, v => Is * (Math.exp(Math.min(v, 1.5) / (n * VT)) - 1)); return { V: r.V + r.I * rs, I: r.I }; },
+  ui() {
+    return `<div class="card"><h3 style="margin-top:0">Circuit</h3><div id="p1c"></div>
+      <div class="row"><span class="hint">Diode:</span><div class="seg" id="p1dev"><button data-d="Si">Silicon</button><button data-d="Ge">Germanium</button></div></div>
+      <label class="f" style="margin-top:8px">Supply voltage V<sub>S</sub> = <b id="p1vsv"></b><input type="range" id="p1vs" min="0" max="10" step="0.1"></label>
+      <div class="row" style="margin-top:4px"><span class="hint">Table values:</span>${this.rows.map(v => `<button class="btn sm" data-v1="${v}">${v} V</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px" id="p1m"></div></div>
+      <div class="card"><h3 style="margin-top:0">Your graph (from your table)</h3><div id="p1g"></div><p class="hint">Crosses are your entered readings. If a point is out of line, re-measure it.</p></div>`;
+  },
+  mount() {
+    const me = this, st = me.st;
+    $('p1vs').value = st.vs; $('p1vs').oninput = () => { st.vs = +$('p1vs').value; me.draw(); };
+    document.querySelectorAll('[data-v1]').forEach(b => b.onclick = () => { st.vs = +b.dataset.v1; $('p1vs').value = st.vs; me.draw(); });
+    $('p1dev').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.dev = b.dataset.d; me.draw(); };
+    me.draw(); me.graph();
+  },
+  draw() {
+    const st = this.st, m = this.model(st.dev, st.vs);
+    $('p1dev').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === st.dev));
+    $('p1vsv').textContent = st.vs.toFixed(1) + ' V';
+    $('p1c').innerHTML = circSVG({ vs: st.vs.toFixed(1) + ' V', R: si(this.c.R, 'Ω'), devLbl: st.dev === 'Si' ? 'Si diode' : 'Ge diode', note: 'forward bias: anode to +' });
+    $('p1m').innerHTML = meter('PSU', st.vs.toFixed(2), 'V', '#facc15') + meter('Voltmeter (V<sub>D</sub>)', sigOf(m.V, 3), 'V') + meter('Milliammeter (I<sub>D</sub>)', sigOf(m.I * 1e3, 3), 'mA');
+  },
+  graph() { const g = k => num(R('P1', k)); const S = d => this.rows.map((v, i) => [g(i + d + 'v'), g(i + d + 'i')]); if ($('p1g')) $('p1g').innerHTML = plotSVG([{ pts: S('s'), col: '#0891b2', lbl: 'silicon' }, { pts: S('g'), col: '#d97706', lbl: 'germanium' }], { xmax: 1, ymax: 25, xl: 'V_D (V)', yl: 'I_D (mA)' }); },
+  table() {
+    return `<table class="tt"><thead><tr><th rowspan="2">V<sub>S</sub> (V)</th><th colspan="2">Silicon</th><th colspan="2">Germanium</th></tr><tr><th>V<sub>D</sub> (V)</th><th>I<sub>D</sub> (mA)</th><th>V<sub>D</sub> (V)</th><th>I<sub>D</sub> (mA)</th></tr></thead><tbody>${this.rows.map((v, i) => `<tr><td>${v.toFixed(1)}</td>${['sv', 'si', 'gv', 'gi'].map(k => `<td data-c="P1:${i}${k}">${inp('P1', i + k, 72)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <h4>From your graph</h4><table class="tt"><tbody><tr><td>Knee voltage, silicon (V)</td><td data-c="P1:ks">${inp('P1', 'ks')}</td></tr><tr><td>Knee voltage, germanium (V)</td><td data-c="P1:kg">${inp('P1', 'kg')}</td></tr></tbody></table>
+      <h4>Check by calculation (silicon, V<sub>S</sub> = 10 V)</h4><table class="tt"><tbody><tr><td>I = (V<sub>S</sub> − V<sub>D</sub>) ÷ R (mA)</td><td data-c="P1:ck">${inp('P1', 'ck')}</td></tr></tbody></table>`;
+  },
+  check() {
+    const out = {}, g = k => num(R('P1', k));
+    this.rows.forEach((v, i) => ['Si', 'Ge'].forEach(d => { const m = this.model(d, v), p = d === 'Si' ? 's' : 'g'; out[i + p + 'v'] = within(g(i + p + 'v'), m.V, 0.006, false); out[i + p + 'i'] = within(g(i + p + 'i'), m.I * 1e3, 0.004, false) || within(g(i + p + 'i'), m.I * 1e3, 0.015); }));
+    const ks = g('ks'), kg = g('kg'); out.ks = ks != null && ks >= 0.5 && ks <= 0.78; out.kg = kg != null && kg >= 0.12 && kg <= 0.42;
+    const vd = g('7sv') ?? this.model('Si', 10).V, want = (10 - vd) / this.c.R * 1e3; out.ck = within(g('ck'), want, 0.02) && within(g('ck'), (10 - this.model('Si', 10).V) / this.c.R * 1e3, 0.03);
+    return out;
+  },
+  qs: [['Compare the knee voltages of the two diodes. Why are they different?', 'Silicon turns on at about 0.6 to 0.7 V, germanium at about 0.2 to 0.3 V. The barrier potential is set by the material: germanium has a smaller band gap, so a lower voltage overcomes its depletion layer.'],
+    ['Above the knee, the supply went from 2 V to 10 V but the diode voltage hardly changed. Where did the extra voltage go, and what does that tell you?', 'Across the series resistor. Once conducting, the diode voltage stays nearly constant (about 0.7 V for Si), so the resistor must limit the current: I = (V<sub>S</sub> − 0.7) ÷ R.'],
+    ['Which diode would you choose for a very low-voltage signal detector (e.g. a crystal radio), and why? What is the drawback?', 'Germanium, because it conducts from about 0.2 V so small signals are not lost. Drawbacks: higher reverse leakage, more temperature sensitive, lower current and voltage ratings.']]
+};
+/* ---------- P2 reverse bias and Zener ---------- */
+PR.P2 = {
+  title: 'P2 · Reverse bias: leakage current and Zener breakdown',
+  aim: 'Measure the reverse leakage current of silicon and germanium diodes, then find the breakdown voltage of a Zener diode and see how it holds its voltage steady.',
+  equip: ['Variable d.c. power supply 0 to 20 V', 'Series resistor R', 'Silicon diode, germanium diode and a Zener diode, all connected in reverse bias', 'Digital voltmeter across the device; ammeter in series (auto-ranges nA, µA, mA)'],
+  method: ['Part A: select the silicon diode (reverse biased: cathode to +). Set the supply to 5, 10 and 20 V and record the leakage current in nA.', 'Repeat for the germanium diode. Its leakage is in µA, about 1000 times larger.', 'Part B: select the Zener diode. For each supply voltage in table B record the voltage across the Zener V<sub>Z</sub> and the current I<sub>Z</sub>.', 'Watch the graph: the current stays near zero until the breakdown (Zener) voltage, then rises steeply while V<sub>Z</sub> barely changes.', 'At V<sub>S</sub> = 15 V calculate the resistor current (V<sub>S</sub> − V<sub>Z</sub>) ÷ R and the Zener power V<sub>Z</sub> × I<sub>Z</sub>, using your own readings.'],
+  ra: [5, 10, 20], rb: [2, 4, 6, 8, 10, 12, 15],
+  bench: `<p>Use the LJ Create diode or Zener board if available, or breadboard:</p><ul><li>Silicon 1N4148, germanium OA91, Zener BZX55 or BZX79 series (any 4.7 to 6.8 V).</li><li>Series resistor 470 Ω (0.5 W). Supply 0 to 20 V.</li><li>Multimeter on its µA range for the leakage current. A typical meter can't resolve nA, so you may read 0.0 µA for silicon: that itself is a result worth recording.</li></ul><div class="warn">Check the Zener's power rating. At 15 V with 470 Ω the Zener takes about 20 mA, around 0.1 W, which is fine for a 0.5 W device. Don't reduce R.</div>`,
+  setup(r) { return { si: 2 + r() * 6, ge: 1.5 + r() * 3, vz: [4.7, 5.1, 5.6, 6.2, 6.8][Math.floor(r() * 5)] + (r() - 0.5) * 0.12, R: [330, 470, 560][Math.floor(r() * 3)], rz: 8 + r() * 6 }; },
+  st: { vs: 5, dev: 'si' },
+  zen(Vs) { const c = this.c, s = 0.06; return solveSeries(Vs, c.R, v => (s / c.rz) * Math.log1p(Math.exp(Math.min(60, (v - c.vz) / s))) + 1e-9 * v); },
+  leak(dev, V) { const c = this.c; return dev === 'si' ? c.si * (1 + (V - 5) / 40) : c.ge * (1 + (V - 5) / 15); },
+  ui() {
+    return `<div class="card"><h3 style="margin-top:0">Circuit (reverse bias)</h3><div id="p2c"></div>
+      <div class="row"><span class="hint">Device:</span><div class="seg" id="p2dev"><button data-d="si">Si diode</button><button data-d="ge">Ge diode</button><button data-d="z">Zener</button></div></div>
+      <label class="f" style="margin-top:8px">Supply voltage V<sub>S</sub> = <b id="p2vsv"></b><input type="range" id="p2vs" min="0" max="20" step="0.1"></label>
+      <div class="row" style="margin-top:4px"><span class="hint">Set:</span>${[2, 4, 5, 6, 8, 10, 12, 15, 20].map(v => `<button class="btn sm" data-v2="${v}">${v} V</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px" id="p2m"></div></div>
+      <div class="card"><h3 style="margin-top:0">Your Zener graph (table B)</h3><div id="p2g"></div></div>`;
+  },
+  mount() {
+    const me = this, st = me.st;
+    $('p2vs').value = st.vs; $('p2vs').oninput = () => { st.vs = +$('p2vs').value; me.draw(); };
+    document.querySelectorAll('[data-v2]').forEach(b => b.onclick = () => { st.vs = +b.dataset.v2; $('p2vs').value = st.vs; me.draw(); });
+    $('p2dev').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.dev = b.dataset.d; me.draw(); };
+    me.draw(); me.graph();
+  },
+  draw() {
+    const st = this.st, c = this.c; $('p2dev').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === st.dev)); $('p2vsv').textContent = st.vs.toFixed(1) + ' V';
+    $('p2c').innerHTML = circSVG({ vs: st.vs.toFixed(1) + ' V', R: si(c.R, 'Ω'), devLbl: { si: 'Si diode', ge: 'Ge diode', z: 'Zener' }[st.dev], rev: true, dev: st.dev === 'z' ? 'z' : 'd', note: 'reverse bias: cathode to +' });
+    let V, Itxt;
+    if (st.dev === 'z') { const z = this.zen(st.vs); V = z.V; Itxt = [sigOf(z.I * 1e3, 2), 'mA']; }
+    else { const nA = st.vs > 0 ? this.leak(st.dev, st.vs) : 0; V = st.vs - nA * (st.dev === 'si' ? 1e-9 : 1e-6) * c.R; Itxt = st.dev === 'si' ? [sigOf(nA, 2), 'nA'] : [sigOf(nA, 2), 'µA']; }
+    $('p2m').innerHTML = meter('PSU', st.vs.toFixed(2), 'V', '#facc15') + meter('Voltmeter (across device)', sigOf(V, 3), 'V') + meter('Ammeter', Itxt[0], Itxt[1]);
+  },
+  graph() { const g = k => num(R('P2', k)); if ($('p2g')) $('p2g').innerHTML = plotSVG([{ pts: this.rb.map((v, i) => [g('b' + i + 'v'), g('b' + i + 'i')]), col: '#7c3aed', lbl: 'Zener (reverse)' }], { xmax: 8, ymax: 30, xl: 'V_Z (V)', yl: 'I_Z (mA)' }); },
+  table() {
+    return `<h4>A · Reverse leakage current</h4><table class="tt"><thead><tr><th>V<sub>S</sub> (V)</th><th>Silicon (nA)</th><th>Germanium (µA)</th></tr></thead><tbody>${this.ra.map((v, i) => `<tr><td>${v}</td><td data-c="P2:a${i}s">${inp('P2', 'a' + i + 's')}</td><td data-c="P2:a${i}g">${inp('P2', 'a' + i + 'g')}</td></tr>`).join('')}</tbody></table>
+      <h4>B · Zener diode</h4><table class="tt"><thead><tr><th>V<sub>S</sub> (V)</th><th>V<sub>Z</sub> (V)</th><th>I<sub>Z</sub> (mA)</th></tr></thead><tbody>${this.rb.map((v, i) => `<tr><td>${v}</td><td data-c="P2:b${i}v">${inp('P2', 'b' + i + 'v')}</td><td data-c="P2:b${i}i">${inp('P2', 'b' + i + 'i')}</td></tr>`).join('')}</tbody></table>
+      <h4>C · Calculations at V<sub>S</sub> = 15 V</h4><table class="tt"><tbody><tr><td>Resistor current (V<sub>S</sub> − V<sub>Z</sub>) ÷ R (mA)</td><td data-c="P2:ir">${inp('P2', 'ir')}</td></tr><tr><td>Zener power P = V<sub>Z</sub> × I<sub>Z</sub> (mW)</td><td data-c="P2:pw">${inp('P2', 'pw')}</td></tr><tr><td>Zener (breakdown) voltage from your graph (V)</td><td data-c="P2:vz">${inp('P2', 'vz')}</td></tr></tbody></table>`;
+  },
+  check() {
+    const out = {}, g = k => num(R('P2', k)), c = this.c;
+    this.ra.forEach((v, i) => { out['a' + i + 's'] = within(g('a' + i + 's'), this.leak('si', v), 0.03) || within(g('a' + i + 's'), this.leak('si', v), 0.006, false); out['a' + i + 'g'] = within(g('a' + i + 'g'), this.leak('ge', v), 0.03) || within(g('a' + i + 'g'), this.leak('ge', v), 0.006, false); });
+    this.rb.forEach((v, i) => { const z = this.zen(v); out['b' + i + 'v'] = within(g('b' + i + 'v'), z.V, 0.006, false); out['b' + i + 'i'] = within(g('b' + i + 'i'), z.I * 1e3, 0.006, false) || within(g('b' + i + 'i'), z.I * 1e3, 0.02); });
+    const z15 = this.zen(15), vz = g('b6v') ?? z15.V, iz = g('b6i') ?? z15.I * 1e3;
+    out.ir = within(g('ir'), (15 - vz) / c.R * 1e3, 0.02) && within(g('ir'), z15.I * 1e3, 0.03);
+    out.pw = within(g('pw'), vz * iz, 0.02) && within(g('pw'), z15.V * z15.I * 1e3, 0.04);
+    out.vz = within(g('vz'), c.vz, 0.04);
+    return out;
+  },
+  qs: [['Why is the reverse current so small, and why is it larger for germanium?', 'In reverse bias the depletion layer widens and the majority carriers are pulled away from the junction, so only minority carriers can cross. Germanium has a smaller band gap, so more bonds break at room temperature, giving more minority carriers and a larger leakage current (µA rather than nA).'],
+    ['From table B, how much did V<sub>Z</sub> change between V<sub>S</sub> = 8 V and 15 V? Explain why a Zener can be used as a voltage stabiliser.', 'Only a small fraction of a volt, while the supply nearly doubled. Once in breakdown, the Zener current changes to take up the extra supply voltage across R, but the Zener voltage stays almost constant, so a load across the Zener sees a steady voltage.'],
+    ['What would happen to an ordinary diode if it were reverse biased beyond its breakdown voltage with no series resistor?', 'The reverse current would rise sharply with nothing to limit it, so the power (V × I) would overheat and destroy the junction. Ordinary diodes are rated (PIV) so they are never taken to breakdown.']]
+};
+/* ---------- P3 temperature ---------- */
+PR.P3 = {
+  title: 'P3 · Effect of temperature on a conductor and a semiconductor',
+  aim: 'Measure how the resistance of a copper coil and a semiconductor element change with temperature, and compare their temperature coefficients.',
+  equip: ['Temperature-controlled oven (or water bath) with thermometer', 'Copper wire coil', 'Semiconductor element (silicon NTC thermistor)', 'Two digital ohmmeters'],
+  method: ['Set the oven to 20 °C. Wait for the thermometer to settle, then record both resistances.', 'Repeat at 40, 60, 80 and 100 °C.', 'Calculate the percentage change in each resistance from 20 °C to 100 °C: (R<sub>100</sub> − R<sub>20</sub>) ÷ R<sub>20</sub> × 100. A fall is negative.', 'Calculate the temperature coefficient of copper: α = (R<sub>100</sub> − R<sub>20</sub>) ÷ (R<sub>20</sub> × 80).', 'Decide which material has a negative temperature coefficient.'],
+  rows: [20, 40, 60, 80, 100],
+  bench: `<p>Bench version with a kettle or beaker of water:</p><ul><li>A coil of thin enamelled copper wire (several metres, so R is a few ohms) and a 10 kΩ NTC thermistor, each sealed in a plastic bag or with heat-shrink so the water doesn't touch the leads.</li><li>Place both in a beaker with a thermometer. Add hot water a little at a time and stir.</li><li>Read both ohmmeters at each temperature. Use the meter's 200 Ω range for the copper coil.</li></ul><div class="warn">Hot water scalds. Don't use mains-powered heaters in the beaker. Mop spills straight away and keep water away from the meters.</div>`,
+  setup(r) { return { rc: 9 + r() * 3, a: 0.00390 + r() * 0.00006, rt: 8 + r() * 4, B: 3400 + r() * 500 }; },
+  st: { T: 20, shown: 20, t0: 0 },
+  Rc(T) { return this.c.rc * (1 + this.c.a * (T - 20)); },
+  Rt(T) { return this.c.rt * Math.exp(this.c.B * (1 / (T + 273.15) - 1 / 293.15)); },
+  ui() {
+    return `<div class="card"><h3 style="margin-top:0">Oven</h3><div class="row"><span class="hint">Set temperature:</span>${this.rows.map(t => `<button class="btn sm" data-t3="${t}">${t} °C</button>`).join('')}</div>
+      <svg id="p3o" viewBox="0 0 460 180" style="width:100%;height:auto;display:block;margin-top:8px"></svg>
+      <div class="row" style="margin-top:8px" id="p3m"></div><p class="hint" id="p3h"></p></div>
+      <div class="card"><h3 style="margin-top:0">Your graph: resistance ÷ resistance at 20 °C</h3><div id="p3g"></div></div>`;
+  },
+  mount() { const me = this, st = me.st; document.querySelectorAll('[data-t3]').forEach(b => b.onclick = () => { st.T = +b.dataset.t3; me.anim(); }); st.shown = st.T; me.draw(); me.graph(); },
+  anim() { const st = this.st, me = this; clearInterval(st.t0); st.t0 = setInterval(() => { if (!$('p3o')) { clearInterval(st.t0); return; } const d = st.T - st.shown; if (Math.abs(d) < 0.15) { st.shown = st.T; clearInterval(st.t0); } else st.shown += d * 0.18; me.draw(); }, 60); },
+  draw() {
+    const st = this.st, Tn = st.shown, settled = Math.abs(st.T - Tn) < 0.15;
+    let s = `<rect x="20" y="20" width="300" height="140" rx="10" fill="var(--sub)" stroke="var(--ink)" stroke-width="2"/><rect x="34" y="34" width="272" height="112" rx="6" fill="rgba(239,68,68,${Math.min(0.5, (Tn - 20) / 160)})"/>`;
+    s += `<path d="M70,90 q8,-18 16,0 q8,18 16,0 q8,-18 16,0 q8,18 16,0 q8,-18 16,0" fill="none" stroke="#b45309" stroke-width="4"/>` + T(110, 126, 'copper coil', { s: 11 });
+    s += `<rect x="200" y="78" width="60" height="24" rx="12" fill="#334155"/>` + T(230, 126, 'thermistor', { s: 11 });
+    s += `<rect x="370" y="20" width="16" height="130" rx="8" fill="var(--panel)" stroke="var(--ink)"/><rect x="373" y="${148 - (Tn + 10) / 120 * 125}" width="10" height="${(Tn + 10) / 120 * 125}" fill="#ef4444"/><circle cx="378" cy="156" r="12" fill="#ef4444"/>` + T(400, 90, Tn.toFixed(1) + ' °C', { a: 'start', s: 15 });
+    $('p3o').innerHTML = s;
+    $('p3m').innerHTML = meter('Ohmmeter 1 · copper coil', sigOf(this.Rc(Tn), 2), 'Ω') + meter('Ohmmeter 2 · semiconductor', sigOf(this.Rt(Tn), 3), 'kΩ');
+    $('p3h').textContent = settled ? 'Temperature steady: take your readings.' : 'Heating or cooling, wait for it to settle…';
+  },
+  graph() { const g = k => num(R('P3', k)), c0 = g('0c'), t0 = g('0t'); if ($('p3g')) $('p3g').innerHTML = plotSVG([{ pts: this.rows.map((t, i) => [t, c0 && g(i + 'c') != null ? g(i + 'c') / c0 : null]), col: '#b45309', lbl: 'copper' }, { pts: this.rows.map((t, i) => [t, t0 && g(i + 't') != null ? g(i + 't') / t0 : null]), col: '#0891b2', lbl: 'semiconductor' }], { xmax: 100, ymax: 1.5, xl: 'temperature (°C)', yl: 'R ÷ R20' }); },
+  table() {
+    return `<table class="tt"><thead><tr><th>Temperature (°C)</th><th>Copper R (Ω)</th><th>Semiconductor R (kΩ)</th></tr></thead><tbody>${this.rows.map((t, i) => `<tr><td>${t}</td><td data-c="P3:${i}c">${inp('P3', i + 'c')}</td><td data-c="P3:${i}t">${inp('P3', i + 't')}</td></tr>`).join('')}</tbody></table>
+      <h4>Calculations</h4><table class="tt"><tbody><tr><td>Copper: % change 20 → 100 °C</td><td data-c="P3:pc">${inp('P3', 'pc')}</td></tr><tr><td>Semiconductor: % change 20 → 100 °C</td><td data-c="P3:pt">${inp('P3', 'pt')}</td></tr><tr><td>Copper temperature coefficient α (per °C)</td><td data-c="P3:al">${inp('P3', 'al', 90)}</td></tr><tr><td>Negative temperature coefficient?</td><td data-c="P3:ng">${sel('P3', 'ng', ['copper', 'semiconductor', 'both', 'neither'], 130)}</td></tr></tbody></table>`;
+  },
+  check() {
+    const out = {}, g = k => num(R('P3', k));
+    this.rows.forEach((t, i) => { out[i + 'c'] = within(g(i + 'c'), this.Rc(t), 0.006); out[i + 't'] = within(g(i + 't'), this.Rt(t), 0.006); });
+    const c20 = g('0c') ?? this.Rc(20), c100 = g('4c') ?? this.Rc(100), t20 = g('0t') ?? this.Rt(20), t100 = g('4t') ?? this.Rt(100);
+    out.pc = within(g('pc'), (c100 - c20) / c20 * 100, 0.03) && within(g('pc'), (this.Rc(100) / this.Rc(20) - 1) * 100, 0.06);
+    out.pt = within(g('pt'), (t100 - t20) / t20 * 100, 0.02) && within(g('pt'), (this.Rt(100) / this.Rt(20) - 1) * 100, 0.04);
+    out.al = within(g('al'), (c100 - c20) / (c20 * 80), 0.04) && within(g('al'), this.c.a, 0.06);
+    out.ng = R('P3', 'ng') === 'semiconductor';
+    return out;
+  },
+  qs: [['Explain, in terms of electrons, why the copper coil\'s resistance rose with temperature.', 'Copper already has a huge number of free electrons, and heating doesn\'t add many more. The atoms vibrate more, so the drifting electrons collide with them more often, which increases the resistance (positive temperature coefficient).'],
+    ['Explain why the semiconductor\'s resistance fell.', 'Heat gives electrons in the covalent bonds enough energy to break free, creating more electron-hole pairs. More free charge carriers means lower resistance, which outweighs the extra vibration (negative temperature coefficient).'],
+    ['Why is this important when designing transistor and diode circuits? Give one way of dealing with it.', 'As a semiconductor device warms, its leakage current rises and its resistance falls, so more current flows, which heats it more (thermal runaway). Designers use heatsinks, emitter resistors / negative feedback and stable bias circuits, and silicon rather than germanium.']]
+};
+PIDS.push('P1', 'P2', 'P3');
+
+/* ================= 7 · EXAM PRACTICE ================= */
+on('exSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; $('exSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ['lat', 'lab', 'wr'].forEach(k => $('ex' + k[0].toUpperCase() + k.slice(1)).hidden = k !== b.dataset.x); });
+/* ---- lattice drawing ---- */
+function latSVG(o) {
+  /* o: {host, dop, feat:'e'|'h'|'0'|'', step (1-5), labels:bool} */
+  const step = o.step ?? 5, P = (i, j) => [90 + j * 120, 80 + i * 110], dopd = step >= 3 && o.dop;
+  let s = '';
+  if (step >= 2) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const [x, y] = P(i, j);
+    [[0, 1], [1, 0]].forEach(([di, dj]) => { if (i + di > 2 || j + dj > 2) return; const [x2, y2] = P(i + di, j + dj), h = di === 0, ox = h ? 0 : 6, oy = h ? 6 : 0; s += `<line x1="${x - ox}" y1="${y - oy}" x2="${x2 - ox}" y2="${y2 - oy}" stroke="var(--line)" stroke-width="2.5"/><line x1="${x + ox}" y1="${y + oy}" x2="${x2 + ox}" y2="${y2 + oy}" stroke="var(--line)" stroke-width="2.5"/>`;
+      const mx = (x + x2) / 2, my = (y + y2) / 2, holeBond = dopd && step >= 4 && o.feat === 'h' && i === 1 && j === 1 && h && dj === 1;
+      s += `<circle cx="${mx - ox}" cy="${my - oy}" r="5.5" fill="${COL.e}"/>` + (holeBond ? `<circle cx="${mx + ox}" cy="${my + oy}" r="7" fill="var(--panel)" stroke="${COL.h}" stroke-width="3"/>` : `<circle cx="${mx + ox}" cy="${my + oy}" r="5.5" fill="${COL.e}"/>`); });
+    // outer stubs
+    if (j === 0) s += `<line x1="${x - 55}" y1="${y}" x2="${x - 26}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`; if (j === 2) s += `<line x1="${x + 26}" y1="${y}" x2="${x + 55}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`;
+    if (i === 0) s += `<line x1="${x}" y1="${y - 50}" x2="${x}" y2="${y - 26}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`; if (i === 2) s += `<line x1="${x}" y1="${y + 26}" x2="${x}" y2="${y + 50}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`;
+  }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const [x, y] = P(i, j), c = i === 1 && j === 1 && dopd, lbl = c ? o.dop : (o.host || '?');
+    const v = c ? (DOP[o.dop] || (ELS[o.dop] ? ELS[o.dop].sh.slice(-1)[0] : '')) : '';
+    s += `<circle cx="${x}" cy="${y}" r="25" fill="${c ? (DOP[o.dop] === 5 ? '#dbeafe' : DOP[o.dop] === 3 ? '#fef3c7' : '#fde2e2') : 'var(--panel)'}" stroke="var(--ink)" stroke-width="${c ? 3 : 1.6}"/>` + T(x, y + 5, lbl, { s: 15 });
+  }
+  if (dopd && step >= 4 && o.feat === 'e') { s += `<circle cx="238" cy="160" r="8" fill="${COL.e}" stroke="#fff" stroke-width="2"/>`; if (step >= 5) s += `<path d="M246,156 L400,128" stroke="var(--bad)" stroke-width="1.5"/>` + T(404, 126, 'spare (free)', { a: 'start', s: 12, c: 'var(--bad)' }) + T(404, 141, 'electron', { a: 'start', s: 12, c: 'var(--bad)' }); }
+  if (dopd && step >= 4 && o.feat === 'h' && step >= 5) s += `<path d="M276,200 L400,250" stroke="var(--bad)" stroke-width="1.5"/>` + T(404, 250, 'hole (bond', { a: 'start', s: 12, c: 'var(--bad)' }) + T(404, 265, 'missing an', { a: 'start', s: 12, c: 'var(--bad)' }) + T(404, 280, 'electron)', { a: 'start', s: 12, c: 'var(--bad)' });
+  if (step >= 5 && o.labels !== false) { s += `<path d="M60,48 L40,20" stroke="var(--mute)"/>` + T(40, 14, `${o.host || 'host'} atom (valency 4)`, { a: 'start', s: 11, c: 'var(--mute)' }) + `<path d="M150,195 L120,262" stroke="var(--mute)"/>` + T(118, 276, 'covalent bond (shared pair)', { a: 'middle', s: 11, c: 'var(--mute)' }); if (dopd) s += T(210, 370, `${o.dop}: ${{ 5: 'valency 5, donor impurity → n-type', 3: 'valency 3, acceptor impurity → p-type' }[DOP[o.dop]] || 'valency ' + (ELS[o.dop] ? ELS[o.dop].sh.slice(-1)[0] : '?')}`, { s: 12 }); }
+  return s;
+}
+/* ---- builder ---- */
+let ltTask = 'n';
+const LTB = { n: 'Build a section of a <b>silicon or germanium</b> crystal doped to make <b>n-type</b> material. Choose the host, the impurity at the centre, its valency and the extra feature it creates, then name it.', p: 'Build a section of a <b>silicon or germanium</b> crystal doped to make <b>p-type</b> material. Choose the host, the impurity at the centre, its valency and the extra feature it creates, then name it.' };
+function ltRender() { $('ltBrief').innerHTML = LTB[ltTask]; $('ltSvg').innerHTML = latSVG({ host: $('ltHost').value, dop: $('ltDop').value, feat: $('ltFeat').value, step: 4, labels: false }); }
+['ltHost', 'ltDop', 'ltFeat', 'ltVal', 'ltName', 'ltMaj'].forEach(id => on(id, 'change', () => { $('ltMsg').innerHTML = ''; ltRender(); }));
+on('ltTask', 'click', e => { const b = e.target.closest('button'); if (!b) return; ltTask = b.dataset.t; $('ltTask').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ['ltHost', 'ltDop', 'ltFeat', 'ltVal', 'ltName', 'ltMaj'].forEach(id => $(id).value = ''); $('ltMsg').innerHTML = ''; ltRender(); });
+on('ltChk', 'click', () => {
+  const h = $('ltHost').value, d = $('ltDop').value, v = $('ltVal').value, f = $('ltFeat').value, nm = $('ltName').value, mj = $('ltMaj').value, n = ltTask === 'n', bad = [];
+  if (!['Si', 'Ge'].includes(h)) bad.push('Host: use silicon or germanium (valency 4). ' + (h === 'Cu' ? 'Copper is a conductor, not a semiconductor.' : h === 'C' ? 'Carbon has valency 4 but is not used as a semiconductor host here.' : ''));
+  const okD = n ? ['P', 'As', 'Sb'] : ['B', 'Al', 'Ga', 'In'];
+  if (!okD.includes(d)) bad.push(`Impurity: ${n ? 'n-type needs a valency 5 (pentavalent) atom: phosphorus, arsenic or antimony.' : 'p-type needs a valency 3 (trivalent) atom: boron, aluminium, gallium or indium.'}`);
+  if (v !== (n ? '5' : '3')) bad.push(`Valency: ${n ? 'the donor has 5 valence electrons.' : 'the acceptor has 3 valence electrons.'}`);
+  if (f !== (n ? 'e' : 'h')) bad.push(n ? 'Feature: 4 of the 5 electrons bond with neighbours. The 5th is spare and free to move.' : 'Feature: only 3 electrons to share, so one bond is missing an electron. That gap is a hole.');
+  if (nm !== (n ? 'donor' : 'acceptor')) bad.push(n ? 'Name: it donates a free electron, so it is a donor.' : 'Name: it accepts an electron to fill its hole, so it is an acceptor.');
+  if (mj !== (n ? 'electrons' : 'holes')) bad.push(`Majority carriers: ${n ? 'electrons' : 'holes'}.`);
+  $('ltMsg').innerHTML = bad.length ? `<div class="msg no"><b>${6 - bad.length} / 6 correct.</b><ul style="margin:6px 0 0;padding-left:20px">${bad.map(b => `<li>${b}</li>`).join('')}</ul></div>` : `<div class="msg ok"><b>6 / 6. That's a correct ${n ? 'donor (n-type)' : 'acceptor (p-type)'} lattice.</b> Now draw it on paper with labels, as in the guide.</div>`;
+  if (!bad.length) $('ltSvg').innerHTML = latSVG({ host: h, dop: d, feat: f, step: 5 });
+});
+/* ---- guide ---- */
+let lgStep = 1, lgType = 'n';
+const LG_TXT = ['Draw a 3 × 3 grid of host atoms (silicon or germanium). Leave room between them.', 'Join each atom to its neighbours with a pair of lines: a covalent bond. Put two electrons on each bond, one from each atom. Each atom has 4 bonds, so it shares all 4 valence electrons.', 'Replace the centre atom with the impurity. Donor: phosphorus, arsenic or antimony (valency 5). Acceptor: boron, aluminium, gallium or indium (valency 3).', '', 'Label it: host atom and valency, impurity and valency, covalent bond, and the spare electron or hole. Write donor / n-type or acceptor / p-type underneath.'];
+function lgRender() { const n = lgType === 'n'; $('ltGSvg').innerHTML = latSVG({ host: 'Si', dop: n ? 'As' : 'B', feat: n ? 'e' : 'h', step: lgStep }); $('ltStepN').textContent = `Step ${lgStep} of 5`; $('ltGTxt').innerHTML = lgStep === 4 ? (n ? 'Arsenic has 5 valence electrons. Four bond with the neighbouring silicon atoms. Draw the <b>fifth</b> one on its own, loosely held: it is free to move and carry current.' : 'Boron has only 3 valence electrons, so one of its 4 bonds is short of an electron. Draw that bond with one electron and an empty circle: the <b>hole</b>.') : LG_TXT[lgStep - 1]; }
+on('ltNext', 'click', () => { lgStep = Math.min(5, lgStep + 1); lgRender(); }); on('ltPrev', 'click', () => { lgStep = Math.max(1, lgStep - 1); lgRender(); });
+on('ltGuide', 'click', e => { const b = e.target.closest('button'); if (!b) return; lgType = b.dataset.g; $('ltGuide').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); lgRender(); });
+on('ltPrint', 'click', () => {
+  const grid = t => `<div style="border:1px solid #888;border-radius:8px;padding:10px;margin:10px 0;page-break-inside:avoid"><b>${t}</b><svg viewBox="0 0 420 340" style="width:100%;height:300px">${[0, 1, 2].map(i => [0, 1, 2].map(j => `<circle cx="${90 + j * 120}" cy="${70 + i * 110}" r="25" fill="none" stroke="#bbb" stroke-dasharray="4 4"/>`).join('')).join('')}</svg><p>Impurity: ______________ Valency: ____ Name (donor / acceptor): ______________ Majority carriers: ______________</p></div>`;
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-012 Analogue Electronics</div><div style="text-align:right">Lattice drawing practice</div></div><p>Name: ______________________ Date: __________</p><p>Draw the bonds, electrons, impurity atom and the spare electron or hole. Label everything.</p>${grid('1 · n-type (donor) lattice')}${grid('2 · p-type (acceptor) lattice')}`;
+  window.print();
+});
+/* ---- junction labelling ---- */
+const LB = {
+  f: { bank: ['p-type', 'n-type', 'Depletion layer (narrow)', 'Depletion layer (wide)', '+', '−', 'Large forward current', 'Very small leakage current', 'Anode', 'Cathode'], z: { pz: 'p-type', nz: 'n-type', dz: 'Depletion layer (narrow)', lt: '+', rt: '−', cz: 'Large forward current', an: 'Anode', ca: 'Cathode' }, w: 10 },
+  r: { bank: ['p-type', 'n-type', 'Depletion layer (narrow)', 'Depletion layer (wide)', '+', '−', 'Large forward current', 'Very small leakage current', 'Anode', 'Cathode'], z: { pz: 'p-type', nz: 'n-type', dz: 'Depletion layer (wide)', lt: '−', rt: '+', cz: 'Very small leakage current', an: 'Anode', ca: 'Cathode' }, w: 60 },
+  z: { bank: ['p-type', 'n-type', 'Depletion layer', 'Barrier potential ≈ 0.7 V (Si)', '− ions (acceptors)', '+ ions (donors)', 'Holes (majority)', 'Electrons (majority)', 'Large forward current'], z: { pz: 'Holes (majority)', nz: 'Electrons (majority)', dz: 'Depletion layer', iL: '− ions (acceptors)', iR: '+ ions (donors)', bp: 'Barrier potential ≈ 0.7 V (Si)', an: 'p-type', ca: 'n-type' }, w: 34 }
+};
+let lbD = 'f', lbPick = null, lbFill = {}, lbShowAns = false;
+const LBZ = { pz: [70, 120, 150, 36], nz: [400, 120, 150, 36], dz: [235, 40, 150, 32], lt: [150, 268, 70, 30], rt: [400, 268, 70, 30], cz: [215, 222, 190, 30], an: [20, 60, 90, 30], ca: [510, 60, 90, 30], iL: [150, 190, 150, 30], iR: [320, 190, 150, 30], bp: [225, 278, 170, 30] };
+function lbRender() {
+  const D = LB[lbD], w = D.w;
+  $('lbBank').innerHTML = D.bank.map(t => `<button class="btn sm" data-lb="${esc(t)}" aria-pressed="${lbPick === t}" style="${lbPick === t ? 'outline:3px solid var(--teal)' : ''}">${t}</button>`).join('');
+  let s = `<rect x="110" y="90" width="200" height="110" fill="#fde2e2" stroke="var(--ink)"/><rect x="310" y="90" width="200" height="110" fill="#dbeafe" stroke="var(--ink)"/><rect x="${310 - w}" y="90" width="${2 * w}" height="110" fill="#94a3b8" opacity=".6"/>`;
+  const rr = rng(3); for (let i = 0; i < 14; i++) { s += `<circle cx="${120 + rr() * (180 - w)}" cy="${100 + rr() * 90}" r="5" fill="none" stroke="${COL.h}" stroke-width="2"/><circle cx="${500 - rr() * (180 - w)}" cy="${100 + rr() * 90}" r="4.5" fill="${COL.e}"/>`; }
+  if (lbD === 'z') for (let k = 0; k < 4; k++) s += T(296, 106 + k * 26, '−', { s: 14, c: COL.ion }) + T(324, 106 + k * 26, '+', { s: 14, c: COL.ion });
+  if (lbD !== 'z') { s += `<path d="M110,145 H40 V283 H150 M220,283 H400 M470,283 H580 V145 H510" fill="none" stroke="var(--wire)" stroke-width="2.5"/><line x1="${lbD === 'f' ? 290 : 330}" y1="268" x2="${lbD === 'f' ? 290 : 330}" y2="298" stroke="var(--ink)" stroke-width="3"/><line x1="${lbD === 'f' ? 330 : 290}" y1="274" x2="${lbD === 'f' ? 330 : 290}" y2="292" stroke="var(--ink)" stroke-width="6"/>`; s += `<path d="M${lbD === 'f' ? 270 : 350},248 h${lbD === 'f' ? 80 : -80} m${lbD === 'f' ? -10 : 10},-6 l${lbD === 'f' ? 10 : -10},6 l${lbD === 'f' ? -10 : 10},6" stroke="#f97316" stroke-width="${lbD === 'f' ? 3 : 1}" fill="none" ${lbD === 'f' ? '' : 'stroke-dasharray="3 3"'}/>`; }
+  else s += `<path d="M110,145 H60 M510,145 H560" stroke="var(--wire)" stroke-width="2.5"/>` + T(310, 240, 'no external supply', { s: 11, c: 'var(--mute)' });
+  Object.keys(D.z).forEach(z => { const [x, y, ww, hh] = LBZ[z], v = lbShowAns ? D.z[z] : lbFill[z], res = lbFill.__checked && !lbShowAns ? (lbFill[z] === D.z[z] ? 'ok' : 'bad') : ''; s += `<g data-z="${z}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="6" fill="${res === 'ok' ? 'light-dark(#dcfce7,#12351f)' : res === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : 'var(--panel)'}" stroke="${v ? 'var(--teal)' : 'var(--mute)'}" stroke-width="1.6" ${v ? '' : 'stroke-dasharray="5 4"'}/>${T(x + ww / 2, y + hh / 2 + 4, v || '?', { s: v && v.length > 18 ? 10 : 11.5, c: v ? 'var(--ink)' : 'var(--mute)' })}</g>`; });
+  $('lbSvg').innerHTML = s;
+}
+on('lbBank', 'click', e => { const b = e.target.closest('[data-lb]'); if (!b) return; lbPick = b.dataset.lb; lbRender(); });
+on('lbSvg', 'click', e => { const g = e.target.closest('[data-z]'); if (!g) return; const z = g.dataset.z; delete lbFill.__checked; lbShowAns = false; if (lbPick) lbFill[z] = lbPick; else delete lbFill[z]; lbRender(); $('lbMsg').innerHTML = ''; });
+on('lbSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; lbD = b.dataset.d; lbFill = {}; lbPick = null; lbShowAns = false; $('lbSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('lbMsg').innerHTML = ''; lbRender(); });
+on('lbClr', 'click', () => { lbFill = {}; lbShowAns = false; $('lbMsg').innerHTML = ''; lbRender(); });
+on('lbShow', 'click', () => { lbShowAns = !lbShowAns; lbRender(); });
+on('lbChk', 'click', () => { const D = LB[lbD], keys = Object.keys(D.z), ok = keys.filter(k => lbFill[k] === D.z[k]).length; lbFill.__checked = true; lbShowAns = false; lbRender(); $('lbMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct.</b> ${ok === keys.length ? 'Now try the other diagrams, then draw them from memory.' : lbD === 'r' ? 'Reverse bias: + goes to the n side (cathode), and the depletion layer widens.' : lbD === 'f' ? 'Forward bias: + goes to the p side (anode), and the depletion layer narrows.' : 'Remember the ions left in the depletion layer: − on the p side, + on the n side.'}</div>`; });
+/* ---- written questions ---- */
+const WQ = [
+  { id: 'w1', m: 4, q: 'Name <b>two</b> impurities that could be added to silicon to make <b>n-type</b> material. State their valency and explain why the material then has free electrons.', pts: ['Names one correct donor: phosphorus, arsenic or antimony', 'Names a second correct donor', 'States valency 5 (pentavalent)', 'Explains that 4 electrons form covalent bonds and the 5th is spare / free to move'], model: 'Phosphorus and arsenic (or antimony). They have a valency of 5. When one sits in the silicon lattice, four of its valence electrons form covalent bonds with the four neighbouring silicon atoms. The fifth electron has no bond to join, so it is only loosely held and becomes a free electron. Electrons are the majority carriers, so the material is n-type. The impurity is called a donor.', fig: () => latSVG({ host: 'Si', dop: 'P', feat: 'e', step: 5 }) },
+  { id: 'w2', m: 4, q: 'Name <b>two</b> impurities used to make <b>p-type</b> germanium. State their valency and explain how holes are produced.', pts: ['Names one correct acceptor: boron, aluminium, gallium or indium', 'Names a second correct acceptor', 'States valency 3 (trivalent)', 'Explains that only 3 bonds are completed, leaving one bond short of an electron (a hole)'], model: 'Gallium and indium (or boron, aluminium). They have a valency of 3. In the germanium lattice each one can only complete three of its four covalent bonds. The fourth bond is missing an electron: this gap is a hole, which behaves as a positive charge carrier. Holes are the majority carriers, so the material is p-type. The impurity is called an acceptor because it accepts an electron to fill the hole.', fig: () => latSVG({ host: 'Ge', dop: 'Ga', feat: 'h', step: 5 }) },
+  { id: 'w3', m: 3, q: 'Sketch a section of a silicon crystal lattice containing <b>one antimony atom</b>. Label the covalent bonds and the extra electron.', pts: ['Silicon atoms with 4 covalent bonds (shared pairs) each', 'Antimony at the centre, shown as valency 5', 'Spare electron drawn and labelled'], model: 'Draw a 3 × 3 grid of Si atoms joined by shared electron pairs, with Sb in the centre. Four of antimony\'s five electrons bond; draw the fifth separately and label it "free electron". Label it a donor impurity giving n-type material.', fig: () => latSVG({ host: 'Si', dop: 'Sb', feat: 'e', step: 5 }) },
+  { id: 'w4', m: 3, q: 'Sketch a section of a silicon lattice containing <b>one aluminium atom</b>. Label the hole.', pts: ['Silicon atoms with shared-pair covalent bonds', 'Aluminium at the centre, shown as valency 3', 'One bond with a missing electron, labelled as a hole'], model: 'Draw the silicon lattice with Al at the centre. Three of its bonds are complete; draw the fourth with only one electron and a circle for the missing one, labelled "hole". Label it an acceptor impurity giving p-type material.', fig: () => latSVG({ host: 'Si', dop: 'Al', feat: 'h', step: 5 }) },
+  { id: 'w5', m: 4, q: 'With the aid of a diagram, explain how the <b>depletion layer</b> forms when p-type and n-type material are joined, with no supply connected.', pts: ['Electrons diffuse from n to p (and holes from p to n) across the junction', 'They recombine, leaving a region with no free carriers: the depletion layer', 'Fixed ions remain: negative on the p side, positive on the n side', 'This creates a barrier potential, about 0.7 V for silicon (0.3 V germanium)'], model: 'Near the junction, free electrons from the n side diffuse across and fill holes on the p side (recombination). This leaves a thin region with no free carriers: the depletion layer. The atoms left behind are charged ions: the acceptors on the p side become negative ions and the donors on the n side become positive ions. Their charge forms a barrier potential (about 0.7 V in silicon, 0.3 V in germanium) that stops further diffusion.', fig: 'z' },
+  { id: 'w6', m: 4, q: 'With the aid of a diagram, explain what happens when a silicon PN junction is <b>forward biased</b>.', pts: ['Diagram: + of supply to p (anode), − to n (cathode)', 'Majority carriers are pushed towards the junction, so the depletion layer narrows', 'Once the supply exceeds the barrier potential (about 0.7 V) the layer collapses', 'A large current flows (limited by a series resistor), with about 0.7 V across the diode'], model: 'The positive terminal is connected to the p side (anode) and the negative to the n side (cathode). Holes are repelled from the + terminal and electrons from the − terminal, so both are pushed towards the junction and the depletion layer narrows. When the applied voltage exceeds the barrier potential (about 0.6 to 0.7 V for silicon), the depletion layer collapses and carriers cross freely: a large forward current flows. The voltage across the diode stays at about 0.7 V, so a series resistor is needed to limit the current.', fig: 'f' },
+  { id: 'w7', m: 4, q: 'With the aid of a diagram, explain the behaviour of a PN junction when <b>reverse biased</b>. Mention what happens if the reverse voltage is too high.', pts: ['Diagram: + of supply to n (cathode), − to p (anode)', 'Majority carriers are pulled away from the junction, so the depletion layer widens', 'Only a tiny leakage current flows (minority carriers): nA for Si, µA for Ge', 'Above the breakdown voltage the current rises sharply (avalanche / Zener breakdown)'], model: 'The positive terminal is connected to the n side and the negative to the p side. Electrons are attracted towards the + terminal and holes towards the − terminal, away from the junction, so the depletion layer widens and the barrier increases. Almost no current flows: only a very small leakage current carried by minority carriers (nanoamps in silicon, microamps in germanium). If the reverse voltage exceeds the breakdown voltage, the current rises suddenly and can destroy an ordinary diode. Zener diodes are designed to work in this region.', fig: 'r' },
+  { id: 'w8', m: 2, q: 'State the majority and minority carriers in n-type and in p-type material.', pts: ['n-type: majority electrons, minority holes', 'p-type: majority holes, minority electrons'], model: 'n-type: electrons are the majority carriers and holes the minority carriers. p-type: holes are the majority carriers and electrons the minority carriers.' }
+];
+let WR = store.get('wr') || {}, wrCur = 'w1';
+function figSVG(d) { const save = [lbD, lbFill, lbShowAns]; lbD = d; lbShowAns = true; lbRender(); const s = $('lbSvg').innerHTML; [lbD, lbFill, lbShowAns] = save; lbRender(); return `<svg viewBox="0 0 620 330" style="width:100%;height:auto">${s}</svg>`; }
+function wrRender() {
+  $('wrSeg').innerHTML = WQ.map((w, i) => `<button data-w="${w.id}" aria-pressed="${w.id === wrCur}">${WR[w.id] && WR[w.id].sc != null ? '✓ ' : ''}Q${i + 1} <small>(${w.m})</small></button>`).join('');
+  const w = WQ.find(x => x.id === wrCur), st = WR[w.id] || {};
+  $('wrBody').innerHTML = `<h2 style="margin-top:12px">${w.q} <span class="chip">${w.m} marks</span></h2><textarea id="wrTxt" rows="8" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)" placeholder="Write your answer here. Do the diagram on paper.">${esc(st.t || '')}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="wrMark">Mark my answer</button></div>
+    <div id="wrMk" ${st.open ? '' : 'hidden'}><h3>Tick each point your answer makes clearly</h3>${w.pts.map((p, i) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-pt="${i}" ${(st.ck || [])[i] ? 'checked' : ''}> <span>${p}</span></label>`).join('')}
+      <p id="wrSc"></p><details open><summary><b>Model answer</b></summary><p>${w.model}</p>${w.fig ? (typeof w.fig === 'string' ? figSVG(w.fig) : `<svg viewBox="0 0 520 380" style="width:100%;max-width:520px;height:auto">${w.fig()}</svg>`) : ''}</details></div>`;
+  wrScore();
+  $('wrTxt').oninput = () => { (WR[w.id] = WR[w.id] || {}).t = $('wrTxt').value; store.set('wr', WR); };
+  $('wrMark').onclick = () => { (WR[w.id] = WR[w.id] || {}).open = true; store.set('wr', WR); $('wrMk').hidden = false; wrScore(); };
+  $('wrMk').onchange = () => { const s = WR[w.id] = WR[w.id] || {}; s.ck = w.pts.map((p, i) => $('wrMk').querySelector(`[data-pt="${i}"]`).checked); s.sc = s.ck.filter(Boolean).length; store.set('wr', WR); wrScore(); };
+}
+function wrScore() { const w = WQ.find(x => x.id === wrCur), s = WR[w.id] || {}; if ($('wrSc')) $('wrSc').innerHTML = `<b>Self-mark: ${s.sc || 0} / ${w.m}</b>`; const tot = WQ.reduce((a, q) => a + q.m, 0), got = WQ.reduce((a, q) => a + ((WR[q.id] || {}).sc || 0), 0); $('wrProg').innerHTML = `<p>Self-marked total: <b>${got} / ${tot}</b></p><div class="qbar" style="height:8px;background:var(--sub);border-radius:4px"><div style="height:8px;border-radius:4px;background:var(--teal);width:${got / tot * 100}%"></div></div><p class="hint">Be honest: tick a point only if a marker could find it in your answer. Practising on paper with your tutor is the best preparation.</p>`; }
+on('wrSeg', 'click', e => { const b = e.target.closest('[data-w]'); if (!b) return; wrCur = b.dataset.w; wrRender(); });
+
+boot(() => { drawAtom(); newAtQ(); drawCur(); drawHole(); drawMat(); bandSVG(); drawTemp(); drawDop(); drawSort(); drawPN(); ltRender(); lgRender(); lbRender(); wrRender(); requestAnimationFrame(tick); });
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>
