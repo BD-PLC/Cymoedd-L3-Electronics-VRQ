@@ -459,7 +459,7 @@ const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
 /* ================= drawing helpers ================= */
 const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
 function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
-const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${t}</text>`;
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${typeof subT === 'function' ? subT(t) : t}</text>`;
 /* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
 function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
   let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
@@ -609,6 +609,135 @@ function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pC
 
 </script>
 <script>
+/* ================= QET3-012 shared toolkit ================= */
+const COL = { p: '#dc2626', n: '#64748b', e: '#2563eb', h: '#f59e0b', ion: '#7c3aed', ch1: '#facc15', ch2: '#22d3ee', ch3: '#f472b6' };
+const subT = t => String(t).replace(/([A-Za-zΔ])_([A-Za-z0-9]+)/g, '$1<tspan baseline-shift="sub" font-size="75%">$2</tspan>');
+const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" style="font:${o.w || 600} ${o.s || 12}px 'IBM Plex Sans',sans-serif;fill:${o.c || 'var(--ink)'}">${subT(t)}</text>`;
+const VT = 0.02585;
+const sigOf = (v, dp) => (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
+const meter = (lbl, val, unit, col = '#4ade80') => `<div style="background:#0b1416;border-radius:8px;padding:8px 10px;min-width:120px;flex:1"><div style="font:500 11px 'IBM Plex Sans',sans-serif;color:#8fb3ad">${lbl}</div><div style="font:600 22px 'IBM Plex Mono',monospace;color:${col}">${val}<small style="font-size:13px;margin-left:4px">${unit}</small></div></div>`;
+function solveSeries(Vs, R, Ifn) { let lo = Math.min(0, Vs) - 1, hi = Math.max(0, Vs) + 1; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (m + Ifn(m) * R > Vs) hi = m; else lo = m; } const V = (lo + hi) / 2; return { V, I: Ifn(V) }; }
+function bisect(f, lo, hi, n = 100) { let flo = f(lo); for (let k = 0; k < n; k++) { const m = (lo + hi) / 2, fm = f(m); if ((fm > 0) === (flo > 0)) { lo = m; flo = fm; } else hi = m; } return (lo + hi) / 2; }
+const par = (a, b) => a * b / (a + b);
+const fmtF = f => si(f, 'Hz');
+const fmtT = t => si(t, 's');
+/* ---------- simple x/y plot (linear or log x) ---------- */
+function plotSVG(series, o) {
+  const W = 500, H = 240, x0 = 52, x1 = 472, y0 = 20, y1 = 200, ymin = o.ymin || 0;
+  const lx = o.logx, X = v => lx ? x0 + (Math.log10(v) - Math.log10(o.xmin)) / (Math.log10(o.xmax) - Math.log10(o.xmin)) * (x1 - x0) : x0 + (v - (o.xmin || 0)) / (o.xmax - (o.xmin || 0)) * (x1 - x0), Y = v => y1 - (v - ymin) / (o.ymax - ymin) * (y1 - y0);
+  let s = `<rect width="${W}" height="${H}" fill="var(--panel)"/>`;
+  if (lx) { for (let d = Math.ceil(Math.log10(o.xmin)); d <= Math.log10(o.xmax) + 1e-9; d++) { s += `<line x1="${X(10 ** d)}" x2="${X(10 ** d)}" y1="${y0}" y2="${y1}" stroke="var(--grid)" stroke-width="1.2"/>` + T(X(10 ** d), y1 + 14, si(10 ** d, o.xu || ''), { s: 10, c: 'var(--mute)' }); for (let m = 2; m < 10; m++) if (10 ** d * m < o.xmax) s += `<line x1="${X(10 ** d * m)}" x2="${X(10 ** d * m)}" y1="${y0}" y2="${y1}" stroke="var(--grid)" stroke-width=".5"/>`; } }
+  else for (let i = 0; i <= 5; i++) { const xv = (o.xmin || 0) + (o.xmax - (o.xmin || 0)) * i / 5; s += `<line x1="${X(xv)}" x2="${X(xv)}" y1="${y0}" y2="${y1}" stroke="var(--grid)"/>` + T(X(xv), y1 + 14, +xv.toPrecision(3), { s: 10, c: 'var(--mute)' }); }
+  for (let i = 0; i <= 5; i++) { const yv = ymin + (o.ymax - ymin) * i / 5; s += `<line x1="${x0}" x2="${x1}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="var(--grid)"/>` + T(x0 - 6, Y(yv) + 4, +yv.toPrecision(3), { a: 'end', s: 10, c: 'var(--mute)' }); }
+  s += `<path d="M${x0},${y0} V${y1} H${x1}" fill="none" stroke="var(--ink)"/>` + T((x0 + x1) / 2, H - 6, o.xl, { s: 11 }) + `<text x="14" y="${(y0 + y1) / 2}" transform="rotate(-90 14 ${(y0 + y1) / 2})" text-anchor="middle" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${subT(o.yl)}</text>`;
+  (o.hlines || []).forEach(h => s += `<line x1="${x0}" x2="${x1}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.col || 'var(--bad)'}" stroke-dasharray="5 4"/>` + T(x1 - 2, Y(h.y) - 4, h.t || '', { a: 'end', s: 10, c: h.col || 'var(--bad)' }));
+  (o.vlines || []).forEach(h => s += `<line x1="${X(h.x)}" x2="${X(h.x)}" y1="${y0}" y2="${y1}" stroke="${h.col || 'var(--bad)'}" stroke-dasharray="5 4"/>` + T(X(h.x) + 3, y0 + 12, h.t || '', { a: 'start', s: 10, c: h.col || 'var(--bad)' }));
+  series.forEach((S, k) => {
+    const ok = ([x, y]) => x != null && y != null && isFinite(x) && isFinite(y) && (!lx || x > 0) && x >= (o.xmin || 0) * 0.999 && x <= o.xmax * 1.001 && y >= ymin - (o.ymax - ymin) * .05 && y <= o.ymax * 1.05;
+    const p = S.pts.filter(ok); if (S.sort !== false) p.sort((a, b) => a[0] - b[0]);
+    if (p.length > 1 && S.line !== false) s += `<polyline points="${p.map(([x, y]) => X(x).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ')}" fill="none" stroke="${S.col}" stroke-width="${S.w || 2}" ${S.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+    if (S.marks !== false) p.forEach(([x, y]) => s += `<path d="M${X(x) - 4},${Y(y) - 4} l8,8 M${X(x) + 4},${Y(y) - 4} l-8,8" stroke="${S.col}" stroke-width="2"/>`);
+    if (S.lbl) s += `<rect x="${x0 + 18 + k * (o.legW || 120)}" y="26" width="12" height="4" fill="${S.col}"/>` + T(x0 + 36 + k * (o.legW || 120), 32, S.lbl, { a: 'start', s: 11 });
+  });
+  if (o.dot) s += `<circle cx="${X(o.dot[0])}" cy="${Y(o.dot[1])}" r="6" fill="var(--bad)"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${s}</svg>`;
+}
+/* ---------- schematic symbols ---------- */
+const SW = 'var(--wire)';
+const SY = {
+  w: (...p) => `<polyline points="${p.join(' ')}" fill="none" stroke="${SW}" stroke-width="2"/>`,
+  dot: (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="${SW}"/>`,
+  Rh: (x, y, l, lbl, o = {}) => { const m = x + l / 2; return `<line x1="${x}" y1="${y}" x2="${m - 18}" y2="${y}" stroke="${SW}" stroke-width="2"/><rect x="${m - 18}" y="${y - 7}" width="36" height="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><line x1="${m + 18}" y1="${y}" x2="${x + l}" y2="${y}" stroke="${SW}" stroke-width="2"/>${o.var ? `<path d="M${m - 20},${y + 12} L${m + 20},${y - 12} m-6,-1 l6,1 l-1,6" stroke="var(--ink)" fill="none" stroke-width="1.5"/>` : ''}${lbl ? T(m, y - 11, lbl, { s: 11 }) : ''}`; },
+  Rv: (x, y, l, lbl, o = {}) => { const m = y + l / 2; return `<line x1="${x}" y1="${y}" x2="${x}" y2="${m - 18}" stroke="${SW}" stroke-width="2"/><rect x="${x - 7}" y="${m - 18}" width="14" height="36" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><line x1="${x}" y1="${m + 18}" x2="${x}" y2="${y + l}" stroke="${SW}" stroke-width="2"/>${o.var ? `<path d="M${x - 14},${m + 16} L${x + 14},${m - 16} m-6,0 l6,0 l0,6" stroke="var(--ink)" fill="none" stroke-width="1.5"/>` : ''}${lbl ? T(x + (o.left ? -12 : 12), m + 4, lbl, { a: o.left ? 'end' : 'start', s: 11 }) : ''}`; },
+  Cv: (x, y, l, lbl, o = {}) => { const m = y + l / 2; return `<line x1="${x}" y1="${y}" x2="${x}" y2="${m - 4}" stroke="${SW}" stroke-width="2"/><line x1="${x - 13}" y1="${m - 4}" x2="${x + 13}" y2="${m - 4}" stroke="var(--ink)" stroke-width="2.5"/>${o.el ? `<path d="M${x - 13},${m + 6} Q${x},${m + 1} ${x + 13},${m + 6}" stroke="var(--ink)" stroke-width="2.5" fill="none"/>${T(x - 17, m - 7, '+', { s: 10 })}` : `<line x1="${x - 13}" y1="${m + 4}" x2="${x + 13}" y2="${m + 4}" stroke="var(--ink)" stroke-width="2.5"/>`}<line x1="${x}" y1="${m + (o.el ? 3 : 4)}" x2="${x}" y2="${y + l}" stroke="${SW}" stroke-width="2"/>${lbl ? T(x + (o.left ? -17 : 17), m + 4, lbl, { a: o.left ? 'end' : 'start', s: 11 }) : ''}`; },
+  Ch: (x, y, l, lbl, o = {}) => { const m = x + l / 2; return `<line x1="${x}" y1="${y}" x2="${m - 4}" y2="${y}" stroke="${SW}" stroke-width="2"/><line x1="${m - 4}" y1="${y - 13}" x2="${m - 4}" y2="${y + 13}" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="${y - 13}" x2="${m + 4}" y2="${y + 13}" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="${y}" x2="${x + l}" y2="${y}" stroke="${SW}" stroke-width="2"/>${lbl ? T(m, y - 17, lbl, { s: 11 }) : ''}`; },
+  /* diode: from (x1,y1) to (x2,y2), anode at first point; o.z zener, o.on highlight, o.led */
+  D: (x1, y1, x2, y2, lbl, o = {}) => { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = 11, px = -uy, py = ux; const a = [mx - ux * h, my - uy * h], b = [mx + ux * h, my + uy * h]; const col = o.on ? '#16a34a' : o.off ? 'var(--mute)' : 'var(--ink)';
+    return `<line x1="${x1}" y1="${y1}" x2="${a[0]}" y2="${a[1]}" stroke="${o.on ? '#16a34a' : SW}" stroke-width="${o.on ? 3 : 2}"/><path d="M${a[0] + px * h},${a[1] + py * h} L${a[0] - px * h},${a[1] - py * h} L${b[0]},${b[1]} Z" fill="${col}"/><path d="M${b[0] + px * h},${b[1] + py * h} L${b[0] - px * h},${b[1] - py * h}${o.z ? ` M${b[0] + px * h},${b[1] + py * h} l${-ux * 5},${-uy * 5} M${b[0] - px * h},${b[1] - py * h} l${ux * 5},${uy * 5}` : ''}" stroke="${col}" stroke-width="2.5" fill="none"/><line x1="${b[0]}" y1="${b[1]}" x2="${x2}" y2="${y2}" stroke="${o.on ? '#16a34a' : SW}" stroke-width="${o.on ? 3 : 2}"/>${lbl ? T(mx + px * 22 * (o.flip ? -1 : 1), my + py * 22 * (o.flip ? -1 : 1) + 4, lbl, { s: 11 }) : ''}`; },
+  /* transistor: base lead from (x-30,y); body at x; collector up to (x+15,y-30), emitter down to (x+15,y+30) */
+  Q: (x, y, lbl, o = {}) => { const pnp = o.pnp, e2 = [x + 15, y + 30], c2 = [x + 15, y - 30]; const ar = pnp ? `<path d="M${x + 2},${y + 8} l9,-1 l-4,8 z" fill="var(--ink)"/>` : `<path d="M${x + 15},${y + 22} l-9,-1 l4,-7 z" fill="var(--ink)"/>`;
+    return `<circle cx="${x + 6}" cy="${y}" r="21" fill="none" stroke="var(--ink)" stroke-width="1.3"/><line x1="${x - 30}" y1="${y}" x2="${x}" y2="${y}" stroke="${SW}" stroke-width="2"/><line x1="${x}" y1="${y - 14}" x2="${x}" y2="${y + 14}" stroke="var(--ink)" stroke-width="3"/><line x1="${x}" y1="${y - 6}" x2="${c2[0]}" y2="${y - 18}" stroke="var(--ink)" stroke-width="2"/><line x1="${c2[0]}" y1="${y - 18}" x2="${c2[0]}" y2="${c2[1]}" stroke="${SW}" stroke-width="2"/><line x1="${x}" y1="${y + 6}" x2="${e2[0]}" y2="${y + 18}" stroke="var(--ink)" stroke-width="2"/><line x1="${e2[0]}" y1="${y + 18}" x2="${e2[0]}" y2="${e2[1]}" stroke="${SW}" stroke-width="2"/>${ar}${lbl ? T(x + 32, y + 4, lbl, { a: 'start', s: 11 }) : ''}`; },
+  Qm: (x, y, lbl) => `<g transform="translate(${2 * x},0) scale(-1,1)">${SY.Q(x, y, '')}</g>${lbl ? T(x - 34, y + 4, lbl, { a: 'end', s: 11 }) : ''}`,
+  /* generic two-terminal between points (capacitor or resistor), any angle */
+  C2: (x1, y1, x2, y2, lbl, o = {}) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = L / 2; return `<g transform="translate(${x1},${y1}) rotate(${a})"><line x1="0" y1="0" x2="${m - 4}" y2="0" stroke="${SW}" stroke-width="2"/><line x1="${m - 4}" y1="-12" x2="${m - 4}" y2="12" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="-12" x2="${m + 4}" y2="12" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="0" x2="${L}" y2="0" stroke="${SW}" stroke-width="2"/></g>${lbl ? T((x1 + x2) / 2 + (o.dx ?? 0), (y1 + y2) / 2 + (o.dy ?? -14), lbl, { s: 11 }) : ''}`; },
+  R2: (x1, y1, x2, y2, lbl, o = {}) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = L / 2; return `<g transform="translate(${x1},${y1}) rotate(${a})"><line x1="0" y1="0" x2="${m - 18}" y2="0" stroke="${SW}" stroke-width="2"/><rect x="${m - 18}" y="-7" width="36" height="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><line x1="${m + 18}" y1="0" x2="${L}" y2="0" stroke="${SW}" stroke-width="2"/></g>${lbl ? T((x1 + x2) / 2 + (o.dx ?? 0), (y1 + y2) / 2 + (o.dy ?? -14), lbl, { s: 11 }) : ''}`; },
+  L2: (x1, y1, x2, y2, lbl, o = {}) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, n = o.n || 4, w = 12, st = (L - n * w) / 2; let p = `M0,0 H${st}`; for (let i = 0; i < n; i++) p += ` a${w / 2},${w / 2} 0 0 1 ${w},0`; p += ` H${L}`; return `<g transform="translate(${x1},${y1}) rotate(${a})"><path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2"/></g>${lbl ? T((x1 + x2) / 2 + (o.dx ?? 0), (y1 + y2) / 2 + (o.dy ?? -14), lbl, { s: 11 }) : ''}`; },
+  led: (x, y, on, col = '#ef4444') => `<circle cx="${x}" cy="${y}" r="9" fill="${on ? col : 'var(--sub)'}" stroke="var(--ink)" stroke-width="1.5"/>${on ? `<circle cx="${x}" cy="${y}" r="16" fill="${col}" opacity=".25"/>` : ''}`,
+  gnd: (x, y) => `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 8}" stroke="${SW}" stroke-width="2"/><path d="M${x - 12},${y + 8} H${x + 12} M${x - 7},${y + 13} H${x + 7} M${x - 3},${y + 18} H${x + 3}" stroke="var(--ink)" stroke-width="2"/>`,
+  rail: (x, y, t) => `<line x1="${x - 14}" y1="${y}" x2="${x + 14}" y2="${y}" stroke="var(--ink)" stroke-width="2.5"/>${T(x, y - 6, t, { s: 11 })}`,
+  tp: (x, y, n, col = 'var(--teal)', sel = false) => `<g class="tp" data-tp="${n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${sel ? 12 : 10}" fill="${sel ? '#d42020' : col}" stroke="#fff" stroke-width="1.5"/>${T(x, y + 3.5, n, { s: 9, c: '#fff', w: 700 })}</g>`,
+  /* op-amp: inputs at (x, y-15) [−] and (x, y+15) [+], output (x+70, y) */
+  OA: (x, y, lbl, o = {}) => `<path d="M${x + 6},${y - 34} L${x + 6},${y + 34} L${x + 64},${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><line x1="${x}" y1="${y - 15}" x2="${x + 6}" y2="${y - 15}" stroke="${SW}" stroke-width="2"/><line x1="${x}" y1="${y + 15}" x2="${x + 6}" y2="${y + 15}" stroke="${SW}" stroke-width="2"/><line x1="${x + 64}" y1="${y}" x2="${x + 70}" y2="${y}" stroke="${SW}" stroke-width="2"/>${T(x + 15, y - 11, o.swap ? '+' : '−', { s: 15 })}${T(x + 15, y + 20, o.swap ? '−' : '+', { s: 13 })}${lbl ? T(x + 30, y + 4, lbl, { s: 10, c: 'var(--mute)' }) : ''}`,
+  acsrc: (x, y, lbl) => `<circle cx="${x}" cy="${y}" r="18" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><path d="M${x - 10},${y} q5,-10 10,0 q5,10 10,0" stroke="var(--ink)" stroke-width="2" fill="none"/>${lbl ? T(x - 24, y + 4, lbl, { a: 'end', s: 11 }) : ''}`,
+  xfmr: (x, y, lbl) => { let s = ''; for (let i = 0; i < 4; i++) { s += `<path d="M${x},${y + i * 15} a8,7.5 0 0 1 0,15" stroke="var(--ink)" stroke-width="2" fill="none"/><path d="M${x + 30},${y + i * 15} a8,7.5 0 0 0 0,15" stroke="var(--ink)" stroke-width="2" fill="none"/>`; } return s + `<line x1="${x + 13}" y1="${y - 4}" x2="${x + 13}" y2="${y + 64}" stroke="var(--ink)" stroke-width="2"/><line x1="${x + 17}" y1="${y - 4}" x2="${x + 17}" y2="${y + 64}" stroke="var(--ink)" stroke-width="2"/>${lbl ? T(x + 15, y + 80, lbl, { s: 11 }) : ''}`; },
+  box: (x, y, w, h, t, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${o.fill || 'var(--panel)'}" stroke="${o.stroke || 'var(--ink)'}" stroke-width="${o.sw || 1.8}"/>${t.split('|').map((l, i, a) => T(x + w / 2, y + h / 2 + 4 + (i - (a.length - 1) / 2) * 14, l, { s: o.s || 12 })).join('')}`,
+  arrow: (x1, y1, x2, y2, col = 'var(--ink)', w = 2) => { const a = Math.atan2(y2 - y1, x2 - x1), h = 8; return `<line x1="${x1}" y1="${y1}" x2="${x2 - Math.cos(a) * 3}" y2="${y2 - Math.sin(a) * 3}" stroke="${col}" stroke-width="${w}"/><path d="M${x2},${y2} L${x2 - h * Math.cos(a - .45)},${y2 - h * Math.sin(a - .45)} L${x2 - h * Math.cos(a + .45)},${y2 - h * Math.sin(a + .45)} Z" fill="${col}"/>`; },
+};
+/* tiny waveform icon (for block diagrams) */
+function waveIcon(x, y, w, h, fn, col = 'var(--teal)', n = 60) { const p = []; for (let i = 0; i <= n; i++) { const t = i / n; p.push(`${(x + t * w).toFixed(1)},${(y - fn(t) * h / 2).toFixed(1)}`); } return `<polyline points="${p.join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`; }
+/* ---------- dual-trace oscilloscope ---------- */
+const VDIVS = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
+const TDIVS = [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2];
+const vdivTxt = v => v < 1 ? (v * 1000) + ' mV' : v + ' V';
+function makeScope2(id, o) {
+  /* o: {ch:[{n,col,fn(t)->V, on}], vdiv:[..], tdiv, ac:[..], pos:[..], lock:{vdiv,tdiv} (fixed settings), onchange} */
+  const S = { vdiv: o.vdiv.slice(), tdiv: o.tdiv, ac: (o.ac || o.ch.map(() => false)).slice(), pos: (o.pos || o.ch.map(() => 0)).slice(), on: o.ch.map(c => c.on !== false), mode: 'off', cch: 0, cy: [100, 300], cx: [100, 300], drag: -1, ch: o.ch, H: 400 };
+  const el = $(id); const ids = k => id + '_' + k;
+  const chCtl = (c, i) => `<div class="row" style="gap:6px;align-items:center"><label style="display:inline-flex;gap:4px;align-items:center;font:600 13px 'IBM Plex Sans';color:${c.col === COL.ch1 ? '#a16207' : c.col === COL.ch2 ? '#0891b2' : '#db2777'}"><input type="checkbox" data-on="${i}" ${S.on[i] ? 'checked' : ''}>${c.n}</label>${o.lock && o.lock.vdiv ? `<span class="chip">${vdivTxt(S.vdiv[i])}/div</span>` : `<select data-vd="${i}" style="min-height:30px">${VDIVS.map(v => `<option value="${v}" ${v === S.vdiv[i] ? 'selected' : ''}>${vdivTxt(v)}/div</option>`).join('')}</select>`}<div class="seg" data-cp="${i}"><button data-m="dc" aria-pressed="${!S.ac[i]}">DC</button><button data-m="ac" aria-pressed="${S.ac[i]}">AC</button></div><button class="btn sm" data-ps="${i},1" title="move up">▲</button><button class="btn sm" data-ps="${i},-1" title="move down">▼</button></div>`;
+  el.innerHTML = `<div class="scope"><svg id="${ids('svg')}" viewBox="0 0 500 420" style="touch-action:none;width:100%;height:auto;display:block;cursor:crosshair"></svg></div>
+    <div class="col" style="gap:6px;margin-top:8px">${o.ch.map(chCtl).join('')}
+    <div class="row" style="gap:6px;align-items:center"><span class="hint">Timebase</span>${o.lock && o.lock.tdiv ? `<span class="chip">${fmtT(S.tdiv)}/div</span>` : `<select id="${ids('td')}" style="min-height:30px">${TDIVS.map(v => `<option value="${v}" ${v === S.tdiv ? 'selected' : ''}>${fmtT(v)}/div</option>`).join('')}</select>`}
+      <span class="hint" style="margin-left:8px">Cursors</span><div class="seg" id="${ids('cm')}"><button data-m="off" aria-pressed="true">Off</button>${o.ch.map((c, i) => `<button data-m="v${i}" aria-pressed="false">ΔV ${c.n}</button>`).join('')}<button data-m="t" aria-pressed="false">Δt</button></div></div></div>
+    <div class="readout" id="${ids('rd')}"></div>`;
+  const svg = $(ids('svg'));
+  const mean = c => { if (c.mean != null) return typeof c.mean === 'function' ? c.mean() : c.mean; const span = Math.max(10 * S.tdiv, 0.04), n = 1200; let s = 0; for (let k = 0; k < n; k++) s += c.fn(k / n * span); return s / n; };
+  S.yOf = (i, v) => 210 - (v / S.vdiv[i] + S.pos[i]) * 50;
+  S.vAt = (i, y) => ((210 - y) / 50 - S.pos[i]) * S.vdiv[i];
+  S.draw = () => {
+    let s = `<rect width="500" height="420" fill="${SC.bg}"/>`; for (let i = 0; i <= 10; i++) s += `<line x1="${i * 50}" y1="10" x2="${i * 50}" y2="410" stroke="${SC.grid}" stroke-width="${i === 5 ? 1.3 : .7}"/>`; for (let j = 0; j <= 8; j++) s += `<line x1="0" y1="${10 + j * 50}" x2="500" y2="${10 + j * 50}" stroke="${SC.grid}" stroke-width="${j === 4 ? 1.3 : .7}"/>`;
+    for (let i = 0; i <= 50; i++) s += `<line x1="${i * 10}" y1="207" x2="${i * 10}" y2="213" stroke="${SC.grid}"/>`;
+    S.ch.forEach((c, i) => { if (!S.on[i]) return; const m = S.ac[i] ? mean(c) : 0, p = []; for (let k = 0; k <= 1000; k++) { const t = k / 1000 * 10 * S.tdiv, y = S.yOf(i, c.fn(t) - m); p.push(`${(k / 2).toFixed(1)},${Math.max(4, Math.min(416, y)).toFixed(1)}`); } s += `<polyline points="${p.join(' ')}" fill="none" stroke="${c.col}" stroke-width="1.8"/>`; s += `<path d="M0,${S.yOf(i, 0)} l-0,0 M0,${S.yOf(i, 0) - 6} l8,6 l-8,6" fill="${c.col}" stroke="${c.col}"/>`; });
+    if (S.mode[0] === 'v') S.cy.forEach((y, k) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (k + 1), SC.bg, 'middle', 10)}`);
+    if (S.mode === 't') S.cx.forEach((x, k) => s += `<line x1="${x}" y1="10" x2="${x}" y2="410" stroke="#f0f0f0" stroke-dasharray="6 4"/><rect x="${x - 13}" y="392" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, 403, 'X' + (k + 1), SC.bg, 'middle', 10)}`);
+    s += S.ch.map((c, i) => S.on[i] ? txt(6 + i * 150, 24, `${c.n} ${vdivTxt(S.vdiv[i])}/div ${S.ac[i] ? 'AC' : 'DC'}`, c.col, 'start', 11) : '').join('') + txt(494, 24, `${fmtT(S.tdiv)}/div`, SC.t, 'end', 11);
+    svg.innerHTML = s;
+    let r = '';
+    if (S.mode[0] === 'v') { const i = +S.mode[1], a = S.vAt(i, S.cy[0]), b = S.vAt(i, S.cy[1]); r = `<div>Y1 (${S.ch[i].n})<b>${si(a, 'V')}</b></div><div>Y2 (${S.ch[i].n})<b>${si(b, 'V')}</b></div><div>ΔV<b>${si(Math.abs(a - b), 'V')}</b></div>`; }
+    else if (S.mode === 't') { const a = S.cx[0] / 50 * S.tdiv, b = S.cx[1] / 50 * S.tdiv, d = Math.abs(b - a); r = `<div>X1<b>${fmtT(a)}</b></div><div>X2<b>${fmtT(b)}</b></div><div>Δt<b>${fmtT(d)}</b></div><div>1 ÷ Δt<b>${d ? si(1 / d, 'Hz') : '—'}</b></div>`; }
+    else r = `<div style="grid-column:1/-1"><span class="hint">Read values from the graticule (each big square is one division), or turn on the cursors. Drag a cursor or click to move the nearest one.</span></div>`;
+    $(ids('rd')).innerHTML = r;
+  };
+  const pos = e => { const R = svg.getBoundingClientRect(); return [(e.clientX - R.left) / R.width * 500, (e.clientY - R.top) / R.height * 420]; };
+  svg.addEventListener('pointerdown', e => { if (S.mode === 'off') return; const [x, y] = pos(e), arr = S.mode === 't' ? S.cx : S.cy, v = S.mode === 't' ? x : y; S.drag = Math.abs(v - arr[0]) <= Math.abs(v - arr[1]) ? 0 : 1; arr[S.drag] = Math.round(v * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; const [x, y] = pos(e); if (S.mode === 't') S.cx[S.drag] = Math.max(0, Math.min(500, Math.round(x * 4) / 4)); else S.cy[S.drag] = Math.max(10, Math.min(410, Math.round(y * 4) / 4)); S.draw(); });
+  svg.addEventListener('pointerup', () => S.drag = -1);
+  el.addEventListener('change', e => { const t = e.target; if (t.dataset.vd != null) { S.vdiv[+t.dataset.vd] = +t.value; } else if (t.id === ids('td')) S.tdiv = +t.value; else if (t.dataset.on != null) S.on[+t.dataset.on] = t.checked; else return; S.draw(); o.onchange && o.onchange(S); });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = b.parentElement; if (g.dataset.cp != null) { S.ac[+g.dataset.cp] = b.dataset.m === 'ac'; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); S.draw(); } else if (g.id === ids('cm')) { S.mode = b.dataset.m; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); S.draw(); } else if (b.dataset.ps) { const [i, d] = b.dataset.ps.split(','); S.pos[+i] += +d * 0.5; S.draw(); } });
+  S.draw(); return S;
+}
+/* signal generator control (frequency + amplitude) */
+function genCtl(id, st, o) {
+  /* st: {f, a}; o: {fmin,fmax,amin,amax, onchange, aLbl} — log frequency slider */
+  const L = Math.log10;
+  $(id).innerHTML = `<div class="row" style="gap:10px"><label class="f" style="flex:1;min-width:200px">Frequency <b id="${id}_fv"></b><input type="range" id="${id}_f" min="${L(o.fmin)}" max="${L(o.fmax)}" step="0.001" value="${L(st.f)}"></label>${o.amax ? `<label class="f" style="flex:1;min-width:160px">${o.aLbl || 'Amplitude (p-p)'} <b id="${id}_av"></b><input type="range" id="${id}_a" min="${o.amin}" max="${o.amax}" step="${o.astep || 0.001}" value="${st.a}"></label>` : ''}</div>
+    <div class="row" style="margin-top:4px;gap:4px"><span class="hint">Fine:</span><button class="btn sm" data-gf="0.99">−1 %</button><button class="btn sm" data-gf="0.999">−0.1 %</button><button class="btn sm" data-gf="1.001">+0.1 %</button><button class="btn sm" data-gf="1.01">+1 %</button>${(o.presets || []).map(p => `<button class="btn sm" data-gp="${p}">${fmtF(p)}</button>`).join('')}</div>`;
+  const upd = () => { $(id + '_fv').textContent = fmtF(st.f); if (o.amax) $(id + '_av').textContent = o.aFmt ? o.aFmt(st.a) : si(st.a, 'V'); o.onchange(); };
+  $(id + '_f').oninput = () => { st.f = +(10 ** +$(id + '_f').value).toPrecision(4); upd(); };
+  if (o.amax) $(id + '_a').oninput = () => { st.a = +$(id + '_a').value; upd(); };
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.gf) st.f = Math.min(o.fmax, Math.max(o.fmin, +(st.f * +b.dataset.gf).toPrecision(5))); else if (b.dataset.gp) st.f = +b.dataset.gp; else return; $(id + '_f').value = L(st.f); upd(); });
+  upd();
+}
+on('pBody', 'input', () => { const P = PR[pCur]; if (P && P.graph) P.graph(); });
+const pick_r = (r, a) => a[Math.floor(r() * a.length)];
+const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+
+/* complex numbers */
+const Cx = (re, im = 0) => ({ re, im });
+const cAdd = (a, b) => Cx(a.re + b.re, a.im + b.im), cMul = (a, b) => Cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re), cDiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return Cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const cAbs = a => Math.hypot(a.re, a.im), cArg = a => Math.atan2(a.im, a.re) * 180 / Math.PI;
+const logSlider = (v, lo, hi) => lo * Math.pow(hi / lo, v);
+const niceSI = (v, u) => si(+v.toPrecision(2), u);
+
 /* ================= quick-check question banks (LO1) ================= */
 const ELQ = [['silicon', 4], ['germanium', 4], ['phosphorus', 5], ['arsenic', 5], ['antimony', 5], ['boron', 3], ['aluminium', 3], ['gallium', 3], ['indium', 3]];
 const GEN_SEMI = {
@@ -666,8 +795,6 @@ const GEN_SEMI = {
 const GEN = GEN_SEMI;
 
 /* ================= shared drawing ================= */
-const COL = { p: '#dc2626', n: '#64748b', e: '#2563eb', h: '#f59e0b', ion: '#7c3aed' };
-const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" style="font:${o.w || 600} ${o.s || 12}px 'IBM Plex Sans',sans-serif;fill:${o.c || 'var(--ink)'}">${t}</text>`;
 const ELS = {
   H: { z: 1, n: 0, name: 'Hydrogen', sh: [1], cls: '' },
   B: { z: 5, n: 6, name: 'Boron', sh: [2, 3], cls: 'p-type dopant (valency 3)' },
@@ -892,11 +1019,6 @@ function tick() {
 on('cuV', 'input', drawCur); on('mtT', 'input', drawTemp); on('pnV', 'input', drawPN); on('dpV', 'change', drawDop);
 
 /* ================= virtual practicals ================= */
-const VT = 0.02585;
-function solveSeries(Vs, R, Ifn) { /* find V across device: Vs = V + I(V)*R ; I increasing in V */ let lo = Math.min(0, Vs) - 1, hi = Math.max(0, Vs) + 1; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (m + Ifn(m) * R > Vs) hi = m; else lo = m; } const V = (lo + hi) / 2; return { V, I: Ifn(V) }; }
-const meter = (lbl, val, unit, col = '#4ade80') => `<div style="background:#0b1416;border-radius:8px;padding:8px 10px;min-width:130px;flex:1"><div style="font:500 11px 'IBM Plex Sans',sans-serif;color:#8fb3ad">${lbl}</div><div style="font:600 24px 'IBM Plex Mono',monospace;color:${col}">${val}<small style="font-size:13px;margin-left:4px">${unit}</small></div></div>`;
-const sigOf = (v, dp) => (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
-on('pBody', 'input', () => { const P = PR[pCur]; if (P && P.graph) P.graph(); });
 /* circuit: PSU – R – A – device, V across device */
 function circSVG(o) {
   const dev = o.dev === 'z' ? `<path d="M310,${o.rev ? 168 : 132} L330,${o.rev ? 132 : 168} L290,${o.rev ? 132 : 168} Z" fill="var(--ink)"/><path d="M286,${o.rev ? 168 : 132} H334 M334,${o.rev ? 168 : 132} l6,${o.rev ? 6 : -6} M286,${o.rev ? 168 : 132} l-6,${o.rev ? -6 : 6}" stroke="var(--ink)" stroke-width="3" fill="none"/>`
@@ -910,15 +1032,6 @@ function circSVG(o) {
   <path d="M310,100 H400 V125 M400,175 V200 H310" fill="none" stroke="var(--wire)" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="400" cy="150" r="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>${T(400, 155, 'V', { s: 14 })}
   <circle cx="310" cy="100" r="3" fill="var(--wire)"/><circle cx="310" cy="200" r="3" fill="var(--wire)"/>
   ${o.note ? T(230, 240, o.note, { s: 11, c: 'var(--mute)' }) : ''}</svg>`;
-}
-function plotSVG(series, o) {
-  /* series: [{pts:[[x,y]], col, lbl}] ; o: {xmax, ymax, xl, yl} */
-  const X = v => 50 + v / o.xmax * 420, Y = v => 200 - v / o.ymax * 180;
-  let s = `<rect width="500" height="240" fill="var(--panel)"/>`;
-  for (let i = 0; i <= 5; i++) { const xv = o.xmax * i / 5, yv = o.ymax * i / 5; s += `<line x1="${X(xv)}" x2="${X(xv)}" y1="20" y2="200" stroke="var(--grid)"/><line x1="50" x2="470" y1="${Y(yv)}" y2="${Y(yv)}" stroke="var(--grid)"/>` + T(X(xv), 214, +xv.toPrecision(3), { s: 10, c: 'var(--mute)' }) + T(44, Y(yv) + 4, +yv.toPrecision(3), { a: 'end', s: 10, c: 'var(--mute)' }); }
-  s += `<path d="M50,20 V200 H470" fill="none" stroke="var(--ink)"/>` + T(260, 234, o.xl, { s: 11 }) + `<text x="14" y="110" transform="rotate(-90 14 110)" text-anchor="middle" style="font:600 11px 'IBM Plex Sans';fill:var(--ink)">${o.yl}</text>`;
-  series.forEach((S, k) => { const p = S.pts.filter(([x, y]) => x != null && y != null && x >= 0 && y >= 0 && x <= o.xmax * 1.05 && y <= o.ymax * 1.05).sort((a, b) => a[0] - b[0]); if (p.length > 1) s += `<polyline points="${p.map(([x, y]) => X(x) + ',' + Y(y)).join(' ')}" fill="none" stroke="${S.col}" stroke-width="2"/>`; p.forEach(([x, y]) => s += `<path d="M${X(x) - 4},${Y(y) - 4} l8,8 M${X(x) + 4},${Y(y) - 4} l-8,8" stroke="${S.col}" stroke-width="2"/>`); s += `<rect x="${70 + k * 110}" y="26" width="12" height="4" fill="${S.col}"/>` + T(88 + k * 110, 32, S.lbl, { a: 'start', s: 11 }); });
-  return `<svg viewBox="0 0 500 240" style="width:100%;height:auto;display:block">${s}</svg>`;
 }
 /* ---------- P1 forward characteristic ---------- */
 PR.P1 = {

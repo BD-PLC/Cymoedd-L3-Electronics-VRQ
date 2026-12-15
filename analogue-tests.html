@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice tests · QET3-012 · Coleg y Cymoedd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Companion to the Cymoedd logic gate and PLC trainers: same palette and type. Green = logic 1, blue = logic 0. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1a1f);--panel:light-dark(#ffffff,#13252c);--ink:light-dark(#0b2530,#e3eef0);--mute:light-dark(#5a6f76,#8ea6ad);
+--line:light-dark(#d5dfe2,#24414a);--teal:light-dark(#00838a,#2cc3c3);--tealbg:light-dark(#e0f3f3,#103a3d);
+--flow:#16a34a;--noflow:light-dark(#3b6fd1,#6f9bf0);--wire:light-dark(#22343a,#c4d4d8);--bad:light-dark(#c0262d,#ff6b6b);--good:light-dark(#15803d,#4ade80);
+--hi:var(--flow);--lo:var(--noflow);--lamp:#facc15;--grid:light-dark(#e3eaec,#1a3038);--zz:light-dark(#a16207,#fbbf24);--sub:light-dark(#e9eff1,#183039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15;flex:1}
+header h1 span{color:var(--teal);display:block;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex-basis:100%;order:3;padding:2px}
+.tab{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;min-height:40px;text-align:left;line-height:1.2}
+.tab b{display:block;font-size:13px}.tab small{font-size:11.5px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}.tab[aria-selected=true] small{color:#e6fbfb}
+.symsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{min-width:40px;min-height:34px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer;font-size:13px;padding:2px 10px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.view{padding:14px max(2vw,12px)}.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col{display:grid;gap:14px;align-content:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.side{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+h2{font-size:19px;line-height:1.2;margin:0 0 8px}h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}.hint{color:var(--mute);font-size:13.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:13px}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible,.sw:focus-visible,.ci:focus-visible,.opt:focus-visible,.cell:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;min-height:36px;font-size:16px}
+input[type=range]{accent-color:var(--teal);width:100%}
+label.f{display:block;font-size:13px;color:var(--mute)}label.f>input,label.f>select,label.f>span{display:block;margin-top:2px}
+/* toggles + leds */
+.sw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--lo);border-radius:8px;padding:4px 10px;background:var(--panel);cursor:pointer;min-height:38px;font-weight:600;font-size:14px}
+.sw b{font-family:"IBM Plex Mono",monospace;color:var(--lo);font-size:15px}.sw small{font-weight:400;color:var(--mute);font-size:11.5px}
+.sw.on{border-color:var(--hi);background:light-dark(#dcfce7,#12351f)}.sw.on b{color:var(--hi)}
+.led{display:inline-block;width:22px;height:22px;border-radius:50%;background:light-dark(#d9dfe1,#2a3a40);border:2px solid var(--ink);vertical-align:middle}
+.led.on{background:#ef4444;box-shadow:0 0 12px #ef4444}
+.v1{color:var(--hi);font-weight:600}.v0{color:var(--lo)}.vz{color:var(--zz);font-weight:600}
+/* tables */
+table.tt{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--sub);font-weight:500}
+.tt .o{border-left:3px solid var(--teal)}
+.tt tr.cur td{background:var(--tealbg);font-weight:600}
+.tt td.ok{background:light-dark(#dcfce7,#12351f)}.tt td.bad{background:light-dark(#fde2e2,#3a1517)}
+.cell{width:38px;height:30px;border:1px dashed var(--line);border-radius:5px;background:transparent;cursor:pointer;font:600 15px "IBM Plex Mono",monospace}
+.cell:hover{border-color:var(--teal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+/* svg bits */
+.gbody path,.gbody rect{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.bub{fill:var(--panel);stroke:var(--ink);stroke-width:2}.garc{fill:none;stroke:var(--ink);stroke-width:2}
+.glabel{font:500 13px "IBM Plex Mono",monospace;fill:var(--ink)}
+.lbl{font:600 14px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lbls{font:500 11.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+.wr{fill:none;stroke:var(--wire);stroke-width:2}
+svg.fit{width:100%;height:auto;display:block}
+.td-l{font:600 12.5px "IBM Plex Mono",monospace;fill:var(--ink)}.td-base{stroke:var(--line);stroke-width:1}.td-w{fill:none;stroke-width:2.2}
+.td{width:100%;height:auto;display:block}
+/* lists */
+.clist{display:grid;gap:5px}
+.ci{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;min-height:38px;font-size:14px;width:100%}
+.ci .id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--mute);width:30px;flex:none}
+.ci[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.ci.done .id::after{content:"✓";color:var(--good);margin-left:2px}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}
+.msg{border-radius:10px;padding:9px 13px;margin:10px 0;font-size:14px}.msg.ok{border:1px solid var(--good);color:var(--good)}.msg.no{border:1px solid var(--bad);color:var(--bad)}
+.lo-tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+/* numbers */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}
+.bit{border:1.5px solid var(--lo);border-radius:8px;background:var(--panel);cursor:pointer;padding:6px 0;text-align:center;font:600 20px "IBM Plex Mono",monospace;color:var(--lo)}
+.bit.on{border-color:var(--hi);color:var(--hi);background:light-dark(#dcfce7,#12351f)}
+.bit small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--mute)}
+.nib{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:"IBM Plex Mono",monospace;text-align:center}
+.nib small{display:block;font-size:11px;color:var(--mute)}
+/* lab */
+.pal{display:flex;gap:5px;flex-wrap:wrap}
+.pb{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px 2px;cursor:pointer;font-size:11px;font-weight:600;min-width:62px}
+.pb svg{width:52px;height:26px}.pb:hover{border-color:var(--teal);background:var(--tealbg)}
+.canvas{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nb{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.comp{cursor:grab}.comp .hit{fill:transparent}.comp.sel .hit{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+.pin{cursor:crosshair}.pin .ph{fill:transparent}.pin .pd{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pin:hover .ph{fill:light-dark(rgb(0 131 138/.18),rgb(44 195 195/.25))}
+.wire{fill:none;stroke-width:3;stroke-linecap:round}.wire.sel{stroke-width:5}.wirehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.tmp{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.swbox{fill:var(--panel);stroke:var(--ink);stroke-width:2}.swtxt{font:600 15px "IBM Plex Sans",sans-serif;fill:var(--ink)}.lampc{stroke:var(--ink);stroke-width:2}
+.status{font-size:13px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}.status .warn{color:var(--bad);font-weight:600}
+/* scope */
+.scope{background:#0b1416;border-radius:10px;padding:8px}
+.scope svg{display:block;width:100%;height:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.readout div{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}.readout b{display:block;font:600 16px "IBM Plex Mono",monospace}
+.meter{display:inline-grid;background:#1d2a2e;color:#b8ffb0;border-radius:8px;padding:6px 12px;font:600 22px "IBM Plex Mono",monospace;min-width:130px;text-align:right}
+.meter small{font:500 11px "IBM Plex Sans";color:#8fb3ad;text-align:left}
+/* quiz */
+.quiz{max-width:780px;margin:0 auto}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.qbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--teal)}
+.qbody{display:grid;justify-items:center;gap:10px;margin:10px 0}.qbody svg.sym{width:200px;height:110px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px;cursor:pointer;font-size:15px;font-weight:500;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--teal)}.opt.right{border-color:var(--good);background:light-dark(#dcfce7,#12351f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde2e2,#3a1517)}
+.opt[disabled]{cursor:default}
+footer{color:var(--mute);font-size:12.5px;padding:8px max(2vw,12px) 20px}footer a{color:var(--teal)}
+ol.inv{padding-left:20px;margin:6px 0;font-size:14px}ol.inv li{margin:3px 0}
+@media (max-width:1100px){.g2,.side{grid-template-columns:1fr}}
+@media (max-width:700px){header h1{flex-basis:calc(100% - 140px)}.symsel{order:4}.tabs{flex-basis:100%;order:3}.opts{grid-template-columns:1fr}.bits .bit{font-size:16px}}
+.work{margin-top:10px}.work .tt{margin:6px 0}.big{font-size:16px;line-height:1.7}.no{color:var(--bad)}
+.tip{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--bad);background:light-dark(#fdf0f0,#2a1416);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+details summary{cursor:pointer;color:var(--teal);font-weight:500}
+</style>
+<style>
+.chip{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block}
+h4{margin:14px 0 6px;font-size:15px}
+span[data-c].ok{background:light-dark(#dcfce7,#12351f)}span[data-c].bad{background:light-dark(#fde2e2,#3a1517)}
+input[type=range]{width:100%}
+.bench{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14.5px}.bench ul{padding-left:20px}
+#printArea{display:none}
+@media print{body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:11pt/1.45 "IBM Plex Sans",Arial,sans-serif;padding:0}
+  #printArea h1{font-size:17pt;margin:10px 0 6px}#printArea h2{font-size:13pt;margin:14px 0 6px}
+  #printArea table{border-collapse:collapse;width:100%;margin:6px 0}#printArea td,#printArea th{border:1px solid #888;padding:4px 6px;text-align:center;font-size:10pt}
+  .pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #00838a;padding-bottom:6px;font-size:10pt}
+  .pr-meta td:nth-child(odd),.pr-sign td:nth-child(odd){font-weight:600;background:#f0f0f0;width:18%}
+  .pr-sign td{height:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn sm" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">← All units</a>
+  <h1>Practice tests <span>Mock knowledge tests for QET3-012 Analogue Electronics · written for this site, not the assessment papers</span></h1>
+  <div id="tmr" class="mono" style="font-size:20px;font-weight:700" hidden></div>
+</header>
+<section class="view" id="vStart">
+  <div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="card"><h2>Practice test A</h2><p>Learning outcome 1: dopants and valency, donor and acceptor lattices, the PN junction in forward and reverse bias. <b>Written answers with diagrams</b>, self-marked against a checklist.</p><table class="tt"><tbody><tr><td>Questions</td><td>3 written parts</td></tr><tr><td>Marks</td><td>12</td></tr><tr><td>Time</td><td>60 minutes</td></tr><tr><td>Pass</td><td>7 / 12</td></tr></tbody></table><div class="row" style="margin-top:12px"><button class="btn pri" data-start="A">Start test A</button></div></div>
+    <div class="card"><h2>Practice test B</h2><p>Learning outcomes 2 and 3: power supply block diagrams and waveforms, rectifiers, stabilisers, protection, SMPS, comparing supplies, and oscillators.</p><table class="tt"><tbody><tr><td>Questions</td><td>25 multiple choice</td></tr><tr><td>Time</td><td>60 minutes</td></tr><tr><td>Pass</td><td>15 / 25</td></tr></tbody></table><div class="row" style="margin-top:12px"><button class="btn pri" data-start="B">Start test B</button></div></div>
+    <div class="card"><h2>Practice test C</h2><p>Learning outcomes 4 and 5: amplifier circuits and their components, classes, feedback, power and specialist amplifiers, measurements, and op-amps.</p><table class="tt"><tbody><tr><td>Questions</td><td>20 multiple choice</td></tr><tr><td>Time</td><td>40 minutes</td></tr><tr><td>Pass</td><td>12 / 20</td></tr></tbody></table><div class="row" style="margin-top:12px"><button class="btn pri" data-start="C">Start test C</button></div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>How it works</h2>
+    <ul style="padding-left:20px;font-size:14.5px">
+      <li>Every attempt is different: the numbers, the wording of the options and their order change each time.</li>
+      <li>You can move between questions and change your answers until you submit. Flag any question to come back to.</li>
+      <li>Have a calculator, and your notes if your tutor allows them in the real test.</li>
+      <li>After you submit you will see your score, the marks band it falls in, a breakdown by topic and the full working for every question.</li>
+    </ul>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="useTimer" checked> Time me (the test still continues if time runs out, but the overrun is shown)</label>
+    <div id="resume"></div>
+    <h3>Your previous attempts</h3><div id="hist"></div>
+  </div>
+</section>
+<section class="view" id="vTest" hidden>
+  <div class="g2" style="grid-template-columns:minmax(0,1fr) 300px">
+    <div class="card quiz" id="tq"></div>
+    <div class="col">
+      <div class="card"><h3 style="margin-top:0">Questions</h3><div id="tnav" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px"></div>
+        <p class="hint" style="margin-top:8px"><span style="display:inline-block;width:12px;height:12px;background:var(--teal);border-radius:3px"></span> answered &nbsp; <span style="display:inline-block;width:12px;height:12px;border:2px solid #f97316;border-radius:3px"></span> flagged</p>
+        <button class="btn pri" id="tSubmit" style="width:100%;margin-top:6px">Submit test</button><div id="tWarn"></div></div>
+    </div>
+  </div>
+</section>
+<section class="view" id="vA" hidden><div id="aBody"></div><div hidden><div id="lbBank"></div><svg id="lbSvg"></svg></div></section>
+<section class="view" id="vRes" hidden>
+  <div class="card" id="rSum"></div>
+  <div class="card" style="margin-top:14px"><h2>Review</h2><div id="rList"></div></div>
+</section>
+<div id="printArea"></div>
+<footer>Coleg y Cymoedd · Engineering. Practice questions are written for this site; they are not the EAL assessment papers. Results are saved in this browser only.</footer>
+<script>const PAGE_KEY = "atest";</script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('q12.' + PAGE_KEY + '.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('q12.' + PAGE_KEY + '.' + k, JSON.stringify(v)); } catch (e) { } } };
+const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rr = (lo, hi, dp = 2) => +(lo + Math.random() * (hi - lo)).toFixed(dp);
+const K = 1.38e-23, C0 = 3e8;
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+function si(v, unit = '', sig = 3) {
+  if (!isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v); let p = PFX.find(([m]) => a >= m * 0.9995) || PFX[PFX.length - 1];
+  let x = +(v / p[0]).toPrecision(sig);
+  if (Math.abs(x) >= 1000 && p[0] < 1e9) { p = PFX[PFX.indexOf(p) - 1]; x = +(v / p[0]).toPrecision(sig); }
+  return `${x} ${p[1]}${unit}`;
+}
+const num = s => { if (s == null) return null; const t = String(s).trim().replace(/,/g, '').replace(/\s*(%|v|w|db|dbm|khz|hz|mw|µv|uv|kHz\/V)$/i, ''); if (t === '') return null; const x = Number(t); return isFinite(x) ? x : null; };
+const J = (n, x) => { /* Bessel Jn(x) by integral */ const N = 400; let s = 0; for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, w = (i === 0 || i === N) ? 1 : (i % 2 ? 4 : 2); s += w * Math.cos(n * t - x * Math.sin(t)); } return s * (Math.PI / N) / 3 / Math.PI; };
+const sci = v => { const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e; return `${+m.toPrecision(3)} × 10<sup>${e}</sup>`; };
+const dBm = Vpk => 10 * Math.log10((Vpk * Vpk / 2) / 50 / 1e-3);
+/* ================= drawing helpers ================= */
+const SC = { bg: '#0b1416', grid: '#22383d', y: '#facc15', c: '#22d3ee', g: '#4ade80', t: '#8fb3ad' };
+function grid(w, h, nx, ny) { let s = `<rect width="${w}" height="${h}" fill="${SC.bg}"/>`; for (let i = 0; i <= nx; i++) s += `<line x1="${i * w / nx}" y1="0" x2="${i * w / nx}" y2="${h}" stroke="${SC.grid}" stroke-width="${i === nx / 2 ? 1.3 : .7}"/>`; for (let j = 0; j <= ny; j++) s += `<line x1="0" y1="${j * h / ny}" x2="${w}" y2="${j * h / ny}" stroke="${SC.grid}" stroke-width="${j === ny / 2 ? 1.3 : .7}"/>`; return s; }
+const txt = (x, y, t, c = SC.t, a = 'start', sz = 11) => `<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 ${sz}px 'IBM Plex Mono',monospace;fill:${c}">${typeof subT === 'function' ? subT(t) : t}</text>`;
+/* generic block diagram: blocks [{id,t,x,y,w,h,col}], arrows [[x1,y1,x2,y2]], tps [{n,x,y}] */
+function blockSVG(W, H, blocks, arrows, tps = [], sel = null, hl = {}) {
+  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+  arrows.forEach(a => s += `<path d="M${a[0]},${a[1]} ${a.length > 4 ? a.slice(4).reduce((p, v, i) => p + (i % 2 ? ',' : ' L') + v, '') + ' L' : 'L'}${a[2]},${a[3]}" fill="none" stroke="var(--ink)" stroke-width="1.8" marker-end="url(#ah)"/>`);
+  blocks.forEach(b => { const st = hl[b.id]; s += `<g><rect x="${b.x}" y="${b.y}" width="${b.w || 90}" height="${b.h || 46}" rx="7" fill="${st === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : b.col || 'var(--panel)'}" stroke="${st === 'bad' ? 'var(--bad)' : 'var(--ink)'}" stroke-width="1.6"/>${b.t.split('|').map((l, i, a) => `<text x="${b.x + (b.w || 90) / 2}" y="${b.y + (b.h || 46) / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" style="font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${l}</text>`).join('')}</g>`; });
+  tps.forEach(t => s += `<g class="tp" data-tp="${t.n}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="11" fill="${sel === t.n ? '#d42020' : 'var(--teal)'}"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" style="font:700 10px 'IBM Plex Mono',monospace;fill:#fff">${t.n}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 760)}px;height:auto;display:block">${s}</svg>`;
+}
+/* ================= instruments for practicals ================= */
+/* scope with voltage (Y) and time (X) cursors */
+function makeScope(svg, opt) {
+  const S = { cur: opt.cur || [60, 190], curX: opt.curX || [150, 300], mode: opt.mode || 'v', drag: -1, draw: null };
+  const H = opt.h, yOf = v => (opt.y0 ?? H / 2) - v / opt.vdiv * 50, vOf = y => ((opt.y0 ?? H / 2) - y) / 50 * opt.vdiv, tOf = x => (opt.t0 || 0) + x / 50 * (opt.tdiv || 1);
+  const tf = t => opt.tfmt ? opt.tfmt(t) : t.toPrecision(3);
+  S.render = trace => {
+    let s = grid(500, H, 10, H / 50) + trace;
+    if (S.mode === 'v') S.cur.forEach((y, i) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (i + 1), SC.bg, 'middle', 10)}`);
+    else S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${H - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, H - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`);
+    s += txt(6, 14, opt.label);
+    svg.innerHTML = s;
+    if (opt.read) opt.read.innerHTML = S.mode === 'v' ? `<div>Y1<b>${vOf(S.cur[0]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Y2<b>${vOf(S.cur[1]).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>ΔV (Y1 − Y2)<b>${(vOf(S.cur[0]) - vOf(S.cur[1])).toFixed(opt.vdp ?? 2)} ${opt.vu || 'V'}</b></div><div>Scale<b>${opt.vdiv} ${opt.vu || 'V'}/div</b></div>`
+      : `<div>X1<b>${tf(tOf(S.curX[0]))}</b></div><div>X2<b>${tf(tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${tf(tOf(S.curX[1]) - tOf(S.curX[0]))}</b></div><div>Timebase<b>${tf(opt.tdiv)}/div</b></div>`;
+  };
+  const sp = e => { const r = svg.getBoundingClientRect(); return S.mode === 'v' ? Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) : Math.max(0, Math.min(500, (e.clientX - r.left) / r.width * 500)); };
+  const arr = () => S.mode === 'v' ? S.cur : S.curX;
+  svg.addEventListener('pointerdown', e => { const p = sp(e), c = arr(); S.drag = Math.abs(p - c[0]) <= Math.abs(p - c[1]) ? 0 : 1; c[S.drag] = Math.round(p * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; arr()[S.drag] = Math.round(sp(e) * 4) / 4; S.draw(); });
+  svg.addEventListener('pointerup', () => { S.drag = -1; });
+  S.nudge = (i, d) => { const c = arr(); c[i] = Math.max(0, Math.min(S.mode === 'v' ? H : 500, c[i] + d)); S.draw(); };
+  S.setMode = m => { S.mode = m; S.draw(); };
+  S.yOf = yOf; S.vOf = vOf; S.tOf = tOf; return S;
+}
+/* spectrum analyser with peak markers */
+function makeSA(svg, opt) {
+  const A = { mk: null, lines: [] };
+  A.render = (lines, o) => {
+    A.lines = lines; if (A.mkF != null) { const j = lines.findIndex(L => Math.abs(L.f - A.mkF) < 1e-9); A.mk = j < 0 ? null : j; } const { fc, span, mode } = o, h = 240, x0 = 250, k = 500 / span;
+    let s = grid(500, h, 10, 8), floorDb = o.floor ?? -80;
+    const yv = v => mode === 'db' ? (o.ref - Math.max(dBm(v), floorDb)) / 10 * 30 : h - v / o.vmax * (h - 10);
+    // noise floor
+    if (mode === 'db') { let p = []; for (let x = 0; x <= 500; x += 4) p.push(`${x},${(o.ref - floorDb) / 10 * 30 + (Math.sin(x * 12.9898) * 43758.5453 % 1) * 5}`); s += `<polyline points="${p.join(' ')}" fill="none" stroke="${SC.c}" stroke-width="1" opacity=".7"/>`; }
+    lines.forEach(L => { const x = x0 + (L.f - fc) * k; if (x < -2 || x > 502) return; const y = yv(L.v), yb = mode === 'db' ? (o.ref - floorDb) / 10 * 30 : h; if (mode === 'db' && dBm(L.v) < floorDb) return; s += `<path d="M${x - 5},${yb} Q${x - 1.2},${yb} ${x},${y} Q${x + 1.2},${yb} ${x + 5},${yb}" fill="none" stroke="${SC.c}" stroke-width="1.6"/>`; });
+    if (o.guide != null) { const y = (o.ref - o.guide) / 10 * 30; s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f97316" stroke-dasharray="3 4" stroke-width="1"/>` + txt(4, y - 4, o.guideLbl || '', '#f97316', 'start', 10); }
+    if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], x = x0 + (L.f - fc) * k, y = yv(L.v); s += `<path d="M${x - 6},${y - 14} L${x + 6},${y - 14} L${x},${y - 4} Z" fill="#f0f0f0"/>`; }
+    s += txt(6, 14, mode === 'db' ? `REF ${o.ref} dBm · 10 dB/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}` : `linear · ${o.vmax / 8} V/div · centre ${o.fcLbl} · span ${si(span * 1e3, 'Hz')}`);
+    svg.innerHTML = s;
+    if (opt.read) { if (A.mk != null && lines[A.mk]) { const L = lines[A.mk], f = o.fAbs(L.f); opt.read.innerHTML = `<div>Marker frequency<b>${f}</b></div><div>Marker amplitude<b>${mode === 'db' ? (Math.max(dBm(L.v), floorDb)).toFixed(2) + ' dBm' : L.v.toFixed(3) + ' V'}</b></div>`; } else opt.read.innerHTML = `<div>Marker<b>click a peak</b></div>`; }
+    A.o = o;
+  };
+  svg.addEventListener('click', e => { if (!A.o) return; const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 500, f = A.o.fc + (x - 250) / (500 / A.o.span); let best = null, bd = 1e9; A.lines.forEach((L, i) => { if (A.o.mode === 'db' && dBm(L.v) < (A.o.floor ?? -80)) return; const d = Math.abs(L.f - f); if (d < bd) { bd = d; best = i; } }); A.mk = best; A.mkF = best != null ? A.lines[best].f : null; opt.redraw(); });
+  A.step = d => { if (!A.lines.length) return; const vis = A.lines.map((L, i) => [L, i]).filter(([L]) => Math.abs(L.f - A.o.fc) <= A.o.span / 2 && (A.o.mode !== 'db' || dBm(L.v) >= (A.o.floor ?? -80))).sort((a, b) => a[0].f - b[0].f); let j = vis.findIndex(([, i]) => i === A.mk); j = j < 0 ? Math.floor(vis.length / 2) : Math.max(0, Math.min(vis.length - 1, j + d)); A.mk = vis[j][1]; A.mkF = A.lines[A.mk].f; opt.redraw(); };
+  A.peak = () => { let b = 0; A.lines.forEach((L, i) => { if (L.v > A.lines[b].v) b = i; }); A.mk = b; A.mkF = A.lines[b].f; opt.redraw(); };
+  return A;
+}
+const saBtns = id => `<div class="row" style="margin-top:6px"><span class="hint">Marker:</span><button class="btn sm" data-sa="${id},peak">Peak search</button><button class="btn sm" data-sa="${id},-1">◀ Next peak left</button><button class="btn sm" data-sa="${id},1">Next peak right ▶</button></div>`;
+const scBtns = (id, both) => `<div class="row" style="margin-top:6px">${both ? `<div class="seg" data-scmode="${id}"><button data-m="v" aria-pressed="true">ΔV cursors</button><button data-m="t" aria-pressed="false">Δt cursors</button></div>` : '<span class="hint">Cursors:</span>'}<button class="btn sm" data-sc="${id},0,-0.5" title="cursor 1 back">1 ◀▲</button><button class="btn sm" data-sc="${id},0,0.5" title="cursor 1 forward">1 ▶▼</button><button class="btn sm" data-sc="${id},1,-0.5" title="cursor 2 back">2 ◀▲</button><button class="btn sm" data-sc="${id},1,0.5" title="cursor 2 forward">2 ▶▼</button></div>`;
+/* ================= practicals framework ================= */
+let lname = (() => { try { return localStorage.getItem('q12.lname') || ''; } catch (e) { return ''; } })(), pCur = store.get('pCur') || 'P1', RES = store.get('res') || {}, ANS = store.get('ans') || {}, DONE = store.get('done') || {}, MARK = {};
+const seedFor = id => rng(hash((lname.trim().toLowerCase() || 'guest') + '|' + id));
+const saveR = () => { store.set('res', RES); store.set('ans', ANS); store.set('done', DONE); };
+const R = (p, k) => (RES[p] || {})[k] ?? '';
+const inp = (p, k, w = 80) => `<input type="text" inputmode="decimal" class="ri" data-p="${p}" data-k="${k}" value="${esc(R(p, k))}" style="width:${w}px;text-align:center;font-family:'IBM Plex Mono',monospace;min-height:32px">`;
+const within = (x, want, tol, rel = true) => x != null && Math.abs(x - want) <= (rel ? Math.abs(want) * tol : tol);
+const PR = {}, PIDS = [];
+function renderPSeg() {
+  $('pSeg').innerHTML = PIDS.map(p => `<button data-p="${p}" aria-pressed="${p === pCur}">${DONE[p] ? '✓ ' : ''}${p}</button>`).join('');
+  $('pProg').innerHTML = `Completed: <b>${PIDS.filter(p => DONE[p]).length} / ${PIDS.length}</b>`;
+}
+function renderP() {
+  const P = PR[pCur]; P.c = P.setup(seedFor(pCur)); renderPSeg();
+  $('pBody').innerHTML = `<div class="g2" style="margin-top:14px">
+    <div class="col"><div class="card"><h2>${P.title}</h2><p><b>Aim:</b> ${P.aim}</p><h3>Equipment</h3><ul style="padding-left:20px;font-size:14.5px;margin:4px 0">${P.equip.map(e => `<li>${e}</li>`).join('')}</ul><h3>Method</h3><ol class="inv">${P.method.map(m => `<li>${m}</li>`).join('')}</ol>${P.bench ? `<details class="bench"><summary><b>Bench or breadboard version</b></summary>${P.bench}</details>` : ''}</div>
+      <div class="card"><h2>Results</h2><p class="hint">Type numbers only, in the units shown. Readings are marked within a sensible tolerance.</p><div style="overflow-x:auto">${P.table()}</div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="pChk">Check results</button><button class="btn sm" id="pPrint">Print lab record</button><button class="btn sm" id="pClr">Clear results</button></div><div id="pMsg"></div></div>
+      <div class="card"><h2>Questions</h2>${P.qs.map(([q], i) => `<p style="margin:10px 0 4px"><b>${i + 1}.</b> ${q}</p><textarea class="qa" data-q="${i}" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc((ANS[pCur] || {})[i])}</textarea>`).join('')}
+        <details style="margin-top:8px"><summary>Compare with model answers (after you've written yours)</summary><ol class="inv">${P.qs.map(([, a]) => `<li>${a}</li>`).join('')}</ol></details></div></div>
+    <div class="col">${P.ui()}</div></div>`;
+  P.mount();
+  if (MARK[pCur]) applyMarks(MARK[pCur]);
+  $('pChk').onclick = () => {
+    const out = P.check(); MARK[pCur] = out; applyMarks(out);
+    const keys = Object.keys(out), ok = keys.filter(k => out[k]).length, blank = keys.filter(k => R(pCur, k) === '').length;
+    if (ok === keys.length) { DONE[pCur] = true; saveR(); renderPSeg(); }
+    $('pMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct</b>${blank ? ` (${blank} blank)` : ''}. ${ok === keys.length ? 'Practical complete. Answer the questions, then print your lab record.' : 'Re-check the cells marked red: measurement, units, or a calculation step.'}</div>`;
+  };
+  $('pClr').onclick = () => { if (!confirmClr()) return; RES[pCur] = {}; delete MARK[pCur]; saveR(); renderP(); };
+  $('pPrint').onclick = () => printRecord(P);
+}
+let clrArm = 0; const confirmClr = () => { if (Date.now() - clrArm < 2500) { clrArm = 0; return true; } clrArm = Date.now(); $('pClr').textContent = 'Click again to clear'; setTimeout(() => { const b = $('pClr'); if (b) b.textContent = 'Clear results'; }, 2500); return false; };
+function applyMarks(out) { Object.entries(out).forEach(([k, ok]) => { const td = document.querySelector(`[data-c="${pCur}:${k}"]`); if (!td) return; td.classList.remove('ok', 'bad'); if (R(pCur, k) !== '') td.classList.add(ok ? 'ok' : 'bad'); }); }
+on('pBody', 'input', e => {
+  const i = e.target.closest('.ri'); if (i) { (RES[i.dataset.p] = RES[i.dataset.p] || {})[i.dataset.k] = i.value; i.parentElement.classList.remove('ok', 'bad'); saveR(); return; }
+  const q = e.target.closest('.qa'); if (q) { (ANS[pCur] = ANS[pCur] || {})[q.dataset.q] = q.value; saveR(); }
+});
+on('pBody', 'click', e => {
+  const a = e.target.closest('[data-sa]'); if (a) { const [id, d] = a.dataset.sa.split(','), P = PR['P' + id.slice(1)]; if (d === 'peak') P.sa.peak(); else P.sa.step(+d); return; }
+  const s = e.target.closest('[data-sc]'); if (s) { const [id, i, d] = s.dataset.sc.split(','), P = PR['P' + id.slice(1)]; P.sc.nudge(+i, +d); return; }
+  const sm = e.target.closest('[data-scmode] button'); if (sm) { const g = sm.parentElement, P = PR['P' + g.dataset.scmode.slice(1)]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === sm)); P.sc.setMode(sm.dataset.m); }
+});
+on('pSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pCur = b.dataset.p; store.set('pCur', pCur); renderP(); });
+if ($('lname')) $('lname').value = lname;
+on('lname', 'change', () => { lname = $('lname').value.trim(); try { localStorage.setItem('q12.lname', lname); } catch (e) { } MARK = {}; renderP(); });
+function printRecord(P) {
+  const out = P.check(), keys = Object.keys(out), ok = keys.filter(k => out[k]).length;
+  const tbl = document.createElement('div'); tbl.innerHTML = P.table();
+  tbl.querySelectorAll('.ri').forEach(i => { const k = i.dataset.k, v = R(pCur, k); const s = document.createElement('span'); s.textContent = v === '' ? '—' : v + (v === '' ? '' : out[k] ? ' ✓' : ' ✗'); i.replaceWith(s); });
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-012 Analogue Electronics</div><div style="text-align:right">Virtual practical lab record</div></div>
+    <h1>${P.title}</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(lname || '________________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table>
+    <p><b>Aim:</b> ${P.aim}</p>${P.printExtra ? P.printExtra() : ''}<h2>Results</h2>${tbl.innerHTML}<p><b>Results marked correct: ${ok} / ${keys.length}</b> (checked automatically within tolerance)</p>
+    <h2>Questions</h2>${P.qs.map(([q], i) => `<p><b>${i + 1}. ${q}</b><br>${esc((ANS[pCur] || {})[i] || '').replace(/\n/g, '<br>') || '<i>(not answered)</i>'}</p>`).join('')}
+    <table class="pr-sign"><tr><td>Learner signature</td><td></td><td>Date</td><td></td></tr><tr><td>Assessor signature</td><td></td><td>Date</td><td></td></tr></table>`;
+  window.print();
+}
+/* ================= practice problems (framework) ================= */
+const T_ = v => +v.toPrecision(3);
+const fmtP = v => `${+(v * 100).toPrecision(3)} %`;
+let pT = 'mix', pq = null, pTot = 0, pOk = 0;
+function newProb() {
+  for (let tries = 0; tries < 20; tries++) {
+    const t = pT === 'mix' ? pick(Object.keys(GEN)) : pT, q = pick(GEN[t])(); const opts = [...new Set([q.a, ...q.o])];
+    if (opts.length < 4) continue; q.opts = shuffle(opts.slice(0, 4)); pq = q; break;
+  }
+  pq.done = false;
+  $('prob').innerHTML = `<h2>${pq.q}</h2><div class="opts">${pq.opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="probFb"></div>`;
+  document.querySelectorAll('#probSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pT));
+  $('probScore').textContent = `${pOk} / ${pTot}`;
+}
+on('prob', 'click', e => {
+  const b = e.target.closest('.opt'); if (!b || pq.done) return; pq.done = true; const ok = pq.opts[+b.dataset.i] === pq.a; pTot++; if (ok) pOk++;
+  document.querySelectorAll('#prob .opt').forEach(x => { x.disabled = true; if (pq.opts[+x.dataset.i] === pq.a) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+  $('probFb').innerHTML = `<div class="msg ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b></div><div class="work" style="font-size:14.5px;line-height:1.8">${pq.sol}</div><button class="btn pri" id="probNext" style="margin-top:8px">Next problem</button>`;
+  $('probNext').onclick = newProb; $('probScore').textContent = `${pOk} / ${pTot}`;
+});
+on('probSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; pT = b.dataset.t; newProb(); });
+/* ================= tabs ================= */
+on('tabs', 'click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== t.dataset.view); store.set('view', t.dataset.view);
+});
+const dv = d => Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, d / 10));
+function shuffle_r(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sel = (p, k, opts, w = 90) => `<select class="ri" data-p="${p}" data-k="${k}" style="width:${w}px;min-height:32px">${['', ...opts].map(o => `<option value="${o}" ${R(p, k) === o ? 'selected' : ''}>${o || '—'}</option>`).join('')}</select>`;
+function patchScope(S, svg, o) { S.tOf = x => (o.t0 || 0) + x / 50 * o.tdiv; S.render = trace => { let s = grid(500, o.h, 10, o.h / 50) + trace; S.curX.forEach((x, i) => s += `<line x1="${x}" y1="0" x2="${x}" y2="${o.h}" stroke="#f0f0f0" stroke-width="1.2" stroke-dasharray="6 4"/><rect x="${x - 13}" y="${o.h - 16}" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, o.h - 5, 'X' + (i + 1), SC.bg, 'middle', 10)}`); s += txt(6, 14, o.label); svg.innerHTML = s; o.read.innerHTML = `<div>X1<b>${o.tfmt(S.tOf(S.curX[0]))}</b></div><div>X2<b>${o.tfmt(S.tOf(S.curX[1]))}</b></div><div>Δt (X2 − X1)<b>${o.tfmt(S.tOf(S.curX[1]) - S.tOf(S.curX[0]))}</b></div><div>Timebase<b>${o.tfmt(o.tdiv)}/div</b></div>`; }; }
+const CQ = (q, a, o, why) => () => ({ q, a, o: o.slice(), sol: why });
+function boot(init) { if (init) init(); if (PIDS.length) { if (!PIDS.includes(pCur)) pCur = PIDS[0]; renderP(); } if (typeof GEN !== 'undefined') newProb(); const v = store.get('view'); const t = v && document.querySelector(`.tab[data-view="${v}"]`); if (t && !location.hash) t.click(); }
+
+</script>
+<script>
+/* ================= QET3-012 shared toolkit ================= */
+const COL = { p: '#dc2626', n: '#64748b', e: '#2563eb', h: '#f59e0b', ion: '#7c3aed', ch1: '#facc15', ch2: '#22d3ee', ch3: '#f472b6' };
+const subT = t => String(t).replace(/([A-Za-zΔ])_([A-Za-z0-9]+)/g, '$1<tspan baseline-shift="sub" font-size="75%">$2</tspan>');
+const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" style="font:${o.w || 600} ${o.s || 12}px 'IBM Plex Sans',sans-serif;fill:${o.c || 'var(--ink)'}">${subT(t)}</text>`;
+const VT = 0.02585;
+const sigOf = (v, dp) => (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
+const meter = (lbl, val, unit, col = '#4ade80') => `<div style="background:#0b1416;border-radius:8px;padding:8px 10px;min-width:120px;flex:1"><div style="font:500 11px 'IBM Plex Sans',sans-serif;color:#8fb3ad">${lbl}</div><div style="font:600 22px 'IBM Plex Mono',monospace;color:${col}">${val}<small style="font-size:13px;margin-left:4px">${unit}</small></div></div>`;
+function solveSeries(Vs, R, Ifn) { let lo = Math.min(0, Vs) - 1, hi = Math.max(0, Vs) + 1; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (m + Ifn(m) * R > Vs) hi = m; else lo = m; } const V = (lo + hi) / 2; return { V, I: Ifn(V) }; }
+function bisect(f, lo, hi, n = 100) { let flo = f(lo); for (let k = 0; k < n; k++) { const m = (lo + hi) / 2, fm = f(m); if ((fm > 0) === (flo > 0)) { lo = m; flo = fm; } else hi = m; } return (lo + hi) / 2; }
+const par = (a, b) => a * b / (a + b);
+const fmtF = f => si(f, 'Hz');
+const fmtT = t => si(t, 's');
+/* ---------- simple x/y plot (linear or log x) ---------- */
+function plotSVG(series, o) {
+  const W = 500, H = 240, x0 = 52, x1 = 472, y0 = 20, y1 = 200, ymin = o.ymin || 0;
+  const lx = o.logx, X = v => lx ? x0 + (Math.log10(v) - Math.log10(o.xmin)) / (Math.log10(o.xmax) - Math.log10(o.xmin)) * (x1 - x0) : x0 + (v - (o.xmin || 0)) / (o.xmax - (o.xmin || 0)) * (x1 - x0), Y = v => y1 - (v - ymin) / (o.ymax - ymin) * (y1 - y0);
+  let s = `<rect width="${W}" height="${H}" fill="var(--panel)"/>`;
+  if (lx) { for (let d = Math.ceil(Math.log10(o.xmin)); d <= Math.log10(o.xmax) + 1e-9; d++) { s += `<line x1="${X(10 ** d)}" x2="${X(10 ** d)}" y1="${y0}" y2="${y1}" stroke="var(--grid)" stroke-width="1.2"/>` + T(X(10 ** d), y1 + 14, si(10 ** d, o.xu || ''), { s: 10, c: 'var(--mute)' }); for (let m = 2; m < 10; m++) if (10 ** d * m < o.xmax) s += `<line x1="${X(10 ** d * m)}" x2="${X(10 ** d * m)}" y1="${y0}" y2="${y1}" stroke="var(--grid)" stroke-width=".5"/>`; } }
+  else for (let i = 0; i <= 5; i++) { const xv = (o.xmin || 0) + (o.xmax - (o.xmin || 0)) * i / 5; s += `<line x1="${X(xv)}" x2="${X(xv)}" y1="${y0}" y2="${y1}" stroke="var(--grid)"/>` + T(X(xv), y1 + 14, +xv.toPrecision(3), { s: 10, c: 'var(--mute)' }); }
+  for (let i = 0; i <= 5; i++) { const yv = ymin + (o.ymax - ymin) * i / 5; s += `<line x1="${x0}" x2="${x1}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="var(--grid)"/>` + T(x0 - 6, Y(yv) + 4, +yv.toPrecision(3), { a: 'end', s: 10, c: 'var(--mute)' }); }
+  s += `<path d="M${x0},${y0} V${y1} H${x1}" fill="none" stroke="var(--ink)"/>` + T((x0 + x1) / 2, H - 6, o.xl, { s: 11 }) + `<text x="14" y="${(y0 + y1) / 2}" transform="rotate(-90 14 ${(y0 + y1) / 2})" text-anchor="middle" style="font:600 11px 'IBM Plex Sans',sans-serif;fill:var(--ink)">${subT(o.yl)}</text>`;
+  (o.hlines || []).forEach(h => s += `<line x1="${x0}" x2="${x1}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.col || 'var(--bad)'}" stroke-dasharray="5 4"/>` + T(x1 - 2, Y(h.y) - 4, h.t || '', { a: 'end', s: 10, c: h.col || 'var(--bad)' }));
+  (o.vlines || []).forEach(h => s += `<line x1="${X(h.x)}" x2="${X(h.x)}" y1="${y0}" y2="${y1}" stroke="${h.col || 'var(--bad)'}" stroke-dasharray="5 4"/>` + T(X(h.x) + 3, y0 + 12, h.t || '', { a: 'start', s: 10, c: h.col || 'var(--bad)' }));
+  series.forEach((S, k) => {
+    const ok = ([x, y]) => x != null && y != null && isFinite(x) && isFinite(y) && (!lx || x > 0) && x >= (o.xmin || 0) * 0.999 && x <= o.xmax * 1.001 && y >= ymin - (o.ymax - ymin) * .05 && y <= o.ymax * 1.05;
+    const p = S.pts.filter(ok); if (S.sort !== false) p.sort((a, b) => a[0] - b[0]);
+    if (p.length > 1 && S.line !== false) s += `<polyline points="${p.map(([x, y]) => X(x).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ')}" fill="none" stroke="${S.col}" stroke-width="${S.w || 2}" ${S.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+    if (S.marks !== false) p.forEach(([x, y]) => s += `<path d="M${X(x) - 4},${Y(y) - 4} l8,8 M${X(x) + 4},${Y(y) - 4} l-8,8" stroke="${S.col}" stroke-width="2"/>`);
+    if (S.lbl) s += `<rect x="${x0 + 18 + k * (o.legW || 120)}" y="26" width="12" height="4" fill="${S.col}"/>` + T(x0 + 36 + k * (o.legW || 120), 32, S.lbl, { a: 'start', s: 11 });
+  });
+  if (o.dot) s += `<circle cx="${X(o.dot[0])}" cy="${Y(o.dot[1])}" r="6" fill="var(--bad)"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${s}</svg>`;
+}
+/* ---------- schematic symbols ---------- */
+const SW = 'var(--wire)';
+const SY = {
+  w: (...p) => `<polyline points="${p.join(' ')}" fill="none" stroke="${SW}" stroke-width="2"/>`,
+  dot: (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="${SW}"/>`,
+  Rh: (x, y, l, lbl, o = {}) => { const m = x + l / 2; return `<line x1="${x}" y1="${y}" x2="${m - 18}" y2="${y}" stroke="${SW}" stroke-width="2"/><rect x="${m - 18}" y="${y - 7}" width="36" height="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><line x1="${m + 18}" y1="${y}" x2="${x + l}" y2="${y}" stroke="${SW}" stroke-width="2"/>${o.var ? `<path d="M${m - 20},${y + 12} L${m + 20},${y - 12} m-6,-1 l6,1 l-1,6" stroke="var(--ink)" fill="none" stroke-width="1.5"/>` : ''}${lbl ? T(m, y - 11, lbl, { s: 11 }) : ''}`; },
+  Rv: (x, y, l, lbl, o = {}) => { const m = y + l / 2; return `<line x1="${x}" y1="${y}" x2="${x}" y2="${m - 18}" stroke="${SW}" stroke-width="2"/><rect x="${x - 7}" y="${m - 18}" width="14" height="36" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><line x1="${x}" y1="${m + 18}" x2="${x}" y2="${y + l}" stroke="${SW}" stroke-width="2"/>${o.var ? `<path d="M${x - 14},${m + 16} L${x + 14},${m - 16} m-6,0 l6,0 l0,6" stroke="var(--ink)" fill="none" stroke-width="1.5"/>` : ''}${lbl ? T(x + (o.left ? -12 : 12), m + 4, lbl, { a: o.left ? 'end' : 'start', s: 11 }) : ''}`; },
+  Cv: (x, y, l, lbl, o = {}) => { const m = y + l / 2; return `<line x1="${x}" y1="${y}" x2="${x}" y2="${m - 4}" stroke="${SW}" stroke-width="2"/><line x1="${x - 13}" y1="${m - 4}" x2="${x + 13}" y2="${m - 4}" stroke="var(--ink)" stroke-width="2.5"/>${o.el ? `<path d="M${x - 13},${m + 6} Q${x},${m + 1} ${x + 13},${m + 6}" stroke="var(--ink)" stroke-width="2.5" fill="none"/>${T(x - 17, m - 7, '+', { s: 10 })}` : `<line x1="${x - 13}" y1="${m + 4}" x2="${x + 13}" y2="${m + 4}" stroke="var(--ink)" stroke-width="2.5"/>`}<line x1="${x}" y1="${m + (o.el ? 3 : 4)}" x2="${x}" y2="${y + l}" stroke="${SW}" stroke-width="2"/>${lbl ? T(x + (o.left ? -17 : 17), m + 4, lbl, { a: o.left ? 'end' : 'start', s: 11 }) : ''}`; },
+  Ch: (x, y, l, lbl, o = {}) => { const m = x + l / 2; return `<line x1="${x}" y1="${y}" x2="${m - 4}" y2="${y}" stroke="${SW}" stroke-width="2"/><line x1="${m - 4}" y1="${y - 13}" x2="${m - 4}" y2="${y + 13}" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="${y - 13}" x2="${m + 4}" y2="${y + 13}" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="${y}" x2="${x + l}" y2="${y}" stroke="${SW}" stroke-width="2"/>${lbl ? T(m, y - 17, lbl, { s: 11 }) : ''}`; },
+  /* diode: from (x1,y1) to (x2,y2), anode at first point; o.z zener, o.on highlight, o.led */
+  D: (x1, y1, x2, y2, lbl, o = {}) => { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = 11, px = -uy, py = ux; const a = [mx - ux * h, my - uy * h], b = [mx + ux * h, my + uy * h]; const col = o.on ? '#16a34a' : o.off ? 'var(--mute)' : 'var(--ink)';
+    return `<line x1="${x1}" y1="${y1}" x2="${a[0]}" y2="${a[1]}" stroke="${o.on ? '#16a34a' : SW}" stroke-width="${o.on ? 3 : 2}"/><path d="M${a[0] + px * h},${a[1] + py * h} L${a[0] - px * h},${a[1] - py * h} L${b[0]},${b[1]} Z" fill="${col}"/><path d="M${b[0] + px * h},${b[1] + py * h} L${b[0] - px * h},${b[1] - py * h}${o.z ? ` M${b[0] + px * h},${b[1] + py * h} l${-ux * 5},${-uy * 5} M${b[0] - px * h},${b[1] - py * h} l${ux * 5},${uy * 5}` : ''}" stroke="${col}" stroke-width="2.5" fill="none"/><line x1="${b[0]}" y1="${b[1]}" x2="${x2}" y2="${y2}" stroke="${o.on ? '#16a34a' : SW}" stroke-width="${o.on ? 3 : 2}"/>${lbl ? T(mx + px * 22 * (o.flip ? -1 : 1), my + py * 22 * (o.flip ? -1 : 1) + 4, lbl, { s: 11 }) : ''}`; },
+  /* transistor: base lead from (x-30,y); body at x; collector up to (x+15,y-30), emitter down to (x+15,y+30) */
+  Q: (x, y, lbl, o = {}) => { const pnp = o.pnp, e2 = [x + 15, y + 30], c2 = [x + 15, y - 30]; const ar = pnp ? `<path d="M${x + 2},${y + 8} l9,-1 l-4,8 z" fill="var(--ink)"/>` : `<path d="M${x + 15},${y + 22} l-9,-1 l4,-7 z" fill="var(--ink)"/>`;
+    return `<circle cx="${x + 6}" cy="${y}" r="21" fill="none" stroke="var(--ink)" stroke-width="1.3"/><line x1="${x - 30}" y1="${y}" x2="${x}" y2="${y}" stroke="${SW}" stroke-width="2"/><line x1="${x}" y1="${y - 14}" x2="${x}" y2="${y + 14}" stroke="var(--ink)" stroke-width="3"/><line x1="${x}" y1="${y - 6}" x2="${c2[0]}" y2="${y - 18}" stroke="var(--ink)" stroke-width="2"/><line x1="${c2[0]}" y1="${y - 18}" x2="${c2[0]}" y2="${c2[1]}" stroke="${SW}" stroke-width="2"/><line x1="${x}" y1="${y + 6}" x2="${e2[0]}" y2="${y + 18}" stroke="var(--ink)" stroke-width="2"/><line x1="${e2[0]}" y1="${y + 18}" x2="${e2[0]}" y2="${e2[1]}" stroke="${SW}" stroke-width="2"/>${ar}${lbl ? T(x + 32, y + 4, lbl, { a: 'start', s: 11 }) : ''}`; },
+  Qm: (x, y, lbl) => `<g transform="translate(${2 * x},0) scale(-1,1)">${SY.Q(x, y, '')}</g>${lbl ? T(x - 34, y + 4, lbl, { a: 'end', s: 11 }) : ''}`,
+  /* generic two-terminal between points (capacitor or resistor), any angle */
+  C2: (x1, y1, x2, y2, lbl, o = {}) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = L / 2; return `<g transform="translate(${x1},${y1}) rotate(${a})"><line x1="0" y1="0" x2="${m - 4}" y2="0" stroke="${SW}" stroke-width="2"/><line x1="${m - 4}" y1="-12" x2="${m - 4}" y2="12" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="-12" x2="${m + 4}" y2="12" stroke="var(--ink)" stroke-width="2.5"/><line x1="${m + 4}" y1="0" x2="${L}" y2="0" stroke="${SW}" stroke-width="2"/></g>${lbl ? T((x1 + x2) / 2 + (o.dx ?? 0), (y1 + y2) / 2 + (o.dy ?? -14), lbl, { s: 11 }) : ''}`; },
+  R2: (x1, y1, x2, y2, lbl, o = {}) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = L / 2; return `<g transform="translate(${x1},${y1}) rotate(${a})"><line x1="0" y1="0" x2="${m - 18}" y2="0" stroke="${SW}" stroke-width="2"/><rect x="${m - 18}" y="-7" width="36" height="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><line x1="${m + 18}" y1="0" x2="${L}" y2="0" stroke="${SW}" stroke-width="2"/></g>${lbl ? T((x1 + x2) / 2 + (o.dx ?? 0), (y1 + y2) / 2 + (o.dy ?? -14), lbl, { s: 11 }) : ''}`; },
+  L2: (x1, y1, x2, y2, lbl, o = {}) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, n = o.n || 4, w = 12, st = (L - n * w) / 2; let p = `M0,0 H${st}`; for (let i = 0; i < n; i++) p += ` a${w / 2},${w / 2} 0 0 1 ${w},0`; p += ` H${L}`; return `<g transform="translate(${x1},${y1}) rotate(${a})"><path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2"/></g>${lbl ? T((x1 + x2) / 2 + (o.dx ?? 0), (y1 + y2) / 2 + (o.dy ?? -14), lbl, { s: 11 }) : ''}`; },
+  led: (x, y, on, col = '#ef4444') => `<circle cx="${x}" cy="${y}" r="9" fill="${on ? col : 'var(--sub)'}" stroke="var(--ink)" stroke-width="1.5"/>${on ? `<circle cx="${x}" cy="${y}" r="16" fill="${col}" opacity=".25"/>` : ''}`,
+  gnd: (x, y) => `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 8}" stroke="${SW}" stroke-width="2"/><path d="M${x - 12},${y + 8} H${x + 12} M${x - 7},${y + 13} H${x + 7} M${x - 3},${y + 18} H${x + 3}" stroke="var(--ink)" stroke-width="2"/>`,
+  rail: (x, y, t) => `<line x1="${x - 14}" y1="${y}" x2="${x + 14}" y2="${y}" stroke="var(--ink)" stroke-width="2.5"/>${T(x, y - 6, t, { s: 11 })}`,
+  tp: (x, y, n, col = 'var(--teal)', sel = false) => `<g class="tp" data-tp="${n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${sel ? 12 : 10}" fill="${sel ? '#d42020' : col}" stroke="#fff" stroke-width="1.5"/>${T(x, y + 3.5, n, { s: 9, c: '#fff', w: 700 })}</g>`,
+  /* op-amp: inputs at (x, y-15) [−] and (x, y+15) [+], output (x+70, y) */
+  OA: (x, y, lbl, o = {}) => `<path d="M${x + 6},${y - 34} L${x + 6},${y + 34} L${x + 64},${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><line x1="${x}" y1="${y - 15}" x2="${x + 6}" y2="${y - 15}" stroke="${SW}" stroke-width="2"/><line x1="${x}" y1="${y + 15}" x2="${x + 6}" y2="${y + 15}" stroke="${SW}" stroke-width="2"/><line x1="${x + 64}" y1="${y}" x2="${x + 70}" y2="${y}" stroke="${SW}" stroke-width="2"/>${T(x + 15, y - 11, o.swap ? '+' : '−', { s: 15 })}${T(x + 15, y + 20, o.swap ? '−' : '+', { s: 13 })}${lbl ? T(x + 30, y + 4, lbl, { s: 10, c: 'var(--mute)' }) : ''}`,
+  acsrc: (x, y, lbl) => `<circle cx="${x}" cy="${y}" r="18" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><path d="M${x - 10},${y} q5,-10 10,0 q5,10 10,0" stroke="var(--ink)" stroke-width="2" fill="none"/>${lbl ? T(x - 24, y + 4, lbl, { a: 'end', s: 11 }) : ''}`,
+  xfmr: (x, y, lbl) => { let s = ''; for (let i = 0; i < 4; i++) { s += `<path d="M${x},${y + i * 15} a8,7.5 0 0 1 0,15" stroke="var(--ink)" stroke-width="2" fill="none"/><path d="M${x + 30},${y + i * 15} a8,7.5 0 0 0 0,15" stroke="var(--ink)" stroke-width="2" fill="none"/>`; } return s + `<line x1="${x + 13}" y1="${y - 4}" x2="${x + 13}" y2="${y + 64}" stroke="var(--ink)" stroke-width="2"/><line x1="${x + 17}" y1="${y - 4}" x2="${x + 17}" y2="${y + 64}" stroke="var(--ink)" stroke-width="2"/>${lbl ? T(x + 15, y + 80, lbl, { s: 11 }) : ''}`; },
+  box: (x, y, w, h, t, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${o.fill || 'var(--panel)'}" stroke="${o.stroke || 'var(--ink)'}" stroke-width="${o.sw || 1.8}"/>${t.split('|').map((l, i, a) => T(x + w / 2, y + h / 2 + 4 + (i - (a.length - 1) / 2) * 14, l, { s: o.s || 12 })).join('')}`,
+  arrow: (x1, y1, x2, y2, col = 'var(--ink)', w = 2) => { const a = Math.atan2(y2 - y1, x2 - x1), h = 8; return `<line x1="${x1}" y1="${y1}" x2="${x2 - Math.cos(a) * 3}" y2="${y2 - Math.sin(a) * 3}" stroke="${col}" stroke-width="${w}"/><path d="M${x2},${y2} L${x2 - h * Math.cos(a - .45)},${y2 - h * Math.sin(a - .45)} L${x2 - h * Math.cos(a + .45)},${y2 - h * Math.sin(a + .45)} Z" fill="${col}"/>`; },
+};
+/* tiny waveform icon (for block diagrams) */
+function waveIcon(x, y, w, h, fn, col = 'var(--teal)', n = 60) { const p = []; for (let i = 0; i <= n; i++) { const t = i / n; p.push(`${(x + t * w).toFixed(1)},${(y - fn(t) * h / 2).toFixed(1)}`); } return `<polyline points="${p.join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`; }
+/* ---------- dual-trace oscilloscope ---------- */
+const VDIVS = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
+const TDIVS = [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2];
+const vdivTxt = v => v < 1 ? (v * 1000) + ' mV' : v + ' V';
+function makeScope2(id, o) {
+  /* o: {ch:[{n,col,fn(t)->V, on}], vdiv:[..], tdiv, ac:[..], pos:[..], lock:{vdiv,tdiv} (fixed settings), onchange} */
+  const S = { vdiv: o.vdiv.slice(), tdiv: o.tdiv, ac: (o.ac || o.ch.map(() => false)).slice(), pos: (o.pos || o.ch.map(() => 0)).slice(), on: o.ch.map(c => c.on !== false), mode: 'off', cch: 0, cy: [100, 300], cx: [100, 300], drag: -1, ch: o.ch, H: 400 };
+  const el = $(id); const ids = k => id + '_' + k;
+  const chCtl = (c, i) => `<div class="row" style="gap:6px;align-items:center"><label style="display:inline-flex;gap:4px;align-items:center;font:600 13px 'IBM Plex Sans';color:${c.col === COL.ch1 ? '#a16207' : c.col === COL.ch2 ? '#0891b2' : '#db2777'}"><input type="checkbox" data-on="${i}" ${S.on[i] ? 'checked' : ''}>${c.n}</label>${o.lock && o.lock.vdiv ? `<span class="chip">${vdivTxt(S.vdiv[i])}/div</span>` : `<select data-vd="${i}" style="min-height:30px">${VDIVS.map(v => `<option value="${v}" ${v === S.vdiv[i] ? 'selected' : ''}>${vdivTxt(v)}/div</option>`).join('')}</select>`}<div class="seg" data-cp="${i}"><button data-m="dc" aria-pressed="${!S.ac[i]}">DC</button><button data-m="ac" aria-pressed="${S.ac[i]}">AC</button></div><button class="btn sm" data-ps="${i},1" title="move up">▲</button><button class="btn sm" data-ps="${i},-1" title="move down">▼</button></div>`;
+  el.innerHTML = `<div class="scope"><svg id="${ids('svg')}" viewBox="0 0 500 420" style="touch-action:none;width:100%;height:auto;display:block;cursor:crosshair"></svg></div>
+    <div class="col" style="gap:6px;margin-top:8px">${o.ch.map(chCtl).join('')}
+    <div class="row" style="gap:6px;align-items:center"><span class="hint">Timebase</span>${o.lock && o.lock.tdiv ? `<span class="chip">${fmtT(S.tdiv)}/div</span>` : `<select id="${ids('td')}" style="min-height:30px">${TDIVS.map(v => `<option value="${v}" ${v === S.tdiv ? 'selected' : ''}>${fmtT(v)}/div</option>`).join('')}</select>`}
+      <span class="hint" style="margin-left:8px">Cursors</span><div class="seg" id="${ids('cm')}"><button data-m="off" aria-pressed="true">Off</button>${o.ch.map((c, i) => `<button data-m="v${i}" aria-pressed="false">ΔV ${c.n}</button>`).join('')}<button data-m="t" aria-pressed="false">Δt</button></div></div></div>
+    <div class="readout" id="${ids('rd')}"></div>`;
+  const svg = $(ids('svg'));
+  const mean = c => { if (c.mean != null) return typeof c.mean === 'function' ? c.mean() : c.mean; const span = Math.max(10 * S.tdiv, 0.04), n = 1200; let s = 0; for (let k = 0; k < n; k++) s += c.fn(k / n * span); return s / n; };
+  S.yOf = (i, v) => 210 - (v / S.vdiv[i] + S.pos[i]) * 50;
+  S.vAt = (i, y) => ((210 - y) / 50 - S.pos[i]) * S.vdiv[i];
+  S.draw = () => {
+    let s = `<rect width="500" height="420" fill="${SC.bg}"/>`; for (let i = 0; i <= 10; i++) s += `<line x1="${i * 50}" y1="10" x2="${i * 50}" y2="410" stroke="${SC.grid}" stroke-width="${i === 5 ? 1.3 : .7}"/>`; for (let j = 0; j <= 8; j++) s += `<line x1="0" y1="${10 + j * 50}" x2="500" y2="${10 + j * 50}" stroke="${SC.grid}" stroke-width="${j === 4 ? 1.3 : .7}"/>`;
+    for (let i = 0; i <= 50; i++) s += `<line x1="${i * 10}" y1="207" x2="${i * 10}" y2="213" stroke="${SC.grid}"/>`;
+    S.ch.forEach((c, i) => { if (!S.on[i]) return; const m = S.ac[i] ? mean(c) : 0, p = []; for (let k = 0; k <= 1000; k++) { const t = k / 1000 * 10 * S.tdiv, y = S.yOf(i, c.fn(t) - m); p.push(`${(k / 2).toFixed(1)},${Math.max(4, Math.min(416, y)).toFixed(1)}`); } s += `<polyline points="${p.join(' ')}" fill="none" stroke="${c.col}" stroke-width="1.8"/>`; s += `<path d="M0,${S.yOf(i, 0)} l-0,0 M0,${S.yOf(i, 0) - 6} l8,6 l-8,6" fill="${c.col}" stroke="${c.col}"/>`; });
+    if (S.mode[0] === 'v') S.cy.forEach((y, k) => s += `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#f0f0f0" stroke-dasharray="6 4"/><rect x="474" y="${y - 8}" width="24" height="15" rx="3" fill="#f0f0f0"/>${txt(486, y + 3, 'Y' + (k + 1), SC.bg, 'middle', 10)}`);
+    if (S.mode === 't') S.cx.forEach((x, k) => s += `<line x1="${x}" y1="10" x2="${x}" y2="410" stroke="#f0f0f0" stroke-dasharray="6 4"/><rect x="${x - 13}" y="392" width="26" height="15" rx="3" fill="#f0f0f0"/>${txt(x, 403, 'X' + (k + 1), SC.bg, 'middle', 10)}`);
+    s += S.ch.map((c, i) => S.on[i] ? txt(6 + i * 150, 24, `${c.n} ${vdivTxt(S.vdiv[i])}/div ${S.ac[i] ? 'AC' : 'DC'}`, c.col, 'start', 11) : '').join('') + txt(494, 24, `${fmtT(S.tdiv)}/div`, SC.t, 'end', 11);
+    svg.innerHTML = s;
+    let r = '';
+    if (S.mode[0] === 'v') { const i = +S.mode[1], a = S.vAt(i, S.cy[0]), b = S.vAt(i, S.cy[1]); r = `<div>Y1 (${S.ch[i].n})<b>${si(a, 'V')}</b></div><div>Y2 (${S.ch[i].n})<b>${si(b, 'V')}</b></div><div>ΔV<b>${si(Math.abs(a - b), 'V')}</b></div>`; }
+    else if (S.mode === 't') { const a = S.cx[0] / 50 * S.tdiv, b = S.cx[1] / 50 * S.tdiv, d = Math.abs(b - a); r = `<div>X1<b>${fmtT(a)}</b></div><div>X2<b>${fmtT(b)}</b></div><div>Δt<b>${fmtT(d)}</b></div><div>1 ÷ Δt<b>${d ? si(1 / d, 'Hz') : '—'}</b></div>`; }
+    else r = `<div style="grid-column:1/-1"><span class="hint">Read values from the graticule (each big square is one division), or turn on the cursors. Drag a cursor or click to move the nearest one.</span></div>`;
+    $(ids('rd')).innerHTML = r;
+  };
+  const pos = e => { const R = svg.getBoundingClientRect(); return [(e.clientX - R.left) / R.width * 500, (e.clientY - R.top) / R.height * 420]; };
+  svg.addEventListener('pointerdown', e => { if (S.mode === 'off') return; const [x, y] = pos(e), arr = S.mode === 't' ? S.cx : S.cy, v = S.mode === 't' ? x : y; S.drag = Math.abs(v - arr[0]) <= Math.abs(v - arr[1]) ? 0 : 1; arr[S.drag] = Math.round(v * 4) / 4; svg.setPointerCapture(e.pointerId); S.draw(); });
+  svg.addEventListener('pointermove', e => { if (S.drag < 0) return; const [x, y] = pos(e); if (S.mode === 't') S.cx[S.drag] = Math.max(0, Math.min(500, Math.round(x * 4) / 4)); else S.cy[S.drag] = Math.max(10, Math.min(410, Math.round(y * 4) / 4)); S.draw(); });
+  svg.addEventListener('pointerup', () => S.drag = -1);
+  el.addEventListener('change', e => { const t = e.target; if (t.dataset.vd != null) { S.vdiv[+t.dataset.vd] = +t.value; } else if (t.id === ids('td')) S.tdiv = +t.value; else if (t.dataset.on != null) S.on[+t.dataset.on] = t.checked; else return; S.draw(); o.onchange && o.onchange(S); });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = b.parentElement; if (g.dataset.cp != null) { S.ac[+g.dataset.cp] = b.dataset.m === 'ac'; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); S.draw(); } else if (g.id === ids('cm')) { S.mode = b.dataset.m; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); S.draw(); } else if (b.dataset.ps) { const [i, d] = b.dataset.ps.split(','); S.pos[+i] += +d * 0.5; S.draw(); } });
+  S.draw(); return S;
+}
+/* signal generator control (frequency + amplitude) */
+function genCtl(id, st, o) {
+  /* st: {f, a}; o: {fmin,fmax,amin,amax, onchange, aLbl} — log frequency slider */
+  const L = Math.log10;
+  $(id).innerHTML = `<div class="row" style="gap:10px"><label class="f" style="flex:1;min-width:200px">Frequency <b id="${id}_fv"></b><input type="range" id="${id}_f" min="${L(o.fmin)}" max="${L(o.fmax)}" step="0.001" value="${L(st.f)}"></label>${o.amax ? `<label class="f" style="flex:1;min-width:160px">${o.aLbl || 'Amplitude (p-p)'} <b id="${id}_av"></b><input type="range" id="${id}_a" min="${o.amin}" max="${o.amax}" step="${o.astep || 0.001}" value="${st.a}"></label>` : ''}</div>
+    <div class="row" style="margin-top:4px;gap:4px"><span class="hint">Fine:</span><button class="btn sm" data-gf="0.99">−1 %</button><button class="btn sm" data-gf="0.999">−0.1 %</button><button class="btn sm" data-gf="1.001">+0.1 %</button><button class="btn sm" data-gf="1.01">+1 %</button>${(o.presets || []).map(p => `<button class="btn sm" data-gp="${p}">${fmtF(p)}</button>`).join('')}</div>`;
+  const upd = () => { $(id + '_fv').textContent = fmtF(st.f); if (o.amax) $(id + '_av').textContent = o.aFmt ? o.aFmt(st.a) : si(st.a, 'V'); o.onchange(); };
+  $(id + '_f').oninput = () => { st.f = +(10 ** +$(id + '_f').value).toPrecision(4); upd(); };
+  if (o.amax) $(id + '_a').oninput = () => { st.a = +$(id + '_a').value; upd(); };
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.gf) st.f = Math.min(o.fmax, Math.max(o.fmin, +(st.f * +b.dataset.gf).toPrecision(5))); else if (b.dataset.gp) st.f = +b.dataset.gp; else return; $(id + '_f').value = L(st.f); upd(); });
+  upd();
+}
+on('pBody', 'input', () => { const P = PR[pCur]; if (P && P.graph) P.graph(); });
+const pick_r = (r, a) => a[Math.floor(r() * a.length)];
+const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+
+/* complex numbers */
+const Cx = (re, im = 0) => ({ re, im });
+const cAdd = (a, b) => Cx(a.re + b.re, a.im + b.im), cMul = (a, b) => Cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re), cDiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return Cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const cAbs = a => Math.hypot(a.re, a.im), cArg = a => Math.atan2(a.im, a.re) * 180 / Math.PI;
+const logSlider = (v, lo, hi) => lo * Math.pow(hi / lo, v);
+const niceSI = (v, u) => si(+v.toPrecision(2), u);
+
+/* ================= quick-check banks (LO2) ================= */
+const GEN_PS = {
+  bk: [
+    CQ('In a stabilised power supply, which block converts a.c. into pulsating d.c.?', 'Rectifier', ['Transformer', 'Smoothing capacitor', 'Regulator'], 'Diodes in the rectifier only conduct one way, giving pulsating d.c.'),
+    CQ('Which block steps the mains voltage down and isolates the circuit from the mains?', 'Transformer', ['Rectifier', 'Regulator', 'Reservoir capacitor'], 'The transformer reduces 230 V to a low voltage and provides isolation.'),
+    CQ('The waveform after the smoothing block is best described as:', 'D.C. with a small saw-tooth ripple', ['A full sine wave', 'Pulses at 50 Hz with gaps', 'Perfectly flat d.c.'], 'The reservoir capacitor fills in between peaks, leaving a small ripple. The regulator then removes most of it.'),
+    CQ('Which component performs the smoothing?', 'A large capacitor', ['A diode', 'A Zener diode', 'A transistor'], 'The reservoir (smoothing) capacitor stores charge at each peak and supplies the load between peaks.'),
+    CQ('The final block of a stabilised supply keeps the output steady when the load or mains changes. It is the:', 'Regulator (stabiliser)', ['Rectifier', 'Transformer', 'Filter capacitor'], 'The regulator holds the output constant.'),
+    CQ('A waveform shows one hump per mains cycle with gaps between. Which stage produced it?', 'A half-wave rectifier', ['A full-wave rectifier', 'A smoothing capacitor', 'A regulator'], 'Half-wave passes only one half of each cycle.'),
+    CQ('A waveform shows two humps per mains cycle with no gaps. Which stage produced it?', 'A full-wave rectifier', ['A half-wave rectifier', 'The transformer', 'The regulator'], 'Full-wave inverts the negative halves, giving two pulses per cycle.'),
+    CQ('Why is the mains test point never probed with an ordinary scope earth lead?', 'The earth clip would short live mains to earth through the scope', ['It would only give a small reading', 'The scope cannot show 50 Hz', 'Mains is d.c.'], 'Scope earth leads are connected to mains earth. Mains measurements need isolated/differential probes and a qualified person.'),
+  ],
+  rc: [
+    () => { const vr = pick([6, 9, 12, 15, 18]), vp = vr * Math.SQRT2; return { q: `A transformer secondary is ${vr} V r.m.s. What is its peak voltage?`, a: `${T_(vp)} V`, o: [`${T_(vp)} V`, `${T_(vr / Math.SQRT2)} V`, `${T_(vr * 2)} V`, `${T_(vp * 2)} V`], sol: `V<sub>p</sub> = 1.414 × V<sub>rms</sub> = 1.414 × ${vr} = ${T_(vp)} V.` }; },
+    () => { const vp = pick([10, 15, 17, 20, 24]), t = pick(['half', 'full']); const v = t === 'half' ? 0.318 * vp : 0.637 * vp; return { q: `What is the average (d.c.) output of an unsmoothed ${t}-wave rectifier with a peak output of ${vp} V?`, a: `${T_(v)} V`, o: [`${T_(0.318 * vp)} V`, `${T_(0.637 * vp)} V`, `${T_(0.707 * vp)} V`, `${vp} V`], sol: `Half wave: V<sub>dc</sub> = 0.318 V<sub>p</sub>. Full wave: V<sub>dc</sub> = 0.637 V<sub>p</sub>. Here ${t}-wave gives ${T_(v)} V.` }; },
+    () => { const t = pick(['half-wave', 'bridge', 'centre-tapped full-wave']); const f = t === 'half-wave' ? '50 Hz' : '100 Hz'; return { q: `On 50 Hz mains, what is the ripple frequency of a ${t} rectifier?`, a: f, o: ['50 Hz', '100 Hz', '25 Hz', '200 Hz'], sol: 'Half wave gives one pulse per cycle (50 Hz). Full wave (bridge or centre-tapped) gives two (100 Hz).' }; },
+    () => { const I = pick([0.1, 0.2, 0.5, 1]), C = pick([470, 1000, 2200, 4700]), f = pick([50, 100]); const v = I / (f * C * 1e-6); return { q: `A ${f === 50 ? 'half' : 'full'}-wave supply delivers ${I} A from a ${C} µF reservoir capacitor. Estimate the ripple voltage.`, a: `${T_(v)} V`, o: [`${T_(v)} V`, `${T_(v * (f === 50 ? 0.5 : 2))} V`, `${T_(v * 10)} V`, `${T_(v / 10)} V`], sol: `V<sub>r</sub> ≈ I ÷ (fC) = ${I} ÷ (${f} × ${C} × 10<sup>−6</sup>) = ${T_(v)} V. (f = ${f} Hz for ${f === 50 ? 'half' : 'full'} wave.)` }; },
+    CQ('How many diodes does a bridge rectifier use?', '4', ['1', '2', '6'], 'Four diodes in a bridge; two conduct on each half cycle.'),
+    CQ('Why is the bridge output about 1.4 V less than the transformer peak?', 'Two diodes conduct in series, each dropping about 0.7 V', ['The transformer is inefficient', 'The capacitor loses 1.4 V', 'The load drops it'], 'Current passes through two diodes each half cycle: 2 × 0.7 V.'),
+    CQ('Increasing the reservoir capacitance (same load) will:', 'Reduce the ripple', ['Increase the ripple', 'Change the ripple frequency', 'Lower the peak voltage'], 'A bigger capacitor discharges less between peaks: V<sub>r</sub> ≈ I ÷ (fC).'),
+    CQ('Increasing the load current (same capacitor) will:', 'Increase the ripple', ['Reduce the ripple', 'Double the ripple frequency', 'Have no effect'], 'More current drains the capacitor faster between peaks.'),
+    CQ('An advantage of a centre-tapped full-wave rectifier over a bridge is:', 'Only one diode drop in the current path', ['It needs no centre tap', 'It uses four diodes', 'Its diodes see half the reverse voltage'], 'Only one diode conducts at a time. The cost is a centre-tapped transformer and diodes rated for 2V<sub>p</sub>.'),
+  ],
+  st: [
+    CQ('In a Zener shunt stabiliser, the Zener diode is connected:', 'In parallel with the load, reverse biased', ['In series with the load, forward biased', 'In parallel with the load, forward biased', 'In series with the input fuse'], 'Shunt = parallel. The reverse-biased Zener holds the output at V<sub>Z</sub>.'),
+    () => { const vin = pick([12, 15, 18]), vz = pick([5.1, 6.2, 9.1]), rs = pick([100, 150, 220]); const I = (vin - vz) / rs; return { q: `A ${vz} V Zener stabiliser runs from ${vin} V through R<sub>S</sub> = ${rs} Ω. What current flows in R<sub>S</sub>?`, a: `${T_(I * 1000)} mA`, o: [`${T_(I * 1000)} mA`, `${T_(vin / rs * 1000)} mA`, `${T_(vz / rs * 1000)} mA`, `${T_((vin + vz) / rs * 1000)} mA`], sol: `I<sub>S</sub> = (V<sub>in</sub> − V<sub>Z</sub>) ÷ R<sub>S</sub> = (${vin} − ${vz}) ÷ ${rs} = ${T_(I * 1000)} mA.` }; },
+    () => { const vz = pick([6.2, 9.1, 12, 15]); return { q: `A series stabiliser uses a ${vz} V Zener on the base of an emitter-follower pass transistor. What is the output voltage?`, a: `${T_(vz - 0.7)} V`, o: [`${T_(vz - 0.7)} V`, `${vz} V`, `${T_(vz + 0.7)} V`, `${T_(vz - 1.4)} V`], sol: `V<sub>out</sub> = V<sub>Z</sub> − V<sub>BE</sub> = ${vz} − 0.7 = ${T_(vz - 0.7)} V.` }; },
+    CQ('The main advantage of a series stabiliser over a shunt stabiliser is that it:', 'Can supply a large load current efficiently', ['Uses no transistor', 'Needs no Zener', 'Has no voltage drop'], 'The pass transistor carries the load current; the Zener only supplies base current. Little power is wasted at light load.'),
+    CQ('In a crowbar over-voltage circuit, what fires the thyristor?', 'A Zener diode that conducts when the output rises too high', ['The fuse blowing', 'The load current falling', 'A timer'], 'When the output exceeds the Zener voltage, gate current fires the SCR, which short-circuits the output and blows the fuse.'),
+    CQ('What is foldback current limiting?', 'Above the limit, the current is reduced to a much lower value as the voltage falls', ['The fuse is replaced automatically', 'The output voltage is doubled', 'The current is allowed to rise freely'], 'Foldback cuts the short-circuit current right back, so the pass transistor dissipates little power.'),
+    () => { const R = pick([0.33, 0.47, 0.68, 1]); return { q: `A current-limit transistor turns on at 0.6 V across a sense resistor of ${R} Ω. Approximately what is the current limit?`, a: `${T_(0.6 / R)} A`, o: [`${T_(0.6 / R)} A`, `${T_(0.6 / R * 2)} A`, `${T_(R / 0.6)} A`, `${T_(0.6 * R / 10)} A`], sol: `I = V ÷ R = 0.6 ÷ ${R} = ${T_(0.6 / R)} A.` }; },
+    () => { const r1 = pick([220, 240]), r2 = pick([720, 1200, 1680, 2000]); const v = 1.25 * (1 + r2 / r1); return { q: `An LM317 has R1 = ${r1} Ω and R2 = ${r2} Ω. What is its output voltage?`, a: `${T_(v)} V`, o: [`${T_(v)} V`, `${T_(1.25 * r2 / r1)} V`, `${T_(1.25 * (1 + r1 / r2))} V`, `${T_(v + 1.25)} V`], sol: `V<sub>out</sub> = 1.25 (1 + R2 ÷ R1) = 1.25 × (1 + ${r2} ÷ ${r1}) = ${T_(v)} V.` }; },
+    CQ('A 7812 regulator gives:', '+12 V fixed', ['−12 V fixed', 'Adjustable 1.25 to 12 V', '+7.8 V'], '78xx: fixed positive, xx = voltage. 79xx are negative.'),
+    CQ('Roughly how much higher than the output must the input of a 78xx regulator be?', 'About 2 V (the dropout voltage)', ['0.7 V', 'Exactly the same', 'At least double'], 'Below about 2 V of headroom the regulator drops out and ripple gets through.'),
+  ],
+  sm: [
+    CQ('In an SMPS, what is the job of the chopper (switching transistor)?', 'To switch the rectified d.c. on and off at high frequency across the transformer', ['To rectify the mains', 'To smooth the output', 'To limit the output voltage to 12 V'], 'The chopper (inverter) turns d.c. into high-frequency pulses that drive the HF transformer.'),
+    CQ('How does the feedback loop in an SMPS control the output voltage?', 'By changing the duty cycle of the switching pulses', ['By changing the mains frequency', 'By switching in different capacitors', 'By heating the transformer'], 'The PWM controller lengthens or shortens the on-time (pulse width modulation).'),
+    CQ('Why is an opto-coupler often used in SMPS feedback?', 'To keep the output side isolated from the mains side', ['To increase the output voltage', 'To rectify the output', 'To store energy'], 'Light carries the feedback signal across an isolation barrier.'),
+    CQ('Why can an SMPS transformer be much smaller than a 50 Hz mains transformer?', 'It works at a much higher frequency', ['It carries less power', 'It is made of copper only', 'It has no core'], 'Higher frequency needs fewer turns and a smaller core for the same power.'),
+    CQ('What powers the PWM controller the instant an SMPS is switched on?', 'A start-up circuit (resistor) from the rectified mains', ['The output winding', 'The load', 'A battery'], 'A start-up resistor feeds the controller until an auxiliary winding takes over.'),
+    CQ('If the feedback in an SMPS fails, which protection circuit prevents damage to the load?', 'Over-voltage protection', ['Over-current protection', 'The bulk capacitor', 'The EMI filter'], 'Without feedback the duty cycle rises and the output climbs; OVP shuts it down.'),
+    CQ('A disadvantage of switched mode supplies compared with linear supplies is:', 'Switching noise and interference', ['Low efficiency', 'Large size', 'Heavy transformer'], 'Fast switching causes EMI that must be filtered.'),
+    () => { const d = pick([0.2, 0.25, 0.4, 0.5]), v = pick([12, 24, 48]); return { q: `A simple buck converter has an input of ${v} V and a duty cycle of ${d * 100} %. What is the ideal output?`, a: `${T_(v * d)} V`, o: [`${T_(v * d)} V`, `${T_(v / d)} V`, `${T_(v * (1 - d))} V`, `${v} V`, `${T_(v * d / 2)} V`], sol: `V<sub>out</sub> = D × V<sub>in</sub> = ${d} × ${v} = ${T_(v * d)} V.` }; },
+  ],
+  cp: [
+    CQ('Which supply is usually the most efficient?', 'Switched mode', ['Linear regulated', 'Zener shunt', 'Half-wave unregulated'], 'SMPS: 80 to 95 %.'),
+    CQ('Which supply gives the lowest noise for sensitive analogue circuits?', 'Linear regulated', ['Switched mode', 'Unregulated half wave', 'Voltage doubler'], 'No switching, so no switching noise.'),
+    CQ('A voltage doubler gives an output of about:', 'Twice the peak input voltage', ['Twice the r.m.s. voltage', 'Half the peak voltage', 'The same as a bridge'], 'Two capacitors charged in series give about 2V<sub>p</sub>.'),
+    CQ('A limitation of voltage multiplier circuits is:', 'Poor regulation, so only suitable for small currents', ['They need a centre-tapped transformer', 'They are very large', 'They only work on d.c.'], 'The output falls quickly as current is drawn.'),
+    CQ('When charging a battery in constant-voltage mode, the current:', 'Falls gradually as the battery fills', ['Stays fixed', 'Rises steeply', 'Reverses'], 'As the battery voltage approaches the set voltage, less current flows.'),
+    CQ('An advantage of IC voltage regulators is:', 'Built-in current limiting and thermal shutdown', ['They need no input capacitor ever', 'They have no dropout voltage', 'They are 95 % efficient'], 'They are well protected, but linear, so not highly efficient.'),
+    CQ('The main disadvantage of a linear regulated supply is:', 'Power wasted as heat in the regulator', ['Switching interference', 'Poor regulation', 'Complex circuitry'], 'P = (V<sub>in</sub> − V<sub>out</sub>) × I is lost as heat.'),
+    CQ('Why might an unregulated supply be chosen?', 'It is simple, cheap and robust when the load tolerates changes', ['It has the best regulation', 'It has no ripple', 'It is the smallest'], 'Motors, lamps and battery chargers often don\'t need regulation.'),
+  ]
+};
+
+/* ================= quick-check banks (LO3) ================= */
+const GEN_OSC = {
+  pr: [
+    CQ('For an oscillator to produce a steady sine wave, the loop gain Aβ must be:', 'Exactly 1', ['Less than 1', 'Zero', 'Infinite'], 'Barkhausen: Aβ = 1 and total phase shift 0° (360°).'),
+    CQ('The feedback in an oscillator must be:', 'Positive (in phase)', ['Negative (180° out of phase)', 'Removed', 'Purely resistive'], 'Positive feedback reinforces the input.'),
+    CQ('What happens if the loop gain is less than 1?', 'The oscillations die away', ['The output clips', 'The frequency doubles', 'It oscillates at a higher amplitude'], 'Each trip round the loop loses some signal.'),
+    CQ('What happens if the loop gain is much greater than 1?', 'The amplitude grows until the amplifier clips, causing distortion', ['The oscillation stops', 'The frequency falls to zero', 'The output becomes a pure sine wave'], 'The signal grows until limited by the supply rails.'),
+    CQ('What starts an oscillator off at switch-on?', 'Electrical noise and the switch-on surge, amplified by the loop', ['A separate signal generator', 'The crystal\'s battery', 'Nothing: it needs an input'], 'With Aβ slightly above 1, tiny noise grows into a full oscillation.'),
+    () => { const L = pick([10, 47, 100, 220]), C = pick([100, 220, 470, 1000]); const f = 1 / (2 * Math.PI * Math.sqrt(L * 1e-6 * C * 1e-12)); return { q: `An LC tuned circuit has L = ${L} µH and C = ${C} pF. What is its resonant frequency?`, a: si(T_(f), 'Hz'), o: [si(T_(f), 'Hz'), si(T_(f * 2 * Math.PI), 'Hz'), si(T_(f / 10), 'Hz'), si(T_(1 / (2 * Math.PI * L * 1e-6 * C * 1e-12) / 1e6), 'Hz')], sol: `f = 1 ÷ (2π√(LC)) = 1 ÷ (2π√(${L} × 10<sup>−6</sup> × ${C} × 10<sup>−12</sup>)) = ${si(T_(f), 'Hz')}.` }; },
+    CQ('In an LC tank circuit, energy is exchanged between:', 'The capacitor\'s electric field and the inductor\'s magnetic field', ['The resistor and the capacitor', 'The battery and the inductor', 'The transistor and the load'], 'The energy sloshes back and forth at the resonant frequency.'),
+  ],
+  sn: [
+    CQ('An oscillator\'s tuned circuit uses a tapped inductor. It is a:', 'Hartley oscillator', ['Colpitts oscillator', 'Wien bridge oscillator', 'Phase shift oscillator'], 'Tapped coil = Hartley. Split capacitor = Colpitts.'),
+    CQ('An oscillator\'s tuned circuit uses two capacitors in series across an inductor. It is a:', 'Colpitts oscillator', ['Hartley oscillator', 'Wien bridge oscillator', 'Astable multivibrator'], 'The capacitive divider gives the feedback.'),
+    CQ('What gain must the amplifier in a Wien bridge oscillator have?', '3', ['1', '29', '100'], 'At f₀ the Wien network passes one third of the signal with 0° shift, so gain 3 gives loop gain 1.'),
+    () => { const R = pick([1, 4.7, 10, 15, 22]), C = pick([10, 22, 47, 100]); const f = 1 / (2 * Math.PI * R * 1e3 * C * 1e-9); return { q: `A Wien bridge oscillator has R = ${R} kΩ and C = ${C} nF. What is its frequency?`, a: si(T_(f), 'Hz'), o: [si(T_(f), 'Hz'), si(T_(f * 2 * Math.PI), 'Hz'), si(T_(f / Math.sqrt(6)), 'Hz'), si(T_(f * 3), 'Hz')], sol: `f = 1 ÷ (2πRC) = 1 ÷ (2π × ${R} × 10<sup>3</sup> × ${C} × 10<sup>−9</sup>) = ${si(T_(f), 'Hz')}.` }; },
+    () => { const c1 = pick([100, 220, 470]), c2 = pick([470, 1000, 2200]); const ct = c1 * c2 / (c1 + c2); return { q: `In a Colpitts oscillator C1 = ${c1} pF and C2 = ${c2} pF. What total capacitance tunes the inductor?`, a: `${T_(ct)} pF`, o: [`${T_(ct)} pF`, `${c1 + c2} pF`, `${T_(Math.sqrt(c1 * c2))} pF`, `${T_((c1 + c2) / 2)} pF`, `${T_(ct / 2)} pF`, `${T_(c1 * c2 / 100)} pF`], sol: `In series: C<sub>T</sub> = C1C2 ÷ (C1 + C2) = ${T_(ct)} pF.` }; },
+    () => { const l1 = pick([10, 22, 47]), l2 = pick([22, 47, 100]), C = pick([1, 2.2, 4.7]); const f = 1 / (2 * Math.PI * Math.sqrt((l1 + l2) * 1e-6 * C * 1e-9)); return { q: `A Hartley oscillator has L1 = ${l1} µH, L2 = ${l2} µH and C = ${C} nF. What is its frequency (ignore mutual inductance)?`, a: si(T_(f), 'Hz'), o: [si(T_(f), 'Hz'), si(T_(1 / (2 * Math.PI * Math.sqrt(l1 * 1e-6 * C * 1e-9))), 'Hz'), si(T_(f * 2), 'Hz'), si(T_(f / 2), 'Hz')], sol: `f = 1 ÷ (2π√((L1 + L2)C)) = ${si(T_(f), 'Hz')}.` }; },
+    CQ('How is the amplitude of a Wien bridge oscillator usually stabilised?', 'A lamp, thermistor or diodes in the feedback reduce the gain as the amplitude rises', ['A bigger capacitor', 'Removing the feedback', 'A fuse'], 'Non-linear elements bring the gain back to exactly 3.'),
+    CQ('Which oscillator is most suitable as a low-distortion audio signal generator?', 'Wien bridge', ['Hartley', 'Astable multivibrator', 'Crystal at 10 MHz'], 'Wien bridges give clean sine waves over the audio range and are easy to tune.'),
+  ],
+  xt: [
+    CQ('The piezoelectric effect is:', 'A voltage produced when a crystal is mechanically stressed, and vice versa', ['Light produced by a crystal when heated', 'A crystal\'s resistance falling with temperature', 'Magnetism produced by quartz'], 'Squeezing quartz produces a voltage; applying a voltage makes it bend.'),
+    CQ('The main advantage of a crystal oscillator is:', 'Very high frequency stability', ['A wide tuning range', 'A high output power', 'It produces square and triangle waves'], 'Very high Q: frequency changes only a few parts per million.'),
+    CQ('The Q factor of a quartz crystal compared with an LC circuit is:', 'Much higher (tens of thousands or more)', ['Much lower', 'About the same', 'Zero'], 'Crystals have Q of 10⁴ to 10⁶ against about 100 for LC.'),
+    CQ('Why do quartz watches use a 32.768 kHz crystal?', 'It is 2¹⁵ Hz, so dividing by 2 fifteen times gives exactly 1 Hz', ['It is the highest frequency available', 'It matches the mains', 'It is the most stable at any temperature'], '32 768 = 2¹⁵, so a 15-stage binary divider gives 1 pulse per second.'),
+    CQ('A disadvantage of crystal oscillators is:', 'The frequency is fixed and can only be adjusted very slightly', ['Poor stability', 'Large size', 'They need a high voltage'], 'One crystal = one frequency.'),
+    CQ('Which application would most need a crystal oscillator?', 'A microcontroller clock or radio transmitter frequency', ['A flashing LED toy', 'An audio tone for a doorbell', 'A battery charger'], 'Anywhere the frequency must be precise.'),
+    CQ('Approximately how much might a good crystal oscillator drift?', 'A few tens of parts per million', ['About 10 %', 'About 1 %', 'Hundreds of parts per thousand'], 'Typically ±10 to ±50 ppm over temperature.'),
+  ],
+  ps: [
+    CQ('How many RC sections does a basic phase shift oscillator use?', '3', ['1', '2', '6'], 'Three sections give 180° at one frequency.'),
+    CQ('How much phase shift does the RC network of a phase shift oscillator provide at the oscillation frequency?', '180°', ['90°', '60°', '360°'], 'The inverting amplifier adds another 180°: 360° total.'),
+    CQ('What minimum gain does a three-section RC phase shift oscillator need?', '29', ['3', '1', '180'], 'The network reduces the signal to 1/29 at f₀.'),
+    () => { const R = pick([4.7, 10, 22]), C = pick([4.7, 10, 22]); const f = 1 / (2 * Math.PI * R * 1e3 * C * 1e-9 * Math.sqrt(6)); return { q: `A phase shift oscillator uses R = ${R} kΩ and C = ${C} nF in each section. What is its frequency?`, a: si(T_(f), 'Hz'), o: [si(T_(f), 'Hz'), si(T_(f * Math.sqrt(6)), 'Hz'), si(T_(f / Math.sqrt(6)), 'Hz'), si(T_(f * 29), 'Hz')], sol: `f = 1 ÷ (2πRC√6) = ${si(T_(f), 'Hz')}.` }; },
+    CQ('Why must the amplifier in a phase shift oscillator be inverting?', 'The RC network gives 180°, so another 180° is needed to total 360°', ['To reduce the gain to 1/29', 'To make the output a square wave', 'To cancel the feedback'], '180° + 180° = 360°: positive feedback.'),
+    CQ('Roughly how much phase shift does each RC section give (simple explanation)?', '60°', ['30°', '90°', '180°'], 'Three sections × 60° = 180° (in practice they are unequal because of loading).'),
+  ],
+  mv: [
+    CQ('An astable multivibrator has:', 'No stable states: it free-runs', ['One stable state', 'Two stable states', 'Three stable states'], 'It switches continuously, giving a square wave.'),
+    CQ('A monostable multivibrator has:', 'One stable state', ['No stable states', 'Two stable states', 'An unlimited number of states'], 'A trigger produces one timed pulse, then it returns to its stable state.'),
+    CQ('A bistable multivibrator is also known as a:', 'Flip-flop (1-bit memory)', ['Timer', 'Oscillator', 'Rectifier'], 'It stays in either state until switched: a memory.'),
+    () => { const R1 = pick([1, 2.2, 4.7]), R2 = pick([4.7, 10, 22]), C = pick([10, 22, 47]); const f = 1.44 / ((R1 + 2 * R2) * 1e3 * C * 1e-9); return { q: `A 555 astable has R1 = ${R1} kΩ, R2 = ${R2} kΩ, C = ${C} nF. What is its frequency?`, a: si(T_(f), 'Hz'), o: [si(T_(f), 'Hz'), si(T_(1.44 / ((R1 + R2) * 1e3 * C * 1e-9)), 'Hz'), si(T_(1 / (0.693 * R2 * 1e3 * C * 1e-9)), 'Hz'), si(T_(f / 2), 'Hz')], sol: `f = 1.44 ÷ ((R1 + 2R2)C) = 1.44 ÷ ((${R1} + ${2 * R2}) × 10<sup>3</sup> × ${C} × 10<sup>−9</sup>) = ${si(T_(f), 'Hz')}.` }; },
+    () => { const R = pick([10, 47, 100, 220]), C = pick([1, 10, 47, 100]); const t = 1.1 * R * 1e3 * C * 1e-6; return { q: `A 555 monostable has R = ${R} kΩ and C = ${C} µF. How long is its output pulse?`, a: si(T_(t), 's'), o: [si(T_(t), 's'), si(T_(0.693 * R * 1e3 * C * 1e-6), 's'), si(T_(t * 10), 's'), si(T_(R * 1e3 * C * 1e-6), 's')], sol: `t = 1.1RC = 1.1 × ${R} × 10<sup>3</sup> × ${C} × 10<sup>−6</sup> = ${si(T_(t), 's')}.` }; },
+    () => { const R = pick([10, 22, 47]), C = pick([10, 22, 47]); const th = 0.693 * R * 1e3 * C * 1e-6; return { q: `A symmetrical transistor astable has R = ${R} kΩ and C = ${C} µF on each side. Approximately what is its frequency?`, a: si(T_(1 / (2 * th)), 'Hz'), o: [si(T_(1 / (2 * th)), 'Hz'), si(T_(1 / th), 'Hz'), si(T_(1 / (4 * th)), 'Hz'), si(T_(1 / (R * 1e3 * C * 1e-6)), 'Hz')], sol: `Each half ≈ 0.69RC = ${si(T_(th), 's')}, so f ≈ 1 ÷ (1.38RC) = ${si(T_(1 / (2 * th)), 'Hz')}.` }; },
+    CQ('Between what voltages does the capacitor in a 555 astable swing?', '⅓ V<sub>CC</sub> and ⅔ V<sub>CC</sub>', ['0 V and V<sub>CC</sub>', '0.7 V and V<sub>CC</sub>', '½ V<sub>CC</sub> and V<sub>CC</sub>'], 'The internal comparators switch at ⅓ and ⅔ V<sub>CC</sub>.'),
+    CQ('How can a triangle wave be produced from a square wave?', 'By integrating it with an op-amp integrator', ['By differentiating it', 'By rectifying it', 'By passing it through a transformer'], 'A constant input to an integrator gives a steady ramp, which reverses when the square wave changes.'),
+    CQ('A sawtooth wave is produced by:', 'Charging a capacitor slowly and discharging it quickly', ['Rectifying a sine wave', 'Using a bistable', 'Using a crystal'], 'Slow ramp, rapid reset: used in scope timebases.'),
+  ]
+};
+
+/* ================= quick-check banks (LO4) ================= */
+const GEN_AMP = {
+  ce: [
+    CQ('In a common emitter amplifier, what is the phase relationship between input and output?', '180° (inverted)', ['0° (in phase)', '90°', '45°'], 'When the input rises, the collector current rises and the collector voltage falls.'),
+    CQ('In a voltage-divider biased amplifier, the base voltage is set by:', 'The two base bias resistors (potential divider)', ['The collector resistor and emitter resistor', 'The emitter capacitor', 'The load resistor'], 'R1 and R2 divide the supply to set V<sub>B</sub>.'),
+    CQ('What is the purpose of the capacitor across the emitter resistor?', 'To bypass R<sub>E</sub> for a.c., increasing the gain', ['To block d.c. from the output', 'To smooth the supply', 'To set the bias current'], 'C<sub>E</sub> removes a.c. negative feedback while keeping d.c. stabilisation.'),
+    CQ('The capacitors in series with the input and output of an amplifier stage are for:', 'Coupling: passing the a.c. signal while blocking d.c.', ['Decoupling the supply', 'Setting the gain', 'Tuning the frequency'], 'Coupling capacitors keep each stage\'s bias separate.'),
+    CQ('A potentiometer at the input of an amplifier, feeding the first stage, is most likely a:', 'Volume (gain) control', ['Bass control', 'Bias adjustment', 'Treble control'], 'It sets how much of the input signal is passed on.'),
+    CQ('A capacitor from the supply rail to 0 V after a supply resistor in an amplifier is for:', 'Supply decoupling: stopping signals passing between stages via the supply', ['Coupling the output', 'Setting the gain', 'Tone control'], 'It keeps the supply clean and prevents instability.'),
+    () => { const ie = pick([0.5, 1, 2, 2.5, 5]), rc = pick([2.2, 3.3, 4.7]); const re = 25 / ie, a = rc * 1000 / re; return { q: `A CE stage with C<sub>E</sub> fitted has I<sub>E</sub> = ${ie} mA and R<sub>C</sub> = ${rc} kΩ. Estimate the voltage gain (r<sub>e</sub> = 25 mV ÷ I<sub>E</sub>).`, a: String(T_(a)), o: [String(T_(a)), String(T_(a * 2)), String(T_(a / 10)), String(T_(rc / ie)), String(T_(a * 10))], sol: `r<sub>e</sub> = 25 ÷ ${ie} = ${T_(re)} Ω; A<sub>v</sub> ≈ R<sub>C</sub> ÷ r<sub>e</sub> = ${rc * 1000} ÷ ${T_(re)} = ${T_(a)}.` }; },
+    () => { const rc = pick([2.2, 3.3, 4.7, 10]), re = pick([0.47, 1, 2.2]); return { q: `With C<sub>E</sub> removed, a CE stage has R<sub>C</sub> = ${rc} kΩ and R<sub>E</sub> = ${re} kΩ. Approximately what is its gain?`, a: String(T_(rc / re)), o: [String(T_(rc / re)), String(T_(re / rc)), String(T_(rc * re)), String(T_(rc / re * 10)), String(T_(rc / re * 100)), String(T_(rc + re))], sol: `A<sub>v</sub> ≈ R<sub>C</sub> ÷ R<sub>E</sub> = ${rc} ÷ ${re} = ${T_(rc / re)}.` }; },
+    () => { const a = pick([[10, 20], [20, 5], [8, 15], [12, 10], [30, 3]]); return { q: `Two amplifier stages with voltage gains of ${a[0]} and ${a[1]} are cascaded. What is the overall gain?`, a: String(a[0] * a[1]), o: [String(a[0] * a[1]), String(a[0] + a[1]), String(T_(a[0] / a[1])), String(a[0] * a[1] * 2)], sol: `Gains multiply: ${a[0]} × ${a[1]} = ${a[0] * a[1]}.` }; },
+    () => { const a = pick([10, 100, 1000, 20, 200]); return { q: `What is a voltage gain of ${a} in decibels?`, a: `${T_(20 * Math.log10(a))} dB`, o: [`${T_(20 * Math.log10(a))} dB`, `${T_(10 * Math.log10(a))} dB`, `${a / 10} dB`, `${T_(20 * Math.log10(a) * 2)} dB`], sol: `20 log<sub>10</sub>(${a}) = ${T_(20 * Math.log10(a))} dB.` }; },
+    CQ('Reducing the load resistance on a CE amplifier will:', 'Reduce the voltage gain', ['Increase the voltage gain', 'Have no effect', 'Change the phase to 0°'], 'R<sub>L</sub> is in parallel with R<sub>C</sub>, reducing the effective collector load.'),
+  ],
+  cl: [
+    CQ('Which class of amplifier conducts for the whole 360° of the input cycle?', 'Class A', ['Class B', 'Class AB', 'Class C'], 'Class A is biased mid-way so it never cuts off.'),
+    CQ('Which class conducts for exactly half the cycle?', 'Class B', ['Class A', 'Class AB', 'Class C'], 'Biased at cut-off: conducts only on one half.'),
+    CQ('Which class conducts for less than half the cycle?', 'Class C', ['Class A', 'Class B', 'Class AB'], 'Biased beyond cut-off; used with tuned circuits in RF transmitters.'),
+    CQ('Which class has the highest efficiency?', 'Class C', ['Class A', 'Class AB', 'Class B'], 'The less it conducts, the less power is wasted: class C up to about 90 %.'),
+    CQ('The theoretical maximum efficiency of class B is:', '78.5 %', ['25 %', '50 %', '100 %'], 'π/4 = 78.5 %.'),
+    CQ('Which class is biased just above cut-off to avoid crossover distortion?', 'Class AB', ['Class A', 'Class B', 'Class C'], 'A small bias keeps both transistors just conducting.'),
+    CQ('Class A amplifiers are mainly used where:', 'Low distortion matters more than efficiency (small-signal stages)', ['High efficiency is essential', 'Only half the signal is needed', 'RF power is transmitted'], 'Lowest distortion, but lowest efficiency.'),
+  ],
+  fb: [
+    CQ('Applying negative feedback to an amplifier:', 'Reduces gain but increases bandwidth', ['Increases gain and bandwidth', 'Reduces bandwidth and distortion', 'Causes oscillation'], 'Gain × bandwidth stays roughly constant; distortion falls.'),
+    CQ('Which is NOT an effect of negative feedback?', 'Increased distortion', ['Reduced gain', 'Wider bandwidth', 'More stable gain'], 'Negative feedback reduces distortion.'),
+    CQ('An unbypassed emitter resistor provides:', 'Both a.c. and d.c. negative feedback', ['Positive feedback', 'Only a.c. feedback', 'No feedback'], 'With C<sub>E</sub> fitted it gives d.c. feedback only.'),
+    CQ('D.C. negative feedback (R<sub>E</sub>) in a bias circuit mainly:', 'Stabilises the operating point against temperature and h<sub>FE</sub> changes', ['Increases the a.c. gain', 'Removes coupling capacitors', 'Raises the output impedance'], 'If I<sub>C</sub> rises, V<sub>E</sub> rises and V<sub>BE</sub> falls, pulling I<sub>C</sub> back.'),
+    () => { const A = pick([1000, 10000, 100000]), b = pick([0.01, 0.1, 0.05]); const af = A / (1 + A * b); return { q: `An amplifier with open-loop gain ${A} has negative feedback with β = ${b}. What is the closed-loop gain?`, a: String(T_(af)), o: [String(T_(af)), String(A * b), String(T_(A / b)), String(T_(af * 10))], sol: `A<sub>f</sub> = A ÷ (1 + Aβ) = ${A} ÷ (1 + ${A * b}) = ${T_(af)} ≈ 1 ÷ β.` }; },
+    CQ('Thermal runaway is:', 'Rising temperature increasing current, which raises the temperature further', ['The amplifier cooling down', 'Loss of gain at high frequency', 'A type of oscillation'], 'Prevented by d.c. negative feedback (R<sub>E</sub>) and heatsinks.'),
+  ],
+  pw: [
+    CQ('A power amplifier is needed to drive a loudspeaker because:', 'The speaker needs a large current at low impedance', ['The speaker needs a very high voltage', 'Voltage amplifiers have too much bandwidth', 'Speakers need d.c.'], 'Low impedance loads need current (power), not just voltage.'),
+    CQ('In a complementary push-pull stage, the two transistors are:', 'One NPN and one PNP', ['Two NPN in parallel', 'Two PNP in series', 'A transistor and a diode'], 'The NPN handles positive halves, the PNP negative halves.'),
+    CQ('Crossover distortion occurs in a class B push-pull stage because:', 'Neither transistor conducts until the input exceeds about 0.6 V', ['Both transistors conduct at once', 'The load is too small', 'The supply is unregulated'], 'The base-emitter voltage leaves a dead band at each zero crossing.'),
+    CQ('How is crossover distortion removed?', 'Bias diodes (class AB) hold the transistors just on', ['A larger load resistor', 'Removing the emitter followers', 'Increasing the frequency'], 'Two diodes give about 1.2 V bias between the bases.'),
+    CQ('Each transistor in a push-pull output stage works as:', 'An emitter follower (current gain, voltage gain ≈ 1)', ['A common emitter voltage amplifier', 'A switch only', 'An oscillator'], 'Low output impedance, high current gain.'),
+    CQ('Which of these is a typical application of a power amplifier?', 'Driving a motor or loudspeaker', ['Amplifying a microphone signal', 'Measuring a thermocouple', 'A tuning circuit'], 'Power amps drive real loads.'),
+  ],
+  sp: [
+    CQ('Which amplifier needs the widest bandwidth?', 'Video amplifier', ['Audio pre-amplifier', 'Audio power amplifier', 'Tuned RF amplifier'], 'Video extends to several MHz.'),
+    CQ('A d.c. amplifier must use:', 'Direct coupling between stages', ['Capacitor coupling', 'Transformer coupling', 'A tuned load'], 'Capacitors would block the d.c. signal.'),
+    CQ('The main problem with d.c. amplifiers is:', 'Drift (bias changes are amplified like signals)', ['Too much bandwidth', 'Crossover distortion', 'Too little gain'], 'Long-tailed pairs reduce drift.'),
+    CQ('A tuned RF amplifier uses an LC circuit as its load in order to:', 'Amplify a narrow band of frequencies (selectivity)', ['Increase the bandwidth', 'Remove d.c.', 'Reduce noise at audio frequencies'], 'Gain peaks at resonance.'),
+    CQ('An audio pre-amplifier must above all have:', 'Low noise and high gain', ['High output current', 'Very wide bandwidth', 'Class C bias'], 'It handles signals of only a few millivolts.'),
+    CQ('The audio frequency range is approximately:', '20 Hz to 20 kHz', ['0 Hz to 6 MHz', '20 kHz to 20 MHz', '1 Hz to 100 Hz'], 'The range of human hearing.'),
+  ],
+  ms: [
+    () => { const td = pick([0.1, 0.2, 0.5, 1, 2]), d = pick([2, 4, 5, 8]); const T0 = td * d; return { q: `On a scope set to ${td} ms/div, one complete cycle occupies ${d} divisions. What is the frequency?`, a: si(1000 / T0, 'Hz'), o: [si(1000 / T0, 'Hz'), si(1000 / td, 'Hz'), si(T0, 'Hz'), si(500 / T0, 'Hz')], sol: `T = ${d} × ${td} ms = ${T_(T0)} ms; f = 1 ÷ T = ${si(1000 / T0, 'Hz')}.` }; },
+    () => { const vd = pick([0.5, 1, 2, 5]), d = pick([3, 4, 5, 6]); return { q: `A waveform measures ${d} divisions peak to peak at ${vd} V/div. What is its peak-to-peak voltage?`, a: `${T_(vd * d)} V`, o: [`${T_(vd * d)} V`, `${T_(vd * d / 2)} V`, `${T_(vd + d)} V`, `${T_(vd * d * 2)} V`], sol: `V<sub>pp</sub> = ${d} × ${vd} = ${T_(vd * d)} V.` }; },
+    () => { const v = pick([2, 3.5, 5, 8]); return { q: `An amplifier's mid-band output is ${v} V p-p. At what output voltage are the −3 dB points?`, a: `${T_(0.707 * v)} V`, o: [`${T_(0.707 * v)} V`, `${T_(v / 2)} V`, `${T_(v - 3)} V`, `${T_(v * 0.3)} V`], sol: `−3 dB = 0.707 × ${v} = ${T_(0.707 * v)} V p-p.` }; },
+    () => { const fl = pick([20, 40, 50, 80]), fh = pick([15, 20, 40, 100]) * 1000, F = v => `${Math.round(v).toLocaleString('en-GB')} Hz`; return { q: `An amplifier's cut-off frequencies are ${fl} Hz and ${fh / 1000} kHz. What is its bandwidth?`, a: F(fh - fl), o: [F(fh - fl), F(fh + fl), F(fh / fl), F(fh * 0.707)], sol: `Bandwidth = f<sub>H</sub> − f<sub>L</sub> = ${fh} − ${fl} = ${fh - fl} Hz.` }; },
+    () => { const vi = pick([20, 30, 40, 50]), vo = pick([1.2, 2, 3, 4.5]); return { q: `An amplifier's input is ${vi} mV p-p and its output is ${vo} V p-p. What is its voltage gain?`, a: String(T_(vo * 1000 / vi)), o: [String(T_(vo * 1000 / vi)), String(T_(vo / vi)), String(T_(vi / vo)), String(T_(vo * 1000 / vi * 2))], sol: `A<sub>v</sub> = ${vo} ÷ ${vi / 1000} = ${T_(vo * 1000 / vi)} (same units for both).` }; },
+    CQ('The −3 dB point of an amplifier is where:', 'The output has fallen to 0.707 of its mid-band value (half power)', ['The output is zero', 'The gain is 3', 'The output has halved'], '0.707 in voltage = half power = −3 dB.'),
+  ]
+};
+
+/* ================= quick-check banks (LO5) ================= */
+const GEN_OA = {
+  fn: [
+    CQ('An operational amplifier is best described as a:', 'High-gain, direct-coupled differential amplifier', ['Low-gain power amplifier', 'Tuned RF amplifier', 'Digital logic gate'], 'It amplifies the difference between its two inputs with a very high gain.'),
+    CQ('The output of an op-amp depends on:', 'The difference between the non-inverting and inverting inputs', ['The sum of the inputs', 'The inverting input only', 'The supply voltage only'], 'V<sub>out</sub> = A<sub>OL</sub>(V<sub>+</sub> − V<sub>−</sub>).'),
+    CQ('The input impedance of an ideal op-amp is:', 'Infinite', ['Zero', '75 Ω', '2 MΩ'], 'It draws no input current.'),
+    CQ('The output impedance of an ideal op-amp is:', 'Zero', ['Infinite', '2 MΩ', '1 kΩ'], 'Its output voltage doesn\'t change with load.'),
+    CQ('The open-loop gain of an ideal op-amp is:', 'Infinite', ['1', '29', '1000'], 'Real devices: about 200 000 for a 741.'),
+    CQ('The bandwidth of an ideal op-amp is:', 'Infinite', ['Zero', '1 MHz', '20 kHz'], 'Same gain at all frequencies. A 741 has a 1 MHz gain-bandwidth product.'),
+    CQ('Which pin of a 741 is the output?', '6', ['2', '3', '7'], '2 inverting input, 3 non-inverting input, 4 V−, 6 output, 7 V+.'),
+    CQ('Which pin of a 741 is the inverting input?', '2', ['3', '6', '4'], 'Pin 2 (−), pin 3 (+).'),
+    CQ('Why is an op-amp almost always used with negative feedback?', 'Its open-loop gain is too high and unpredictable to use directly', ['To make it oscillate', 'To increase its gain', 'To reduce its bandwidth'], 'Feedback sets a precise, stable gain with resistors.'),
+    () => { const d = pick([5, 10, 50, 100]); return { q: `An op-amp with an open-loop gain of 200 000 has ${d} µV between its inputs. What would its output be (ignoring the supply limits)?`, a: `${T_(2e5 * d * 1e-6)} V`, o: [`${T_(2e5 * d * 1e-6)} V`, `${T_(d * 1e-6)} V`, `${T_(2e5 * d * 1e-6 * 10)} V`, `${T_(2e5 * d * 1e-6 / 10)} V`], sol: `V<sub>out</sub> = 200 000 × ${d} × 10<sup>−6</sup> = ${T_(2e5 * d * 1e-6)} V. In practice it saturates at about ±13.5 V if that is exceeded.` }; },
+  ],
+  cf: [
+    () => { const ri = pick([1, 2.2, 4.7, 10]), rf = pick([10, 22, 47, 100]); return { q: `An inverting amplifier has R<sub>in</sub> = ${ri} kΩ and R<sub>f</sub> = ${rf} kΩ. What is its voltage gain?`, a: String(T_(-rf / ri)), o: [String(T_(-rf / ri)), String(T_(1 + rf / ri)), String(T_(-ri / rf)), String(T_(rf / ri)), String(T_(-rf / ri * 10)), String(T_(-(rf + ri) / ri * 2))], sol: `A<sub>v</sub> = −R<sub>f</sub> ÷ R<sub>in</sub> = −${rf} ÷ ${ri} = ${T_(-rf / ri)}.` }; },
+    () => { const ri = pick([1, 2.2, 4.7, 10]), rf = pick([10, 22, 47, 100]); return { q: `A non-inverting amplifier has R<sub>in</sub> = ${ri} kΩ and R<sub>f</sub> = ${rf} kΩ. What is its voltage gain?`, a: String(T_(1 + rf / ri)), o: [String(T_(1 + rf / ri)), String(T_(rf / ri)), String(T_(-rf / ri)), String(T_(1 + ri / rf)), String(T_((1 + rf / ri) * 10)), String(T_(rf / ri + 3))], sol: `A<sub>v</sub> = 1 + R<sub>f</sub> ÷ R<sub>in</sub> = 1 + ${rf} ÷ ${ri} = ${T_(1 + rf / ri)}.` }; },
+    () => { const g = pick([5, 10, 20]), v = pick([0.2, 0.5, 1, 2]); return { q: `An inverting amplifier with a gain of −${g} has a ${v} V peak sine input on a ±15 V supply. What is the output?`, a: g * v > 13.5 ? 'Clipped at about ±13.5 V' : `${T_(g * v)} V peak, inverted`, o: [g * v > 13.5 ? 'Clipped at about ±13.5 V' : `${T_(g * v)} V peak, inverted`, `${T_(g * v)} V peak, in phase`, `${T_(v / g)} V peak, inverted`, g * v > 13.5 ? `${T_(g * v)} V peak, inverted` : 'Clipped at about ±13.5 V'], sol: `${g} × ${v} = ${T_(g * v)} V peak${g * v > 13.5 ? ', which is beyond the ±13.5 V the output can reach, so it clips' : ', inverted'}.` }; },
+    CQ('Which configuration has a gain of exactly 1 and is used as a buffer?', 'Voltage follower', ['Inverting amplifier', 'Integrator', 'Comparator'], '100 % feedback; very high input and very low output impedance.'),
+    CQ('An op-amp with a capacitor in the feedback path and a resistor at the input is:', 'An integrator', ['A differentiator', 'A summing amplifier', 'A comparator'], 'Square in → triangle out.'),
+    CQ('An op-amp with a capacitor in series with the input and a resistor in the feedback is:', 'A differentiator', ['An integrator', 'A voltage follower', 'A Schmitt trigger'], 'Output proportional to the rate of change of the input.'),
+    CQ('A square wave applied to an integrator produces:', 'A triangle wave', ['A square wave', 'Spikes', 'A sine wave'], 'A constant input gives a steady ramp, reversing each half cycle.'),
+    CQ('A triangle wave applied to a differentiator produces:', 'A square wave', ['A triangle wave', 'A sawtooth', 'A d.c. level'], 'The slope is constant on each half, so the output is constant: square.'),
+    CQ('An op-amp used with no feedback, comparing an input with a reference voltage, is a:', 'Comparator', ['Voltage follower', 'Integrator', 'Summing amplifier'], 'The output swings to one rail or the other.'),
+    CQ('Which configuration would you use to mix three audio signals?', 'Summing amplifier', ['Differentiator', 'Comparator', 'Integrator'], 'Inputs are added at the virtual earth without interacting.'),
+    () => { const v = [pick([1, 2]), pick([-0.5, 0.5, 1.5]), pick([0.3, -1])], rf = pick([10, 20]); const out = -rf / 10 * (v[0] + v[1] + v[2]); return { q: `A summing amplifier has three 10 kΩ input resistors and R<sub>f</sub> = ${rf} kΩ. The inputs are ${v.join(' V, ')} V. What is the output?`, a: `${T_(out)} V`, o: [`${T_(out)} V`, `${T_(-out)} V`, `${T_(v[0] + v[1] + v[2])} V`, `${T_(out / 2)} V`, `${T_(out * 3)} V`], sol: `V<sub>out</sub> = −(R<sub>f</sub>/R)(V1 + V2 + V3) = −${rf / 10} × (${v.join(' + ')}) = ${T_(out)} V.` }; },
+    CQ('A differential amplifier is used with a strain gauge bridge because:', 'It amplifies the difference between the two bridge outputs and rejects what is common to both', ['It integrates the signal', 'It produces a square wave', 'It has a gain of exactly 1'], 'The bridge output is a small difference on top of a large common voltage.'),
+  ],
+  ch: [
+    CQ('Common mode rejection ratio (CMRR) measures:', 'How well an op-amp rejects signals common to both inputs', ['The maximum output voltage', 'How fast the output can change', 'The output when the inputs are open'], 'CMRR = A<sub>d</sub> ÷ A<sub>cm</sub>, usually in dB.'),
+    CQ('Slew rate is:', 'The maximum rate of change of the output voltage', ['The open-loop gain', 'The offset voltage', 'The ratio of differential to common-mode gain'], 'Measured in V/µs; 741 ≈ 0.5 V/µs.'),
+    CQ('Input offset voltage is:', 'The small voltage needed between the inputs to make the output exactly 0 V', ['The supply voltage', 'The voltage at which the output clips', 'The common-mode voltage'], 'Caused by mismatched input transistors; 741 ≈ 1 mV.'),
+    CQ('How is the input offset of a 741 removed?', 'A potentiometer between the offset null pins (1 and 5)', ['A capacitor on pin 6', 'Increasing the gain', 'Reversing the supply'], 'The wiper goes to V−.'),
+    () => { const sr = pick([0.5, 1, 13]), vp = pick([5, 10]); const f = sr * 1e6 / (2 * Math.PI * vp); return { q: `An op-amp has a slew rate of ${sr} V/µs. What is its full power bandwidth for a ${vp} V peak output?`, a: si(T_(f), 'Hz'), o: [si(T_(f), 'Hz'), si(T_(f * 2 * Math.PI), 'Hz'), si(T_(f / 10), 'Hz'), si(T_(f * 10), 'Hz')], sol: `f = SR ÷ (2πV<sub>pk</sub>) = ${sr} × 10<sup>6</sup> ÷ (2π × ${vp}) = ${si(T_(f), 'Hz')}.` }; },
+    () => { const sr = pick([0.5, 1, 2]), dv = pick([10, 20]); return { q: `How long does an op-amp with a slew rate of ${sr} V/µs take for its output to change by ${dv} V?`, a: `${T_(dv / sr)} µs`, o: [`${T_(dv / sr)} µs`, `${T_(dv * sr * 3)} µs`, `${T_(sr / dv)} µs`, `${T_(dv / sr * 10)} µs`, `${T_(dv / sr / 2)} µs`], sol: `t = ΔV ÷ SR = ${dv} ÷ ${sr} = ${T_(dv / sr)} µs.` }; },
+    () => { const c = pick([60, 80, 90, 100]); return { q: `An op-amp's CMRR is ${c} dB. What is this as a ratio?`, a: String(10 ** (c / 20)), o: [String(10 ** (c / 20)), String(10 ** (c / 10)), String(c * 20), String(10 ** (c / 20) / 10)], sol: `Ratio = 10<sup>${c}/20</sup> = ${10 ** (c / 20)}.` }; },
+    CQ('What happens to a sine wave output when the required rate of change exceeds the slew rate?', 'It becomes triangular (distorted) and smaller', ['It becomes a square wave', 'Its frequency doubles', 'Nothing'], 'The output can only ramp at the slew rate.'),
+    CQ('The gain-bandwidth product of a 741 is about 1 MHz. With a closed-loop gain of 100, its bandwidth is about:', '10 kHz', ['1 MHz', '100 MHz', '100 Hz'], 'Bandwidth ≈ GBW ÷ gain = 1 MHz ÷ 100.'),
+  ]
+};
+
+/* ================= QET3-012 practice tests: extras ================= */
+const DOP = { P: 5, As: 5, Sb: 5, B: 3, Al: 3, Ga: 3, In: 3 };
+const ELS = { Si: { sh: [2, 8, 4] }, Ge: { sh: [2, 8, 18, 4] }, P: { sh: [2, 8, 5] }, As: { sh: [2, 8, 18, 5] }, Sb: { sh: [2, 8, 18, 18, 5] }, B: { sh: [2, 3] }, Al: { sh: [2, 8, 3] }, Ga: { sh: [2, 8, 18, 3] }, In: { sh: [2, 8, 18, 18, 3] } };
+const BPALL = { A: { bands: [7, 9, 10] }, B: { bands: [15, 18, 20] }, C: { bands: [12, 14, 16] } };
+/* ---- picture question: power supply block diagram ---- */
+function picBlock() {
+  const half = Math.random() < 0.4, blocks = ['Transformer', 'Rectifier', 'Smoothing', 'Regulator'], k = Math.floor(Math.random() * 4), lab = 'PQRS'[Math.floor(Math.random() * 4)];
+  const fns = [u => Math.sin(2 * Math.PI * 2 * u), u => half ? Math.max(0, Math.sin(2 * Math.PI * 2 * u)) : Math.abs(Math.sin(2 * Math.PI * 2 * u)), u => 0.85 - 0.15 * (((u * (half ? 2 : 4)) % 1)), u => 0.7];
+  let s = `<rect x="0" y="0" width="620" height="170" fill="var(--panel)"/>` + SY.box(10, 100, 60, 40, 'a.c.|in', { s: 10 });
+  blocks.forEach((b, i) => { const x = 100 + i * 125; s += `<line x1="${x - 30}" y1="120" x2="${x}" y2="120" stroke="var(--ink)" stroke-width="2"/>` + SY.box(x, 95, 90, 50, i === k ? lab : '', { s: 16 }) + `<rect x="${x + 5}" y="10" width="80" height="60" rx="5" fill="#0b1416"/>` + waveIcon(x + 9, i < 1 ? 40 : 62, 72, i < 1 ? 44 : 88, fns[i], '#22d3ee', 80) + `<line x1="${x + 45}" y1="70" x2="${x + 45}" y2="95" stroke="var(--mute)" stroke-dasharray="3 3"/>`; });
+  s += `<line x1="590" y1="120" x2="610" y2="120" stroke="var(--ink)" stroke-width="2"/>` + T(520, 165, 'waveform at the output of each block', { s: 10, c: 'var(--mute)' });
+  const svg = `<svg viewBox="0 0 620 170" style="width:100%;max-width:620px;display:block;margin:8px 0">${s}</svg>`;
+  const kind = Math.random() < 0.6 ? 'name' : 'comp';
+  if (kind === 'name') return { q: `The diagram shows the stages of a ${half ? '' : 'stabilised '}power supply. What is the block marked <b>${lab}</b>?${svg}`, a: ['Transformer', 'Rectifier', 'Smoothing circuit', 'Regulator (stabiliser)'][k], o: ['Transformer', 'Rectifier', 'Smoothing circuit', 'Regulator (stabiliser)', 'Oscillator'], sol: `Look at the waveform each block produces: a smaller sine (transformer), ${half ? 'one hump per cycle' : 'humps of the same polarity'} (rectifier), d.c. with ripple (smoothing), flat d.c. (regulator). Block ${lab} is the ${['transformer', 'rectifier', 'smoothing circuit', 'regulator'][k]}.` };
+  return { q: `In the power supply below, which component performs the main function of block <b>${lab}</b>?${svg}`, a: ['A transformer (two coupled windings)', 'Diodes', 'A large capacitor', 'A Zener diode or IC regulator'][k], o: ['A transformer (two coupled windings)', 'Diodes', 'A large capacitor', 'A Zener diode or IC regulator', 'A fuse'], sol: `Block ${lab} is the ${['transformer', 'rectifier: diodes conduct one way', 'smoothing stage: the reservoir capacitor', 'regulator: a Zener or IC regulator'][k]}.` };
+}
+/* ---- picture question: amplifier circuit roles ---- */
+function picAmp() {
+  const roles = [['in', 'Input coupling capacitor'], ['b1', 'Upper bias resistor'], ['b2', 'Lower bias resistor'], ['rc', 'Collector load resistor'], ['re', 'Emitter (stabilising) resistor'], ['ce', 'Emitter decoupling capacitor'], ['out', 'Output coupling capacitor'], ['vol', 'Volume (gain) control']];
+  const letters = shuffle('ABCDEFGH'.split('')), L = {}; roles.forEach(([k], i) => L[k] = letters[i]);
+  let s = `<rect width="560" height="300" fill="var(--panel)"/>` + SY.rail(300, 16, '+V') + SY.w('170,26', '420,26') + SY.Rv(190, 26, 80, '') + T(176, 70, L.b1, { a: 'end', s: 14, c: 'var(--teal)' }) + SY.w('190,106', '190,160') + SY.dot(190, 160) + SY.Rv(190, 160, 90, '') + T(176, 210, L.b2, { a: 'end', s: 14, c: 'var(--teal)' }) + SY.w('190,250', '190,270');
+  s += SY.Rv(340, 26, 80, '') + T(358, 70, L.rc, { a: 'start', s: 14, c: 'var(--teal)' }) + SY.w('340,106', '340,130') + SY.dot(340, 118) + SY.Q(325, 160, '') + SY.w('190,160', '295,160') + SY.w('340,190', '340,200') + SY.dot(340, 200) + SY.Rv(340, 200, 50, '') + T(326, 230, L.re, { a: 'end', s: 14, c: 'var(--teal)' }) + SY.w('340,250', '340,270') + SY.w('340,200', '400,200') + SY.Cv(400, 200, 50, '', { el: true }) + T(420, 230, L.ce, { a: 'start', s: 14, c: 'var(--teal)' }) + SY.w('400,250', '400,270');
+  s += SY.w('20,270', '420,270') + SY.gnd(250, 270) + SY.w('20,120', '50,120') + SY.Rv(70, 120, 80, '', { var: true }).replace(/^/, '') + SY.w('50,120', '70,120') + SY.w('70,200', '70,270') + T(52, 165, L.vol, { a: 'end', s: 14, c: 'var(--teal)' }) + SY.w('84,160', '110,160') + SY.Ch(110, 160, 50, '') + T(135, 140, L.in, { s: 14, c: 'var(--teal)' }) + SY.w('160,160', '190,160') + SY.w('340,118', '450,118') + SY.Ch(450, 118, 50, '') + T(475, 98, L.out, { s: 14, c: 'var(--teal)' }) + T(520, 122, 'out', { a: 'start', s: 11 }) + T(14, 114, 'in', { s: 11 });
+  const svg = `<svg viewBox="0 0 560 300" style="width:100%;max-width:520px;display:block;margin:8px 0">${s}</svg>`;
+  const kind = Math.random();
+  if (kind < 0.7) { const [k, name] = pick(roles); return { q: `In the amplifier below (NPN transistor), what is the function of the component marked <b>${L[k]}</b>?${svg}`, a: name, o: [name, ...shuffle(roles.filter(r => r[0] !== k).map(r => r[1])).slice(0, 4)], sol: `${L[k]} is the ${name.toLowerCase()}. ${{ in: 'It passes the a.c. signal into the base while blocking d.c.', b1: 'With the lower resistor it forms the potential divider that sets the base voltage.', b2: 'With the upper resistor it forms the potential divider that sets the base voltage.', rc: 'It converts the changing collector current into the output voltage.', re: 'It provides d.c. negative feedback to stabilise the bias.', ce: 'It bypasses the emitter resistor for a.c. so the gain is high.', out: 'It passes the amplified a.c. on while blocking the collector\'s d.c. level.', vol: 'It sets how much of the input signal reaches the amplifier.' }[k]}` }; }
+  return { q: `In the amplifier below, the d.c. base voltage of the transistor is set by:${svg}`, a: `${L.b1} and ${L.b2}`, o: [`${L.b1} and ${L.b2}`, `${L.rc} and ${L.re}`, `${L.in} and ${L.out}`, `${L.re} and ${L.ce}`, `${L.vol} and ${L.in}`], sol: `${L.b1} and ${L.b2} form a potential divider across the supply, setting V<sub>B</sub>.` };
+}
+/* ---- test A: written ---- */
+let TA = store.get('ta') || null, taTick = null;
+function buildA() { const host = pick(['silicon', 'germanium']), n = pick([['phosphorus', 'P'], ['arsenic', 'As'], ['antimony', 'Sb']]), p = pick([['boron', 'B'], ['aluminium', 'Al'], ['gallium', 'Ga'], ['indium', 'In']]), mat = pick(['silicon', 'germanium']);
+  return { host, n, p, mat, t0: Date.now(), ans: ['', '', ''], ck: [[], [], []], done: false, timed: $('useTimer').checked,
+    qs: [{ q: '1(a) Name <b>two</b> impurities that would be used to make <b>n-type</b> material and <b>two</b> used to make <b>p-type</b> material, stating the valency of each group.', m: 4, pts: ['Two correct n-type impurities named (phosphorus, arsenic, antimony)', 'n-type impurities stated as valency 5 (pentavalent)', 'Two correct p-type impurities named (boron, aluminium, gallium, indium)', 'p-type impurities stated as valency 3 (trivalent)'], model: 'n-type: phosphorus and arsenic (or antimony), valency 5 (pentavalent, donors). p-type: boron and gallium (or aluminium, indium), valency 3 (trivalent, acceptors).' },
+      { q: `1(b) Sketch a section of a ${host} crystal lattice containing (i) one atom of ${n[0]} and (ii) one atom of ${p[0]}. Label each sketch fully.`, m: 4, pts: [`Lattice of ${host} atoms joined by shared-pair covalent bonds`, `(i) ${n[0]} shown at the centre with its spare (free) electron labelled`, `(ii) ${p[0]} shown at the centre with a bond missing an electron, labelled as a hole`, 'Labels: donor / n-type and acceptor / p-type (or majority carriers named)'], model: `(i) ${n[0]} has 5 valence electrons: 4 bond with the neighbouring ${host} atoms and the 5th is free, so it is a donor giving n-type material. (ii) ${p[0]} has 3: one bond is short of an electron, a hole, so it is an acceptor giving p-type material.`, figs: [[host === 'silicon' ? 'Si' : 'Ge', n[1], 'e'], [host === 'silicon' ? 'Si' : 'Ge', p[1], 'h']] },
+      { q: `2 With the aid of labelled diagrams, explain the behaviour of a ${mat} PN junction diode when it is (i) forward biased and (ii) reverse biased.`, m: 4, pts: ['Forward bias diagram: + to p (anode), − to n (cathode)', `Forward: depletion layer narrows; above about ${mat === 'silicon' ? '0.7' : '0.3'} V it conducts a large current`, 'Reverse bias diagram: + to n, − to p', `Reverse: depletion layer widens; only a tiny leakage current (minority carriers) until breakdown`], model: `Forward: + of the supply to the p side, − to the n side. Majority carriers are pushed towards the junction, the depletion layer narrows and, once the barrier potential (about ${mat === 'silicon' ? '0.6 to 0.7' : '0.2 to 0.3'} V for ${mat}) is overcome, a large current flows. Reverse: + to the n side, − to the p side. Carriers are pulled away, the depletion layer widens and only a very small leakage current flows (minority carriers), until the breakdown voltage is reached.`, figs: ['f', 'r'] }] };
+}
+function startA() { TA = buildA(); store.set('ta', TA); renderA(); }
+function renderA() {
+  ['vStart', 'vTest', 'vRes'].forEach(x => $(x).hidden = true); $('vA').hidden = false; window.scrollTo(0, 0);
+  if (!TA.done) {
+    $('aBody').innerHTML = `<h2>Practice test A · written · 12 marks · 60 minutes</h2><p class="hint">Answer on paper with diagrams (as in the real test) and type the key points here so you can mark them. Pass mark 7 / 12.</p>${TA.qs.map((q, i) => `<div class="card" style="margin-top:10px"><p><b>${q.q}</b> <span class="chip">${q.m} marks</span></p><textarea data-a="${i}" rows="6" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">${esc(TA.ans[i])}</textarea></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn pri" id="aDone">Finish and mark my answers</button></div>`;
+    $('aDone').onclick = () => { TA.done = true; TA.t1 = Date.now(); store.set('ta', TA); clearInterval(taTick); renderA(); };
+    $('aBody').oninput = e => { const t = e.target.closest('[data-a]'); if (!t) return; TA.ans[+t.dataset.a] = t.value; store.set('ta', TA); };
+    clearInterval(taTick); if (TA.timed) { $('tmr').hidden = false; taTick = setInterval(() => { const left = 3600 - Math.floor((Date.now() - TA.t0) / 1000), a = Math.abs(left); $('tmr').textContent = `${left < 0 ? '+' : ''}${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`; }, 500); }
+    return;
+  }
+  $('tmr').hidden = true;
+  const fig = f => Array.isArray(f) ? `<svg viewBox="0 0 520 380" style="width:100%;max-width:400px;height:auto">${latSVG({ host: f[0], dop: f[1], feat: f[2], step: 5 })}</svg>` : figSVG(f);
+  const sc = () => TA.qs.reduce((a, q, i) => a + Math.min(q.m, (TA.ck[i] || []).filter(Boolean).length), 0);
+  $('aBody').innerHTML = `<h2>Mark your answers</h2><p class="hint">Tick each point a marker could clearly find in your answer or diagram. Be strict with yourself.</p>${TA.qs.map((q, i) => `<div class="card" style="margin-top:10px"><p><b>${q.q}</b></p><p class="hint">Your answer: ${esc(TA.ans[i] || '(nothing typed)')}</p>${q.pts.map((p, j) => `<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" data-ck="${i},${j}" ${(TA.ck[i] || [])[j] ? 'checked' : ''}> <span>${p}</span></label>`).join('')}<details><summary><b>Model answer</b></summary><p>${q.model}</p><div class="row" style="align-items:flex-start">${(q.figs || []).map(f => `<div style="flex:1;min-width:260px">${fig(f)}</div>`).join('')}</div></details></div>`).join('')}<div class="card" style="margin-top:10px" id="aScore"></div>`;
+  const upd = () => { const s = sc(); $('aScore').innerHTML = `<h2>Score: ${s} / 12</h2><div class="msg ${s >= 7 ? 'ok' : 'no'}">${s >= 7 ? 'Pass level reached.' : 'Below the pass mark of 7.'} On the descriptor table: <b>${bandM('A', s)}</b>.</div><div class="row" style="margin-top:8px"><button class="btn pri" id="aSave">Save to my history</button><button class="btn sm" id="aNew">New test A</button><button class="btn sm" id="aBack">Back to tests</button></div>`; $('aSave').onclick = () => { const h = store.get('hist') || []; h.push({ d: new Date().toLocaleDateString('en-GB'), id: 'A', s, n: 12 }); store.set('hist', h); $('aSave').disabled = true; $('aSave').textContent = 'Saved'; }; $('aNew').onclick = startA; $('aBack').onclick = () => { $('vA').hidden = true; show('vStart'); renderStart(); }; };
+  $('aBody').onchange = e => { const c = e.target.closest('[data-ck]'); if (!c) return; const [i, j] = c.dataset.ck.split(',').map(Number); (TA.ck[i] = TA.ck[i] || [])[j] = c.checked; store.set('ta', TA); upd(); };
+  upd();
+}
+
+/* ================= 7 · EXAM PRACTICE ================= */
+on('exSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; $('exSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ['lat', 'lab', 'wr'].forEach(k => $('ex' + k[0].toUpperCase() + k.slice(1)).hidden = k !== b.dataset.x); });
+/* ---- lattice drawing ---- */
+function latSVG(o) {
+  /* o: {host, dop, feat:'e'|'h'|'0'|'', step (1-5), labels:bool} */
+  const step = o.step ?? 5, P = (i, j) => [90 + j * 120, 80 + i * 110], dopd = step >= 3 && o.dop;
+  let s = '';
+  if (step >= 2) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const [x, y] = P(i, j);
+    [[0, 1], [1, 0]].forEach(([di, dj]) => { if (i + di > 2 || j + dj > 2) return; const [x2, y2] = P(i + di, j + dj), h = di === 0, ox = h ? 0 : 6, oy = h ? 6 : 0; s += `<line x1="${x - ox}" y1="${y - oy}" x2="${x2 - ox}" y2="${y2 - oy}" stroke="var(--line)" stroke-width="2.5"/><line x1="${x + ox}" y1="${y + oy}" x2="${x2 + ox}" y2="${y2 + oy}" stroke="var(--line)" stroke-width="2.5"/>`;
+      const mx = (x + x2) / 2, my = (y + y2) / 2, holeBond = dopd && step >= 4 && o.feat === 'h' && i === 1 && j === 1 && h && dj === 1;
+      s += `<circle cx="${mx - ox}" cy="${my - oy}" r="5.5" fill="${COL.e}"/>` + (holeBond ? `<circle cx="${mx + ox}" cy="${my + oy}" r="7" fill="var(--panel)" stroke="${COL.h}" stroke-width="3"/>` : `<circle cx="${mx + ox}" cy="${my + oy}" r="5.5" fill="${COL.e}"/>`); });
+    // outer stubs
+    if (j === 0) s += `<line x1="${x - 55}" y1="${y}" x2="${x - 26}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`; if (j === 2) s += `<line x1="${x + 26}" y1="${y}" x2="${x + 55}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`;
+    if (i === 0) s += `<line x1="${x}" y1="${y - 50}" x2="${x}" y2="${y - 26}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`; if (i === 2) s += `<line x1="${x}" y1="${y + 26}" x2="${x}" y2="${y + 50}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>`;
+  }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const [x, y] = P(i, j), c = i === 1 && j === 1 && dopd, lbl = c ? o.dop : (o.host || '?');
+    const v = c ? (DOP[o.dop] || (ELS[o.dop] ? ELS[o.dop].sh.slice(-1)[0] : '')) : '';
+    s += `<circle cx="${x}" cy="${y}" r="25" fill="${c ? (DOP[o.dop] === 5 ? '#dbeafe' : DOP[o.dop] === 3 ? '#fef3c7' : '#fde2e2') : 'var(--panel)'}" stroke="var(--ink)" stroke-width="${c ? 3 : 1.6}"/>` + T(x, y + 5, lbl, { s: 15 });
+  }
+  if (dopd && step >= 4 && o.feat === 'e') { s += `<circle cx="238" cy="160" r="8" fill="${COL.e}" stroke="#fff" stroke-width="2"/>`; if (step >= 5) s += `<path d="M246,156 L400,128" stroke="var(--bad)" stroke-width="1.5"/>` + T(404, 126, 'spare (free)', { a: 'start', s: 12, c: 'var(--bad)' }) + T(404, 141, 'electron', { a: 'start', s: 12, c: 'var(--bad)' }); }
+  if (dopd && step >= 4 && o.feat === 'h' && step >= 5) s += `<path d="M276,200 L400,250" stroke="var(--bad)" stroke-width="1.5"/>` + T(404, 250, 'hole (bond', { a: 'start', s: 12, c: 'var(--bad)' }) + T(404, 265, 'missing an', { a: 'start', s: 12, c: 'var(--bad)' }) + T(404, 280, 'electron)', { a: 'start', s: 12, c: 'var(--bad)' });
+  if (step >= 5 && o.labels !== false) { s += `<path d="M60,48 L40,20" stroke="var(--mute)"/>` + T(40, 14, `${o.host || 'host'} atom (valency 4)`, { a: 'start', s: 11, c: 'var(--mute)' }) + `<path d="M150,195 L120,262" stroke="var(--mute)"/>` + T(118, 276, 'covalent bond (shared pair)', { a: 'middle', s: 11, c: 'var(--mute)' }); if (dopd) s += T(210, 370, `${o.dop}: ${{ 5: 'valency 5, donor impurity → n-type', 3: 'valency 3, acceptor impurity → p-type' }[DOP[o.dop]] || 'valency ' + (ELS[o.dop] ? ELS[o.dop].sh.slice(-1)[0] : '?')}`, { s: 12 }); }
+  return s;
+}
+/* ---- builder ---- */
+let ltTask = 'n';
+const LTB = { n: 'Build a section of a <b>silicon or germanium</b> crystal doped to make <b>n-type</b> material. Choose the host, the impurity at the centre, its valency and the extra feature it creates, then name it.', p: 'Build a section of a <b>silicon or germanium</b> crystal doped to make <b>p-type</b> material. Choose the host, the impurity at the centre, its valency and the extra feature it creates, then name it.' };
+function ltRender() { $('ltBrief').innerHTML = LTB[ltTask]; $('ltSvg').innerHTML = latSVG({ host: $('ltHost').value, dop: $('ltDop').value, feat: $('ltFeat').value, step: 4, labels: false }); }
+['ltHost', 'ltDop', 'ltFeat', 'ltVal', 'ltName', 'ltMaj'].forEach(id => on(id, 'change', () => { $('ltMsg').innerHTML = ''; ltRender(); }));
+on('ltTask', 'click', e => { const b = e.target.closest('button'); if (!b) return; ltTask = b.dataset.t; $('ltTask').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ['ltHost', 'ltDop', 'ltFeat', 'ltVal', 'ltName', 'ltMaj'].forEach(id => $(id).value = ''); $('ltMsg').innerHTML = ''; ltRender(); });
+on('ltChk', 'click', () => {
+  const h = $('ltHost').value, d = $('ltDop').value, v = $('ltVal').value, f = $('ltFeat').value, nm = $('ltName').value, mj = $('ltMaj').value, n = ltTask === 'n', bad = [];
+  if (!['Si', 'Ge'].includes(h)) bad.push('Host: use silicon or germanium (valency 4). ' + (h === 'Cu' ? 'Copper is a conductor, not a semiconductor.' : h === 'C' ? 'Carbon has valency 4 but is not used as a semiconductor host here.' : ''));
+  const okD = n ? ['P', 'As', 'Sb'] : ['B', 'Al', 'Ga', 'In'];
+  if (!okD.includes(d)) bad.push(`Impurity: ${n ? 'n-type needs a valency 5 (pentavalent) atom: phosphorus, arsenic or antimony.' : 'p-type needs a valency 3 (trivalent) atom: boron, aluminium, gallium or indium.'}`);
+  if (v !== (n ? '5' : '3')) bad.push(`Valency: ${n ? 'the donor has 5 valence electrons.' : 'the acceptor has 3 valence electrons.'}`);
+  if (f !== (n ? 'e' : 'h')) bad.push(n ? 'Feature: 4 of the 5 electrons bond with neighbours. The 5th is spare and free to move.' : 'Feature: only 3 electrons to share, so one bond is missing an electron. That gap is a hole.');
+  if (nm !== (n ? 'donor' : 'acceptor')) bad.push(n ? 'Name: it donates a free electron, so it is a donor.' : 'Name: it accepts an electron to fill its hole, so it is an acceptor.');
+  if (mj !== (n ? 'electrons' : 'holes')) bad.push(`Majority carriers: ${n ? 'electrons' : 'holes'}.`);
+  $('ltMsg').innerHTML = bad.length ? `<div class="msg no"><b>${6 - bad.length} / 6 correct.</b><ul style="margin:6px 0 0;padding-left:20px">${bad.map(b => `<li>${b}</li>`).join('')}</ul></div>` : `<div class="msg ok"><b>6 / 6. That's a correct ${n ? 'donor (n-type)' : 'acceptor (p-type)'} lattice.</b> Now draw it on paper with labels, as in the guide.</div>`;
+  if (!bad.length) $('ltSvg').innerHTML = latSVG({ host: h, dop: d, feat: f, step: 5 });
+});
+/* ---- guide ---- */
+let lgStep = 1, lgType = 'n';
+const LG_TXT = ['Draw a 3 × 3 grid of host atoms (silicon or germanium). Leave room between them.', 'Join each atom to its neighbours with a pair of lines: a covalent bond. Put two electrons on each bond, one from each atom. Each atom has 4 bonds, so it shares all 4 valence electrons.', 'Replace the centre atom with the impurity. Donor: phosphorus, arsenic or antimony (valency 5). Acceptor: boron, aluminium, gallium or indium (valency 3).', '', 'Label it: host atom and valency, impurity and valency, covalent bond, and the spare electron or hole. Write donor / n-type or acceptor / p-type underneath.'];
+function lgRender() { const n = lgType === 'n'; $('ltGSvg').innerHTML = latSVG({ host: 'Si', dop: n ? 'As' : 'B', feat: n ? 'e' : 'h', step: lgStep }); $('ltStepN').textContent = `Step ${lgStep} of 5`; $('ltGTxt').innerHTML = lgStep === 4 ? (n ? 'Arsenic has 5 valence electrons. Four bond with the neighbouring silicon atoms. Draw the <b>fifth</b> one on its own, loosely held: it is free to move and carry current.' : 'Boron has only 3 valence electrons, so one of its 4 bonds is short of an electron. Draw that bond with one electron and an empty circle: the <b>hole</b>.') : LG_TXT[lgStep - 1]; }
+on('ltNext', 'click', () => { lgStep = Math.min(5, lgStep + 1); lgRender(); }); on('ltPrev', 'click', () => { lgStep = Math.max(1, lgStep - 1); lgRender(); });
+on('ltGuide', 'click', e => { const b = e.target.closest('button'); if (!b) return; lgType = b.dataset.g; $('ltGuide').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); lgRender(); });
+on('ltPrint', 'click', () => {
+  const grid = t => `<div style="border:1px solid #888;border-radius:8px;padding:10px;margin:10px 0;page-break-inside:avoid"><b>${t}</b><svg viewBox="0 0 420 340" style="width:100%;height:300px">${[0, 1, 2].map(i => [0, 1, 2].map(j => `<circle cx="${90 + j * 120}" cy="${70 + i * 110}" r="25" fill="none" stroke="#bbb" stroke-dasharray="4 4"/>`).join('')).join('')}</svg><p>Impurity: ______________ Valency: ____ Name (donor / acceptor): ______________ Majority carriers: ______________</p></div>`;
+  $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-012 Analogue Electronics</div><div style="text-align:right">Lattice drawing practice</div></div><p>Name: ______________________ Date: __________</p><p>Draw the bonds, electrons, impurity atom and the spare electron or hole. Label everything.</p>${grid('1 · n-type (donor) lattice')}${grid('2 · p-type (acceptor) lattice')}`;
+  window.print();
+});
+/* ---- junction labelling ---- */
+const LB = {
+  f: { bank: ['p-type', 'n-type', 'Depletion layer (narrow)', 'Depletion layer (wide)', '+', '−', 'Large forward current', 'Very small leakage current', 'Anode', 'Cathode'], z: { pz: 'p-type', nz: 'n-type', dz: 'Depletion layer (narrow)', lt: '+', rt: '−', cz: 'Large forward current', an: 'Anode', ca: 'Cathode' }, w: 10 },
+  r: { bank: ['p-type', 'n-type', 'Depletion layer (narrow)', 'Depletion layer (wide)', '+', '−', 'Large forward current', 'Very small leakage current', 'Anode', 'Cathode'], z: { pz: 'p-type', nz: 'n-type', dz: 'Depletion layer (wide)', lt: '−', rt: '+', cz: 'Very small leakage current', an: 'Anode', ca: 'Cathode' }, w: 60 },
+  z: { bank: ['p-type', 'n-type', 'Depletion layer', 'Barrier potential ≈ 0.7 V (Si)', '− ions (acceptors)', '+ ions (donors)', 'Holes (majority)', 'Electrons (majority)', 'Large forward current'], z: { pz: 'Holes (majority)', nz: 'Electrons (majority)', dz: 'Depletion layer', iL: '− ions (acceptors)', iR: '+ ions (donors)', bp: 'Barrier potential ≈ 0.7 V (Si)', an: 'p-type', ca: 'n-type' }, w: 34 }
+};
+let lbD = 'f', lbPick = null, lbFill = {}, lbShowAns = false;
+const LBZ = { pz: [70, 120, 150, 36], nz: [400, 120, 150, 36], dz: [235, 40, 150, 32], lt: [150, 268, 70, 30], rt: [400, 268, 70, 30], cz: [215, 222, 190, 30], an: [20, 60, 90, 30], ca: [510, 60, 90, 30], iL: [150, 190, 150, 30], iR: [320, 190, 150, 30], bp: [225, 278, 170, 30] };
+function lbRender() {
+  const D = LB[lbD], w = D.w;
+  $('lbBank').innerHTML = D.bank.map(t => `<button class="btn sm" data-lb="${esc(t)}" aria-pressed="${lbPick === t}" style="${lbPick === t ? 'outline:3px solid var(--teal)' : ''}">${t}</button>`).join('');
+  let s = `<rect x="110" y="90" width="200" height="110" fill="#fde2e2" stroke="var(--ink)"/><rect x="310" y="90" width="200" height="110" fill="#dbeafe" stroke="var(--ink)"/><rect x="${310 - w}" y="90" width="${2 * w}" height="110" fill="#94a3b8" opacity=".6"/>`;
+  const rr = rng(3); for (let i = 0; i < 14; i++) { s += `<circle cx="${120 + rr() * (180 - w)}" cy="${100 + rr() * 90}" r="5" fill="none" stroke="${COL.h}" stroke-width="2"/><circle cx="${500 - rr() * (180 - w)}" cy="${100 + rr() * 90}" r="4.5" fill="${COL.e}"/>`; }
+  if (lbD === 'z') for (let k = 0; k < 4; k++) s += T(296, 106 + k * 26, '−', { s: 14, c: COL.ion }) + T(324, 106 + k * 26, '+', { s: 14, c: COL.ion });
+  if (lbD !== 'z') { s += `<path d="M110,145 H40 V283 H150 M220,283 H400 M470,283 H580 V145 H510" fill="none" stroke="var(--wire)" stroke-width="2.5"/><line x1="${lbD === 'f' ? 290 : 330}" y1="268" x2="${lbD === 'f' ? 290 : 330}" y2="298" stroke="var(--ink)" stroke-width="3"/><line x1="${lbD === 'f' ? 330 : 290}" y1="274" x2="${lbD === 'f' ? 330 : 290}" y2="292" stroke="var(--ink)" stroke-width="6"/>`; s += `<path d="M${lbD === 'f' ? 270 : 350},248 h${lbD === 'f' ? 80 : -80} m${lbD === 'f' ? -10 : 10},-6 l${lbD === 'f' ? 10 : -10},6 l${lbD === 'f' ? -10 : 10},6" stroke="#f97316" stroke-width="${lbD === 'f' ? 3 : 1}" fill="none" ${lbD === 'f' ? '' : 'stroke-dasharray="3 3"'}/>`; }
+  else s += `<path d="M110,145 H60 M510,145 H560" stroke="var(--wire)" stroke-width="2.5"/>` + T(310, 240, 'no external supply', { s: 11, c: 'var(--mute)' });
+  Object.keys(D.z).forEach(z => { const [x, y, ww, hh] = LBZ[z], v = lbShowAns ? D.z[z] : lbFill[z], res = lbFill.__checked && !lbShowAns ? (lbFill[z] === D.z[z] ? 'ok' : 'bad') : ''; s += `<g data-z="${z}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="6" fill="${res === 'ok' ? 'light-dark(#dcfce7,#12351f)' : res === 'bad' ? 'light-dark(#fde2e2,#3a1517)' : 'var(--panel)'}" stroke="${v ? 'var(--teal)' : 'var(--mute)'}" stroke-width="1.6" ${v ? '' : 'stroke-dasharray="5 4"'}/>${T(x + ww / 2, y + hh / 2 + 4, v || '?', { s: v && v.length > 18 ? 10 : 11.5, c: v ? 'var(--ink)' : 'var(--mute)' })}</g>`; });
+  $('lbSvg').innerHTML = s;
+}
+on('lbBank', 'click', e => { const b = e.target.closest('[data-lb]'); if (!b) return; lbPick = b.dataset.lb; lbRender(); });
+on('lbSvg', 'click', e => { const g = e.target.closest('[data-z]'); if (!g) return; const z = g.dataset.z; delete lbFill.__checked; lbShowAns = false; if (lbPick) lbFill[z] = lbPick; else delete lbFill[z]; lbRender(); $('lbMsg').innerHTML = ''; });
+on('lbSeg', 'click', e => { const b = e.target.closest('button'); if (!b) return; lbD = b.dataset.d; lbFill = {}; lbPick = null; lbShowAns = false; $('lbSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('lbMsg').innerHTML = ''; lbRender(); });
+on('lbClr', 'click', () => { lbFill = {}; lbShowAns = false; $('lbMsg').innerHTML = ''; lbRender(); });
+on('lbShow', 'click', () => { lbShowAns = !lbShowAns; lbRender(); });
+on('lbChk', 'click', () => { const D = LB[lbD], keys = Object.keys(D.z), ok = keys.filter(k => lbFill[k] === D.z[k]).length; lbFill.__checked = true; lbShowAns = false; lbRender(); $('lbMsg').innerHTML = `<div class="msg ${ok === keys.length ? 'ok' : 'no'}"><b>${ok} / ${keys.length} correct.</b> ${ok === keys.length ? 'Now try the other diagrams, then draw them from memory.' : lbD === 'r' ? 'Reverse bias: + goes to the n side (cathode), and the depletion layer widens.' : lbD === 'f' ? 'Forward bias: + goes to the p side (anode), and the depletion layer narrows.' : 'Remember the ions left in the depletion layer: − on the p side, + on the n side.'}</div>`; });
+/* ---- written questions ---- */
+const WQ = [
+  { id: 'w1', m: 4, q: 'Name <b>two</b> impurities that could be added to silicon to make <b>n-type</b> material. State their valency and explain why the material then has free electrons.', pts: ['Names one correct donor: phosphorus, arsenic or antimony', 'Names a second correct donor', 'States valency 5 (pentavalent)', 'Explains that 4 electrons form covalent bonds and the 5th is spare / free to move'], model: 'Phosphorus and arsenic (or antimony). They have a valency of 5. When one sits in the silicon lattice, four of its valence electrons form covalent bonds with the four neighbouring silicon atoms. The fifth electron has no bond to join, so it is only loosely held and becomes a free electron. Electrons are the majority carriers, so the material is n-type. The impurity is called a donor.', fig: () => latSVG({ host: 'Si', dop: 'P', feat: 'e', step: 5 }) },
+  { id: 'w2', m: 4, q: 'Name <b>two</b> impurities used to make <b>p-type</b> germanium. State their valency and explain how holes are produced.', pts: ['Names one correct acceptor: boron, aluminium, gallium or indium', 'Names a second correct acceptor', 'States valency 3 (trivalent)', 'Explains that only 3 bonds are completed, leaving one bond short of an electron (a hole)'], model: 'Gallium and indium (or boron, aluminium). They have a valency of 3. In the germanium lattice each one can only complete three of its four covalent bonds. The fourth bond is missing an electron: this gap is a hole, which behaves as a positive charge carrier. Holes are the majority carriers, so the material is p-type. The impurity is called an acceptor because it accepts an electron to fill the hole.', fig: () => latSVG({ host: 'Ge', dop: 'Ga', feat: 'h', step: 5 }) },
+  { id: 'w3', m: 3, q: 'Sketch a section of a silicon crystal lattice containing <b>one antimony atom</b>. Label the covalent bonds and the extra electron.', pts: ['Silicon atoms with 4 covalent bonds (shared pairs) each', 'Antimony at the centre, shown as valency 5', 'Spare electron drawn and labelled'], model: 'Draw a 3 × 3 grid of Si atoms joined by shared electron pairs, with Sb in the centre. Four of antimony\'s five electrons bond; draw the fifth separately and label it "free electron". Label it a donor impurity giving n-type material.', fig: () => latSVG({ host: 'Si', dop: 'Sb', feat: 'e', step: 5 }) },
+  { id: 'w4', m: 3, q: 'Sketch a section of a silicon lattice containing <b>one aluminium atom</b>. Label the hole.', pts: ['Silicon atoms with shared-pair covalent bonds', 'Aluminium at the centre, shown as valency 3', 'One bond with a missing electron, labelled as a hole'], model: 'Draw the silicon lattice with Al at the centre. Three of its bonds are complete; draw the fourth with only one electron and a circle for the missing one, labelled "hole". Label it an acceptor impurity giving p-type material.', fig: () => latSVG({ host: 'Si', dop: 'Al', feat: 'h', step: 5 }) },
+  { id: 'w5', m: 4, q: 'With the aid of a diagram, explain how the <b>depletion layer</b> forms when p-type and n-type material are joined, with no supply connected.', pts: ['Electrons diffuse from n to p (and holes from p to n) across the junction', 'They recombine, leaving a region with no free carriers: the depletion layer', 'Fixed ions remain: negative on the p side, positive on the n side', 'This creates a barrier potential, about 0.7 V for silicon (0.3 V germanium)'], model: 'Near the junction, free electrons from the n side diffuse across and fill holes on the p side (recombination). This leaves a thin region with no free carriers: the depletion layer. The atoms left behind are charged ions: the acceptors on the p side become negative ions and the donors on the n side become positive ions. Their charge forms a barrier potential (about 0.7 V in silicon, 0.3 V in germanium) that stops further diffusion.', fig: 'z' },
+  { id: 'w6', m: 4, q: 'With the aid of a diagram, explain what happens when a silicon PN junction is <b>forward biased</b>.', pts: ['Diagram: + of supply to p (anode), − to n (cathode)', 'Majority carriers are pushed towards the junction, so the depletion layer narrows', 'Once the supply exceeds the barrier potential (about 0.7 V) the layer collapses', 'A large current flows (limited by a series resistor), with about 0.7 V across the diode'], model: 'The positive terminal is connected to the p side (anode) and the negative to the n side (cathode). Holes are repelled from the + terminal and electrons from the − terminal, so both are pushed towards the junction and the depletion layer narrows. When the applied voltage exceeds the barrier potential (about 0.6 to 0.7 V for silicon), the depletion layer collapses and carriers cross freely: a large forward current flows. The voltage across the diode stays at about 0.7 V, so a series resistor is needed to limit the current.', fig: 'f' },
+  { id: 'w7', m: 4, q: 'With the aid of a diagram, explain the behaviour of a PN junction when <b>reverse biased</b>. Mention what happens if the reverse voltage is too high.', pts: ['Diagram: + of supply to n (cathode), − to p (anode)', 'Majority carriers are pulled away from the junction, so the depletion layer widens', 'Only a tiny leakage current flows (minority carriers): nA for Si, µA for Ge', 'Above the breakdown voltage the current rises sharply (avalanche / Zener breakdown)'], model: 'The positive terminal is connected to the n side and the negative to the p side. Electrons are attracted towards the + terminal and holes towards the − terminal, away from the junction, so the depletion layer widens and the barrier increases. Almost no current flows: only a very small leakage current carried by minority carriers (nanoamps in silicon, microamps in germanium). If the reverse voltage exceeds the breakdown voltage, the current rises suddenly and can destroy an ordinary diode. Zener diodes are designed to work in this region.', fig: 'r' },
+  { id: 'w8', m: 2, q: 'State the majority and minority carriers in n-type and in p-type material.', pts: ['n-type: majority electrons, minority holes', 'p-type: majority holes, minority electrons'], model: 'n-type: electrons are the majority carriers and holes the minority carriers. p-type: holes are the majority carriers and electrons the minority carriers.' }
+];
+let WR = store.get('wr') || {}, wrCur = 'w1';
+function figSVG(d) { const save = [lbD, lbFill, lbShowAns]; lbD = d; lbShowAns = true; lbRender(); const s = $('lbSvg').innerHTML; [lbD, lbFill, lbShowAns] = save; lbRender(); return `<svg viewBox="0 0 620 330" style="width:100%;height:auto">${s}</svg>`; }
+function wrRender() {
+  $('wrSeg').innerHTML = WQ.map((w, i) => `<button data-w="${w.id}" aria-pressed="${w.id === wrCur}">${WR[w.id] && WR[w.id].sc != null ? '✓ ' : ''}Q${i + 1} <small>(${w.m})</small></button>`).join('');
+  const w = WQ.find(x => x.id === wrCur), st = WR[w.id] || {};
+  $('wrBody').innerHTML = `<h2 style="margin-top:12px">${w.q} <span class="chip">${w.m} marks</span></h2><textarea id="wrTxt" rows="8" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)" placeholder="Write your answer here. Do the diagram on paper.">${esc(st.t || '')}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="wrMark">Mark my answer</button></div>
+    <div id="wrMk" ${st.open ? '' : 'hidden'}><h3>Tick each point your answer makes clearly</h3>${w.pts.map((p, i) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-pt="${i}" ${(st.ck || [])[i] ? 'checked' : ''}> <span>${p}</span></label>`).join('')}
+      <p id="wrSc"></p><details open><summary><b>Model answer</b></summary><p>${w.model}</p>${w.fig ? (typeof w.fig === 'string' ? figSVG(w.fig) : `<svg viewBox="0 0 520 380" style="width:100%;max-width:520px;height:auto">${w.fig()}</svg>`) : ''}</details></div>`;
+  wrScore();
+  $('wrTxt').oninput = () => { (WR[w.id] = WR[w.id] || {}).t = $('wrTxt').value; store.set('wr', WR); };
+  $('wrMark').onclick = () => { (WR[w.id] = WR[w.id] || {}).open = true; store.set('wr', WR); $('wrMk').hidden = false; wrScore(); };
+  $('wrMk').onchange = () => { const s = WR[w.id] = WR[w.id] || {}; s.ck = w.pts.map((p, i) => $('wrMk').querySelector(`[data-pt="${i}"]`).checked); s.sc = s.ck.filter(Boolean).length; store.set('wr', WR); wrScore(); };
+}
+function wrScore() { const w = WQ.find(x => x.id === wrCur), s = WR[w.id] || {}; if ($('wrSc')) $('wrSc').innerHTML = `<b>Self-mark: ${s.sc || 0} / ${w.m}</b>`; const tot = WQ.reduce((a, q) => a + q.m, 0), got = WQ.reduce((a, q) => a + ((WR[q.id] || {}).sc || 0), 0); $('wrProg').innerHTML = `<p>Self-marked total: <b>${got} / ${tot}</b></p><div class="qbar" style="height:8px;background:var(--sub);border-radius:4px"><div style="height:8px;border-radius:4px;background:var(--teal);width:${got / tot * 100}%"></div></div><p class="hint">Be honest: tick a point only if a marker could find it in your answer. Practising on paper with your tutor is the best preparation.</p>`; }
+on('wrSeg', 'click', e => { const b = e.target.closest('[data-w]'); if (!b) return; wrCur = b.dataset.w; wrRender(); });
+
+/* ================= practice tests ================= */
+const BP = {
+  B: { n: 25, mins: 60, bands: [15, 18, 20], parts: [['Power supply block diagrams', [...GEN_PS.bk, picBlock, picBlock], 4], ['Rectification and smoothing', GEN_PS.rc, 4], ['Stabilisers and protection', GEN_PS.st, 4], ['Switched mode supplies', GEN_PS.sm, 3], ['Comparing supplies', GEN_PS.cp, 2], ['Oscillator principles and sine oscillators', [...GEN_OSC.pr, ...GEN_OSC.sn], 3], ['Crystal oscillators', GEN_OSC.xt, 2], ['Phase shift oscillator', GEN_OSC.ps, 1], ['Multivibrators', GEN_OSC.mv, 2]] },
+  C: { n: 20, mins: 40, bands: [12, 14, 16], parts: [['Amplifier circuit', [picAmp, picAmp, picAmp], 3], ['Voltage amplifiers', GEN_AMP.ce, 3], ['Amplifier classes', GEN_AMP.cl, 2], ['Negative feedback', GEN_AMP.fb, 1], ['Power and push-pull', GEN_AMP.pw, 2], ['Specialist amplifiers', GEN_AMP.sp, 1], ['Measurements', GEN_AMP.ms, 2], ['Op-amp function', GEN_OA.fn, 2], ['Op-amp configurations', GEN_OA.cf, 3], ['Op-amp characteristics', GEN_OA.ch, 1]] }
+};
+let TT = store.get('cur') || null, tick = null;
+function build(id) {
+  const bp = BP[id], qs = [];
+  bp.parts.forEach(([topic, gens, k]) => { const order = shuffle(gens); for (let i = 0; i < k; i++) { for (let tries = 0; tries < 20; tries++) { const q = order[(i + tries) % order.length](), opts = [...new Set([q.a, ...q.o])]; if (opts.length < 4 || qs.some(x => x.q === q.q)) continue; qs.push({ topic, q: q.q, a: q.a, opts: shuffle(opts.slice(0, 4)), sol: q.sol, pick: null, flag: false }); break; } } });
+  return { id, qs: shuffle(qs), i: 0, t0: Date.now(), timed: $('useTimer').checked, done: false };
+}
+const save = () => store.set('cur', TT);
+function show(v) { ['vStart', 'vTest', 'vRes'].forEach(x => $(x).hidden = x !== v); $('tmr').hidden = v !== 'vTest' || !TT || !TT.timed; window.scrollTo(0, 0); }
+function renderStart() {
+  $('resume').innerHTML = TT && !TT.done ? `<div class="msg no" style="margin-top:10px">You have an unfinished test ${TT.id} (${TT.qs.filter(q => q.pick != null).length} of ${TT.qs.length} answered). <button class="btn sm" id="resBtn">Resume it</button></div>` : '';
+  if ($('resBtn')) $('resBtn').onclick = () => { show('vTest'); renderQ(); startTick(); };
+  const h = store.get('hist') || [];
+  $('hist').innerHTML = h.length ? `<table class="tt"><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Band</th></tr></thead><tbody>${h.slice(-10).reverse().map(x => `<tr><td>${x.d}</td><td>${x.id}</td><td>${x.s} / ${x.n} (${Math.round(x.s / x.n * 100)} %)</td><td>${bandM(x.id, x.s)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">None yet.</p>';
+}
+const bandM = (id, s) => { const b = BPALL[id].bands; return s >= b[2] ? '3 marks (80–100 %)' : s >= b[1] ? '2 marks (70–79 %)' : s >= b[0] ? '1 mark (60–69 %)' : 'below the pass mark'; };
+document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { if (b.dataset.start === 'A') { startA(); return; } TT = build(b.dataset.start); save(); show('vTest'); renderQ(); startTick(); });
+function startTick() { clearInterval(tick); if (!TT.timed) return; const lim = BP[TT.id].mins * 60; tick = setInterval(() => { const s = Math.floor((Date.now() - TT.t0) / 1000), left = lim - s, a = Math.abs(left); $('tmr').textContent = `${left < 0 ? '+' : ''}${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`; $('tmr').style.color = left < 0 ? 'var(--bad)' : left < 300 ? '#f97316' : 'var(--ink)'; }, 500); }
+function renderQ() {
+  const q = TT.qs[TT.i];
+  $('tq').innerHTML = `<div class="qtop"><span>Test ${TT.id} · question ${TT.i + 1} of ${TT.qs.length}</span><span>${q.topic}</span></div><div class="qbar"><i style="width:${(TT.i + 1) / TT.qs.length * 100}%"></i></div>
+    <h2>${q.q}</h2><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}" aria-pressed="${q.pick === k}" style="${q.pick === k ? 'border-color:var(--teal);background:var(--tealbg);font-weight:600' : ''}">${String.fromCharCode(97 + k)}. ${o}</button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="qPrev" ${TT.i ? '' : 'disabled'}>← Previous</button><button class="btn sm" id="qFlag">${q.flag ? 'Unflag' : 'Flag for review'}</button><span class="sp" style="flex:1"></span><button class="btn pri sm" id="qNext">${TT.i < TT.qs.length - 1 ? 'Next →' : 'Review answers'}</button></div>`;
+  $('tnav').innerHTML = TT.qs.map((x, k) => `<button class="btn sm" data-n="${k}" style="padding:4px 0;${x.pick != null ? 'background:var(--teal);color:#fff;' : ''}${x.flag ? 'outline:2px solid #f97316;' : ''}${k === TT.i ? 'font-weight:800;text-decoration:underline' : ''}">${k + 1}</button>`).join('');
+  $('qPrev').onclick = () => { TT.i--; save(); renderQ(); }; $('qNext').onclick = () => { if (TT.i < TT.qs.length - 1) { TT.i++; save(); renderQ(); } else $('tSubmit').focus(); }; $('qFlag').onclick = () => { q.flag = !q.flag; save(); renderQ(); };
+}
+on('tq', 'click', e => { const b = e.target.closest('.opt'); if (!b) return; TT.qs[TT.i].pick = +b.dataset.k; save(); renderQ(); });
+on('tnav', 'click', e => { const b = e.target.closest('[data-n]'); if (!b) return; TT.i = +b.dataset.n; save(); renderQ(); });
+let subArm = 0;
+$('tSubmit').onclick = () => {
+  const un = TT.qs.filter(q => q.pick == null).length;
+  if (Date.now() - subArm > 3000) { subArm = Date.now(); $('tWarn').innerHTML = `<div class="msg no" style="margin-top:8px">${un ? `${un} question${un > 1 ? 's are' : ' is'} unanswered. ` : ''}Click Submit again to finish.</div>`; return; }
+  finish();
+};
+function finish() {
+  clearInterval(tick); TT.done = true; TT.t1 = Date.now(); save();
+  const s = TT.qs.filter(q => q.pick != null && q.opts[q.pick] === q.a).length, n = TT.qs.length, p = s / n;
+  const h = store.get('hist') || []; h.push({ d: new Date().toLocaleDateString('en-GB'), id: TT.id, s, n }); store.set('hist', h);
+  const tp = {}; TT.qs.forEach(q => { tp[q.topic] = tp[q.topic] || [0, 0]; tp[q.topic][1]++; if (q.pick != null && q.opts[q.pick] === q.a) tp[q.topic][0]++; });
+  const mins = Math.round((TT.t1 - TT.t0) / 60000);
+  $('rSum').innerHTML = `<h2>Test ${TT.id}: ${s} / ${n} (${Math.round(p * 100)} %)</h2>
+    <div class="msg ${s >= BP[TT.id].bands[0] ? 'ok' : 'no'}"><b>${s >= BP[TT.id].bands[0] ? 'Pass level reached.' : `Below the pass mark (${BP[TT.id].bands[0]} / ${n}).`}</b> On the descriptor table this would be <b>${bandM(TT.id, s)}</b>. Time taken: ${mins} minute${mins === 1 ? '' : 's'}${TT.timed && mins > BP[TT.id].mins ? ` (over the ${BP[TT.id].mins} minutes allowed)` : ''}.</div>
+    <h3>By topic</h3><table class="tt"><thead><tr><th>Topic</th><th>Score</th></tr></thead><tbody>${Object.entries(tp).map(([t, [a, b]]) => `<tr><td style="text-align:left">${t}</td><td class="${a === b ? 'ok' : a === 0 ? 'bad' : ''}">${a} / ${b}</td></tr>`).join('')}</tbody></table>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="again">Try another test</button><button class="btn sm" id="prt">Print results</button></div>`;
+  $('rList').innerHTML = TT.qs.map((q, k) => { const ok = q.pick != null && q.opts[q.pick] === q.a; return `<div style="border-top:1px solid var(--line);padding:10px 0"><p style="margin:0 0 4px"><b>${k + 1}.</b> <span class="${ok ? 'v1' : 'no'}" style="font-weight:700">${ok ? '✓' : '✗'}</span> <span class="hint">${q.topic}</span></p><div>${q.q}</div><p style="margin:6px 0">Your answer: <b>${q.pick == null ? '(none)' : q.opts[q.pick]}</b>${ok ? '' : ` · Correct: <b>${q.a}</b>`}</p><div class="work" style="font-size:14px">${q.sol}</div></div>`; }).join('');
+  $('again').onclick = () => { TT = null; store.set('cur', null); show('vStart'); renderStart(); };
+  $('prt').onclick = () => { $('printArea').innerHTML = `<div class="pr-head"><div><b>Coleg y Cymoedd · Engineering</b><br>EAL QET3-012 Analogue Electronics</div><div style="text-align:right">Practice test ${TT.id} result</div></div><h1>Practice test ${TT.id}: ${s} / ${n} (${Math.round(p * 100)} %)</h1><table class="pr-meta"><tr><td>Learner</td><td>${esc(localStorage.getItem('q12.lname') || '________________')}</td><td>Date</td><td>${new Date().toLocaleDateString('en-GB')}</td></tr></table><p>${bandM(TT.id, s)}. Practice questions written for this site, not the assessment paper.</p>${$('rSum').querySelector('table').outerHTML}`; window.print(); };
+  show('vRes');
+}
+if (TT && TT.done) TT = null;
+renderStart(); show('vStart');
+
+
+</script>
+<script>(()=>{const go=()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const t=document.querySelector(`.tab[data-view="${h}"]`);if(t){t.click();window.scrollTo(0,0);}};go();window.addEventListener('hashchange',go);})();</script>
+</body>
+</html>
